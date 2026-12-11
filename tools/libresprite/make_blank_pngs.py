@@ -13,11 +13,14 @@ def blank_png(path, w, h):
 
 if __name__ == "__main__":
     out = Path(__file__).resolve().parents[2] / "assets" / "characters" / "todd"
-    blank_png(out / "todd_coat.png", 96, 128)
+    for outfit in ("coat", "uniform"):  # 6 columns x 8 rows of 16x32 frames
+        blank_png(out / f"todd_{outfit}.png", 96, 256)
     for mood in ("normal", "angry", "tired", "surprised"):
         blank_png(out / f"todd_portrait_{mood}.png", 64, 64)
+        blank_png(out / f"todd_portrait_uniform_{mood}.png", 64, 64)
     if len(sys.argv) > 1:  # optional preview folder for 4x copies
         prev = Path(sys.argv[1])
-        blank_png(prev / "todd_coat_x4.png", 384, 512)
+        for outfit in ("coat", "uniform"):
+            blank_png(prev / f"todd_{outfit}_x4.png", 384, 1024)
         for mood in ("normal", "angry", "tired", "surprised"):
-            blank_png(prev / f"todd_portrait_{mood}_x4.png", 256, 256)
+            blank_png(prev / f"todd_portrait_uniform_{mood}_x4.png", 256, 256)

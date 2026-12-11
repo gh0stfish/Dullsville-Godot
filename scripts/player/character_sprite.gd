@@ -4,16 +4,22 @@ extends Sprite3D
 ## pixel (pixel_size = 1 / pixels per metre), and the sprite is snapped to the
 ## screen's pixel grid so it never blurs or wobbles between pixels.
 ##
-## Sheet layout (same as the Phaser version): 16x32 frames,
+## Sheet layout: 16x32 frames (frames twice as tall as wide),
 ##   columns: 0 idle | 1-4 walk | 5 interact
 ##   rows:    0 down | 1 left | 2 right | 3 up
+##            4 down-left | 5 down-right | 6 up-left | 7 up-right (optional)
+## A 4-row sheet (like the Phaser ones) still works: diagonals use the side view.
 ##
 ## Reads `facing` and `is_moving` from the body (player_controller.gd), so
 ## movement and animation stay separate.
 
 const COLUMNS := 6
-const ROWS := 4
-enum Row { DOWN, LEFT, RIGHT, UP }
+enum Row { DOWN, LEFT, RIGHT, UP, DOWN_LEFT, DOWN_RIGHT, UP_LEFT, UP_RIGHT }
+## Screen direction in 45° steps (0 = right, counter-clockwise) -> sheet row.
+const OCTANT_ROWS: Array[Row] = [Row.RIGHT, Row.UP_RIGHT, Row.UP, Row.UP_LEFT,
+		Row.LEFT, Row.DOWN_LEFT, Row.DOWN, Row.DOWN_RIGHT]
+
+var _rows := 4
 
 ## Low-res pixels per metre; must match the pixel renderer.
 @export var pixels_per_metre := 16.0
@@ -32,14 +38,17 @@ func _ready() -> void:
 	# drags it off the pixel grid in between.
 	top_level = true
 	hframes = COLUMNS
-	vframes = ROWS
+	if texture:
+		var frame_height := texture.get_width() / float(COLUMNS) * 2.0
+		_rows = maxi(1, roundi(texture.get_height() / frame_height))
+	vframes = _rows
 	pixel_size = 1.0 / pixels_per_metre
 	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	# Stands upright and turns to face the camera.
 	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	# Feet at the node's origin.
 	centered = true
-	offset = Vector2(0, texture.get_height() / ROWS / 2.0) if texture else Vector2.ZERO
+	offset = Vector2(0, texture.get_height() / _rows / 2.0) if texture else Vector2.ZERO
 
 
 func _process(delta: float) -> void:
@@ -62,8 +71,11 @@ func _pick_frame(cam: Camera3D, delta: float) -> void:
 		screen_up.y = 0.0
 		var x := facing.dot(screen_right.normalized())
 		var y := facing.dot(screen_up.normalized())
-		# Diagonals show the side view.
-		if absf(x) >= absf(y) - 0.01:
+		if _rows >= 8:
+			var octant := wrapi(roundi(atan2(y, x) / (PI / 4.0)), 0, 8)
+			_row = OCTANT_ROWS[octant]
+		# 4-row sheets: diagonals show the side view.
+		elif absf(x) >= absf(y) - 0.01:
 			_row = Row.RIGHT if x > 0.0 else Row.LEFT
 		else:
 			_row = Row.UP if y > 0.0 else Row.DOWN

@@ -2,14 +2,18 @@
 // Reference: docs/art_reference/todd_reference.png
 //
 // Output (into assets/characters/todd/):
-//   todd_coat.png              96x128 sheet, 16x32 frames (the layout character_sprite.gd reads).
-//                              Columns: idle, walk1-4, interact. Rows: down, left, right, up.
-//   todd_portrait_<mood>.png   64x64 conversation portraits: normal, angry, tired, surprised.
+//   todd_coat.png              Chapter 1 outfit: brown trench coat.
+//   todd_uniform.png           Store outfit: red polo with name badge, charcoal trousers.
+//                              Both 96x256, 16x32 frames (the layout character_sprite.gd reads).
+//                              Columns: idle, walk1-4, interact.
+//                              Rows: down, left, right, up, down-left, down-right, up-left, up-right.
+//   todd_portrait_<mood>.png   64x64 conversation portraits in the coat: normal, angry, tired, surprised.
+//   todd_portrait_uniform_<mood>.png   the same four in the store uniform.
 //
 // The blank PNGs must already exist (tools/libresprite/make_blank_pngs.py) because scripts
 // run through the MCP cannot open dialogs, so they cannot create new sprites themselves.
-// For another outfit (the store uniform), copy OUTFITS.coat, change the clothing colours or
-// letters, and add it to the list at the bottom.
+// To run: paste this file into run_script followed by `drawTodd();`.
+// Todd's head is shared; each outfit supplies its own body rows (SHAPES) and colours (OUTFITS).
 
 var ROOT = 'C:/Users/obiuw/Documents/dullsville/';
 var OUT = ROOT + 'assets/characters/todd/';
@@ -40,7 +44,16 @@ var BASE = {
   'F': [42, 28, 21],    // shoes / belt
   'G': [75, 52, 38]     // shoe highlight
 };
-var OUTFITS = { coat: {} }; // per-outfit colour overrides, e.g. { 'C': [r,g,b] }
+// Colour overrides per outfit. Letters keep their roles: C/c/D/L = top garment,
+// W/w = shirt or badge, J/K = legs, F/G = shoes and belt.
+var OUTFITS = {
+  coat: {},
+  uniform: {
+    'C': [180, 82, 82], 'c': [140, 58, 62], 'D': [100, 42, 48], 'L': [204, 112, 104],
+    'W': [242, 240, 229], 'w': [184, 181, 185],
+    'J': [69, 68, 79], 'K': [48, 47, 56], 'F': [33, 33, 35], 'G': [72, 70, 76]
+  }
+};
 
 // ---- helpers -------------------------------------------------------------------------
 function rev(s) { return s.split('').reverse().join(''); }
@@ -81,91 +94,100 @@ Canvas.prototype.toData = function (pal, scale) {
 };
 
 // ---- walking sprite: 16x32 frames, feet on the bottom row, ~29 px tall (6'0" at 16 px/m) --
-// Same layout as character_sprite.gd: columns idle | walk1-4 | interact; rows down | left | right | up.
-var FW = 16, FH = 32, COLS = 6;
+var FW = 16, FH = 32, COLS = 6, LEG_TOP = 26;
 
-var HAIR_TOP = [
-  '', '', '',
-  '....O.OO.O......',
-  '...OhOhhOhOO....',
-  '..OhhjhhhjhhhO..'
-];
-var LEGS_F = [M('..ODDDJO'), M('...OJJKO'), M('...OJJKO'), M('...OJJKO'), M('..OFGFFO'), M('..OFFFFO'), M('..OOOOO.')];
-
-var FRONT = HAIR_TOP.concat([
-  '..OhHhhHhhHhhO..',
-  '..OHhSHhhSShHO..',
-  M('..OHSSSS'), M('..OSSbbS'), M('.OsSSESS'), M('.OsSSSSs'), M('..OBBbbb'), M('..OBBBBs'),
-  M('...OBBBB'), M('.OcCObbB'), M('.OcCCLWT'), M('OcCDCLWT'), M('OcCDCLWT'), M('OcCDCcWT'),
-  M('OcCDCcwT'), M('OcCDCcWW'), M('OcCDCcFF'), M('OSSDCcJJ'), M('.OODCcJJ')
-]).concat(LEGS_F);
-
-var BACK = HAIR_TOP.concat([
+// Heads, rows 0-14, shared by every outfit.
+var HAIR_TOP = ['', '', '', '....O.OO.O......', '...OhOhhOhOO....', '..OhhjhhhjhhhO..'];
+var HEAD_FRONT = HAIR_TOP.concat([
+  '..OhHhhHhhHhhO..', '..OHhSHhhSShHO..',
+  M('..OHSSSS'), M('..OSSbbS'), M('.OsSSESS'), M('.OsSSSSs'), M('..OBBbbb'), M('..OBBBBs'), M('...OBBBB')
+]);
+var HEAD_BACK = HAIR_TOP.concat([
   M('..OhhHhh'), M('..OhHhjh'), M('..OHhhhH'), M('..OhHhhh'), M('.OsHhhHh'), M('.OsHhHhh'),
-  M('..OHhhHh'), M('..OHHhHH'), M('...OHHHH'), M('.OcCOsSS'), M('.OcCCCCC'), M('OcCDCCCC'),
-  M('OcCDCCCC'), M('OcCDCCCC'), M('OcCDCCCC'), M('OcCDCCCC'), M('OcCDDDDD'), M('OSSDCCCC'),
-  M('.OODCCCD'), M('..ODDDDO')
-]).concat(LEGS_F.slice(1));
+  M('..OHhhHh'), M('..OHHhHH'), M('...OHHHH')
+]);
+var HEAD_SIDE = ['', '', '', // faces left
+  '.....O.OO.O.....', '....OhOhhOhOO...', '...OhhjhhhjhhO..', '...OhHhhHhhhHhO.', '...OHSHhhHhhhhO.',
+  '..OSSSSSHhhHhO..', '..OSbbSSShhhhO..', '..OSESSSsnHhhO..', '.OSSSSSSsnHhO...', '..ObbbBBBBHhO...',
+  '...OsBBBBBBO....', '...ObBBBBBO.....'];
+var HEAD_DL = HAIR_TOP.concat([ // three-quarter front, facing down-left
+  '..OhHhhHhhHhhO..', '..OHSHhSSHhhHO..', '..OHSSSSSSHhHO..', '..OSbbSSbbSHhO..', '..OSESSSESsnHO..',
+  '.OSSSsSSSSsnHO..', '..OBbbbbbBBBHO..', '..OBBBsBBBBBO...', '...OBBBBBBBO....'
+]);
+var HEAD_UL = HAIR_TOP.concat([ // three-quarter back, facing up-left
+  '..OhhHhhhHhhhO..', '..OhHhhjhhHhhO..', '..OHhhhHhhhhHO..', '..OSHhhhhHhhhO..', '..OSsnHhhhHhhO..',
+  '..OBsHhhHhhhHO..', '..OBHHhHhhHHO...', '...OHHHHHHHO....', '....OsSSSSO.....'
+]);
 
-var SIDE_BODY = [
-  '', '', '',
-  '.....O.OO.O.....',
-  '....OhOhhOhOO...',
-  '...OhhjhhhjhhO..',
-  '...OhHhhHhhhHhO.',
-  '...OHSHhhHhhhhO.',
-  '..OSSSSSHhhHhO..',
-  '..OSbbSSShhhhO..',
-  '..OSESSSsnHhhO..',
-  '.OSSSSSSsnHhO...',
-  '..ObbbBBBBHhO...',
-  '...OsBBBBBBO....',
-  '...ObBBBBBO.....',
-  '....OWTCCCcO....',
-  '...OLWTCCCCcO...',
-  '...OLWTCCCCcO...',
-  '...OLWTCCCCcO...',
-  '...OLwTCCCCcO...',
-  '...OLWtCCCCcO...',
-  '...OLWWCCCCcO...',
-  '...OLFFCCCCcO...',
-  '...OLJJCCCCcO...',
-  '...OCJCCCCCcO...',
-  '...ODDDDDDDDO...'
-];
-var SIDE_LEGS_IDLE = [
-  '......OJJKO.....', '......OJJKO.....', '......OJJKO.....',
-  '.....OFFFGO.....', '....OFFFFFO.....', '....OOOOOOO.....'
-];
-var SIDE_LEGS_STEP = [
-  '.....OJJJKO.....',
-  '....OJJKOKKO....',
-  '...OJJKO.OKKO...',
-  '..OFFFGO..OKKO..',
-  '.OFFFFFO..OFFFO.',
-  '.OOOOOOO..OOOOO.'
-];
-var ARM = ['OCcO', 'OCcO', 'OCcO', 'OCcO', 'OCcO', 'ODDO', 'OSsO', '.OO.'];
+// Legs, rows 26-31.
+var LEGS_F = [M('...OJJKO'), M('...OJJKO'), M('...OJJKO'), M('..OFGFFO'), M('..OFFFFO'), M('..OOOOO.')];
+var LEGS_DIAG = ['...OJJKOJJKO....', '...OJJKOJJKO....', '...OJJKOJJKO....',
+  '..OFGFFOFGFFO...', '..OFFFFOFFFFO...', '..OOOOO.OOOOO...'];
+var SIDE_LEGS_IDLE = ['......OJJKO.....', '......OJJKO.....', '......OJJKO.....',
+  '.....OFFFGO.....', '....OFFFFFO.....', '....OOOOOOO.....'];
+var SIDE_LEGS_STEP = ['.....OJJJKO.....', '....OJJKOKKO....', '...OJJKO.OKKO...',
+  '..OFFFGO..OKKO..', '.OFFFFFO..OFFFO.', '.OOOOOOO..OOOOO.'];
+
+// Bodies, rows 15-25, per outfit. `reach` lifts the hands for the interact frame
+// (columns 0-2, mirrored); `arm`/`armReach` are the near arm in the side view.
+var SHAPES = {
+  coat: {
+    front: [M('.OcCObbB'), M('.OcCCLWT'), M('OcCDCLWT'), M('OcCDCLWT'), M('OcCDCcWT'), M('OcCDCcwT'),
+      M('OcCDCcWW'), M('OcCDCcFF'), M('OSSDCcJJ'), M('.OODCcJJ'), M('..ODDDJO')],
+    back: [M('.OcCOsSS'), M('.OcCCCCC'), M('OcCDCCCC'), M('OcCDCCCC'), M('OcCDCCCC'), M('OcCDCCCC'),
+      M('OcCDCCCC'), M('OcCDDDDD'), M('OSSDCCCC'), M('.OODCCCD'), M('..ODDDDO')],
+    side: ['....OWTCCCcO....', '...OLWTCCCCcO...', '...OLWTCCCCcO...', '...OLWTCCCCcO...', '...OLwTCCCCcO...',
+      '...OLWtCCCCcO...', '...OLWWCCCCcO...', '...OLFFCCCCcO...', '...OLJJCCCCcO...', '...OCJCCCCCcO...',
+      '...ODDDDDDDDO...'],
+    dl: ['.OcCObbbBOCCcO..', '.OcCLWTWLCCCcO..', 'OcCDLWTWLCDCCcO.', 'OcCDLWTWLCDCCcO.', 'OcCDcWTWcCDCCcO.',
+      'OcCDcwTwcCDCCcO.', 'OcCDcWWWcCDCCcO.', 'OcCDcFFFcCDCCcO.', 'OSSDcJJJcCDCSSO.', '.OODcJJJcCDCOO..',
+      '..ODDJOJDDDDO...'],
+    ul: ['.OcCCCCCCCCCcO..', 'OcCLCCCCCCCDCcO.', 'OcCDCCCCCCCDCcO.', 'OcCDCCCCCCCDCcO.', 'OcCDCCCCCCCDCcO.',
+      'OcCDCCCCCCCDCcO.', 'OcCDCCCCCCCDCcO.', 'OcCDDDDDDDDDCcO.', 'OSSDCCCCCCCDSSO.', '.OODCCCCDCCDOO..',
+      '..ODDDDODDDDO...'],
+    reach: { 20: 'ODD', 21: 'OSS', 22: '.OO', 23: '..O', 24: '..O' },
+    arm: ['OCcO', 'OCcO', 'OCcO', 'OCcO', 'OCcO', 'ODDO', 'OSsO', '.OO.'],
+    armReach: ['.......OCcO', '.OOOOOOOCcO', 'OSsDCCCCCcO', '.OOOOOOOOOO']
+  },
+  uniform: {
+    front: [M('.OcCObbB'), M('.OcCCLOS'), M('OcCDCCCD'), 'OcCDWWCDDCCCDCcO', M('ODDDCCCC'), M('OSsDCCCC'),
+      M('OSsDCCCC'), M('OSsDFFFG'), M('OSSOJJJJ'), M('.OOOJJJK'), M('...OJJJO')],
+    back: [M('.OcCOsSS'), M('.OcCCLLL'), M('OcCDCCCC'), M('OcCDCCCC'), M('ODDDCCCC'), M('OSsDCCCC'),
+      M('OSsDCCCC'), M('OSsDFFFF'), M('OSSOJJJJ'), M('.OOOJJJK'), M('...OJJJO')],
+    side: ['....OLCCCcO.....', '...OCCCCCCcO....', '...OCCCCCCcO....', '...OCCCCCCcO....', '...OCCCCCCcO....',
+      '...OCCCCCCcO....', '...OCCCCCCcO....', '...OFFFFGFFO....', '...OJJJJJJKO....', '....OJJJJKO.....',
+      '.....OJJJKO.....'],
+    dl: ['.OcCObbbBOCCcO..', '.OcCLOSOLCCCcO..', 'OcCDCCDCCCDCCcO.', 'OcCDWWDCCCDCCcO.', 'ODDDCCCCCCDDDDO.',
+      'OSsDCCCCCCDSsSO.', 'OSsDCCCCCCDSsSO.', 'OSsDFFFGFFDSsSO.', 'OSSOJJJJJJOSSO..', '.OOOJJJJJKOOO...',
+      '...OJJJJJJKO....'],
+    ul: ['.OcCCCCCCCCCcO..', 'OcCLLLLLLCCDCcO.', 'OcCDCCCCCCCDCcO.', 'OcCDCCCCCCCDCcO.', 'ODDDCCCCCCCDDDO.',
+      'OSsDCCCCCCCDSsO.', 'OSsDCCCCCCCDSsO.', 'OSsDFFFFFFFDSsO.', 'OSSOJJJJJJJOSSO.', '.OOOJJJJJJKOOO..',
+      '...OJJJJJJKO....'],
+    reach: { 20: 'OSS', 21: '.OO', 22: '..O', 23: '...', 24: '...' },
+    arm: ['OCcO', 'OCcO', 'ODDO', 'OSsO', 'OSsO', 'OSsO', 'OSsO', '.OO.'],
+    armReach: ['.......OCcO', '.OOOOOOODDO', 'OSsSSSSsSsO', '.OOOOOOOOOO']
+  }
+};
+
 var ARM_X = 7, ARM_Y = 16;
 var ARM_NONE = [0, 0, 0, 0, 0, 0, 0, 0];
 var ARM_FWD = [0, 0, 0, -1, -1, -1, -1, -1];
 var ARM_BACK = [0, 0, 0, 1, 1, 1, 1, 1];
-var ARM_REACH = ['.......OCcO', '.OOOOOOOCcO', 'OSsDCCCCCcO', '.OOOOOOOOOO']; // arm held out, drawn at x=0
 
-// Raise one foot a pixel (side 0 = left half, 1 = right half) for the front/back walk.
-function liftLeg(rows, side) {
-  var top = rows.length - LEGS_F.length + 1; // first leg row below the hem
-  var out = rows.slice(0, top);
-  var legs = rows.slice(top), lifted = legs.slice(0, 1).concat(legs.slice(2)).concat(['']);
+// Raise one foot a pixel: side 0 = columns left of `split`, 1 = the rest.
+function liftLeg(rows, side, split) {
+  split = split || 8;
+  var out = rows.slice(0, LEG_TOP);
+  var legs = rows.slice(LEG_TOP), lifted = legs.slice(0, 1).concat(legs.slice(2)).concat(['']);
   for (var i = 0; i < legs.length; i++) {
     var a = pad(legs[i], FW), b = pad(lifted[i], FW);
-    out.push(side === 0 ? b.substring(0, 8) + a.substring(8) : a.substring(0, 8) + b.substring(8));
+    out.push(side === 0 ? b.substring(0, split) + a.substring(split) : a.substring(0, split) + b.substring(split));
   }
   return out;
 }
 // Both hands come up in front (using a till, a shelf, a door...).
-function reachFrontBack(rows) {
-  var out = rows.slice(), fix = { 20: 'ODD', 21: 'OSS', 22: '.OO', 23: '..O', 24: '..O' };
+function reachFrontBack(rows, fix) {
+  var out = rows.slice();
   for (var y in fix) {
     var r = pad(out[y], FW).split(''), f = fix[y];
     for (var i = 0; i < 3; i++) { r[i] = f.charAt(i); r[FW - 1 - i] = f.charAt(i); }
@@ -174,33 +196,39 @@ function reachFrontBack(rows) {
   return out;
 }
 function frameFromRows(rows) {
+  if (rows.length !== FH) throw new Error('frame has ' + rows.length + ' rows');
   var c = new Canvas(FW, FH);
   c.rows(rows.map(function (r) { return pad(r, FW); }), 0, 0);
   return c;
 }
-function sideFrame(legs, armDx, reach) {
+function sideFrame(o, legs, armDx, reach) {
   var c = new Canvas(FW, FH);
-  c.rows(SIDE_BODY.map(function (r) { return pad(r, FW); }), 0, 0);
-  c.rows(legs, 0, SIDE_BODY.length);
-  if (reach) c.rows(ARM_REACH, 0, ARM_Y);
-  else for (var y = 0; y < ARM.length; y++) c.rows([ARM[y]], ARM_X + armDx[y], ARM_Y + y);
+  c.rows(HEAD_SIDE.concat(o.side).map(function (r) { return pad(r, FW); }), 0, 0);
+  c.rows(legs, 0, LEG_TOP);
+  if (reach) c.rows(o.armReach, 0, ARM_Y);
+  else for (var y = 0; y < o.arm.length; y++) c.rows([o.arm[y]], ARM_X + armDx[y], ARM_Y + y);
   return c;
 }
+function walkRow(rows, fix, split) {
+  return [rows, liftLeg(rows, 1, split), rows, liftLeg(rows, 0, split), rows,
+    fix ? reachFrontBack(rows, fix) : rows].map(frameFromRows);
+}
 
-function buildSheet() {
-  var down = [FRONT, liftLeg(FRONT, 1), FRONT, liftLeg(FRONT, 0), FRONT, reachFrontBack(FRONT)];
-  var up = [BACK, liftLeg(BACK, 0), BACK, liftLeg(BACK, 1), BACK, reachFrontBack(BACK)];
+function buildSheet(outfit) {
+  var o = SHAPES[outfit];
+  var down = walkRow(HEAD_FRONT.concat(o.front, LEGS_F), o.reach);
+  var up = walkRow(HEAD_BACK.concat(o.back, LEGS_F), o.reach);
+  var dl = walkRow(HEAD_DL.concat(o.dl, LEGS_DIAG), null, 7);
+  var ul = walkRow(HEAD_UL.concat(o.ul, LEGS_DIAG), null, 7);
   var left = [
-    sideFrame(SIDE_LEGS_IDLE, ARM_NONE), sideFrame(SIDE_LEGS_STEP, ARM_FWD), sideFrame(SIDE_LEGS_IDLE, ARM_NONE),
-    sideFrame(SIDE_LEGS_STEP, ARM_BACK), sideFrame(SIDE_LEGS_IDLE, ARM_NONE), sideFrame(SIDE_LEGS_IDLE, ARM_NONE, true)
+    sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE), sideFrame(o, SIDE_LEGS_STEP, ARM_FWD), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE),
+    sideFrame(o, SIDE_LEGS_STEP, ARM_BACK), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE, true)
   ];
-  var sheet = new Canvas(FW * COLS, FH * 4);
-  for (var f = 0; f < COLS; f++) {
-    sheet.blit(frameFromRows(down[f]), f * FW, 0, false);
-    sheet.blit(left[f], f * FW, FH, false);
-    sheet.blit(left[f], f * FW, FH * 2, true);
-    sheet.blit(frameFromRows(up[f]), f * FW, FH * 3, false);
-  }
+  // [frames, mirrored] per sheet row: down, left, right, up, down-left, down-right, up-left, up-right
+  var rows = [[down, false], [left, false], [left, true], [up, false], [dl, false], [dl, true], [ul, false], [ul, true]];
+  var sheet = new Canvas(FW * COLS, FH * rows.length);
+  for (var r = 0; r < rows.length; r++)
+    for (var f = 0; f < COLS; f++) sheet.blit(rows[r][0][f], f * FW, r * FH, rows[r][1]);
   return sheet;
 }
 
@@ -237,24 +265,42 @@ var P_HALF = {
   44: '...................OsssObbbBBBBB',
   45: '...................OssssOObbbbbb',
   46: '...................OsssssssOOOOO',
-  47: '...................Ossssssssssss',
-  48: '............OCCCCDLLcOWWWWWWOTTT',
-  49: '...........OCCCCCDLLcOWWWWWwOtTT',
-  50: '.........OcCCCCCCDLLcOWWWWwwOTTT',
-  51: '........OcCCCCCCCDLLcOWWWWWWwOTT',
-  52: '......OcCCCCCCCCCCDLLcOWWWWWwOTT',
-  53: '....OcCCCCCCCCCCCCDLLcOWWWWwOtTT',
-  54: '...OcCCCCCCCCCCCCCDLLcOWWWWwOtTT',
-  55: '..OcCCCCCCCCCCCCCCCDLLcOWWWwOtTT',
-  56: '.OcCCCCCCCCCCCCCCCCDLLcOWWWwOtTT',
-  57: 'OcCCCCCDCCCCCCCCCCCDLLcOWWWwOtTT',
-  58: 'OcCCCCCDCCCCCCCCCCCCDLLcOWWwOtTT',
-  59: 'OcCCCCCDCCCCCCCCCCCCDLLcOWWwOtTT',
-  60: 'OcCCCCCDCCCCCCCCCCCCCDLLcOWwOtTT',
-  61: 'OcCCCCCDCCCCCCCCCCCCCDLLcOWwOtTT',
-  62: 'OcCCCCCDCCCCCCCCCCCCCCDLLcOwOtTT',
-  63: 'OcCCCCCDCCCCCCCCCCCCCCDLLcOwOtTT'
+  47: '...................Ossssssssssss'
 };
+
+// Clothing rows 48-63 of the portrait (mirrored halves), per outfit. `badge` is drawn after
+// mirroring, on one side only: [x, y, rows].
+var P_BODY = {
+  coat: {
+    48: '............OCCCCDLLcOWWWWWWOTTT',
+    49: '...........OCCCCCDLLcOWWWWWwOtTT',
+    50: '.........OcCCCCCCDLLcOWWWWwwOTTT',
+    51: '........OcCCCCCCCDLLcOWWWWWWwOTT',
+    52: '......OcCCCCCCCCCCDLLcOWWWWWwOTT',
+    53: '....OcCCCCCCCCCCCCDLLcOWWWWwOtTT',
+    54: '...OcCCCCCCCCCCCCCDLLcOWWWWwOtTT',
+    55: '..OcCCCCCCCCCCCCCCCDLLcOWWWwOtTT',
+    56: '.OcCCCCCCCCCCCCCCCCDLLcOWWWwOtTT',
+    57: 'OcCCCCCDCCCCCCCCCCCDLLcOWWWwOtTT',
+    58: 'OcCCCCCDCCCCCCCCCCCCDLLcOWWwOtTT',
+    59: 'OcCCCCCDCCCCCCCCCCCCDLLcOWWwOtTT',
+    60: 'OcCCCCCDCCCCCCCCCCCCCDLLcOWwOtTT',
+    61: 'OcCCCCCDCCCCCCCCCCCCCDLLcOWwOtTT',
+    62: 'OcCCCCCDCCCCCCCCCCCCCCDLLcOwOtTT',
+    63: 'OcCCCCCDCCCCCCCCCCCCCCDLLcOwOtTT'
+  },
+  uniform: {
+    48: '............OcCCCCOLLLLLOsSSSSSS', 49: '...........OcCCCCCOLLLLLLOsSSSSS',
+    50: '.........OcCCCCCCCCOLLLLLLOsSSSS', 51: '........OcCCCCCCCCCCOLLLLLLOsSSS',
+    52: '......OcCCCCCCCCCCCCCCCCCCCCOsss', 53: '....OcCCCCCCCCCCCCCCCCCCCCCCCOss',
+    54: '...OcCCCCCCCCCCCCCCCCCCCCCCCCCcD', 55: '..OcCCCCCCCCCCCCCCCCCCCCCCCCCCcD',
+    56: '.OcCCCCCCCCCCCCCCCCCCCCCCCCCCCcw', 57: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcD',
+    58: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcD', 59: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcD',
+    60: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcw', 61: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcD',
+    62: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcD', 63: 'OcCCCCCDCCCCCCCCCCCCCCCCCCCCCCcD'
+  }
+};
+var P_BADGE = { uniform: [40, 55, ['OOOOOOO', 'OWwWwWO', 'OOOOOOO']] };
 
 // Expression patches: 15 characters over columns 17..31 of a half row ('?' keeps the pixel).
 var MOODS = {
@@ -298,7 +344,7 @@ function hairPixel(x, y) {
   return 'h';
 }
 
-function buildPortrait(mood) {
+function buildPortrait(mood, outfit) {
   var c = new Canvas(64, 64);
   // crown: tufts on rows 1-2, then a rounded mass down to row 15
   var tufts = [23, 28, 33, 38, 42];
@@ -320,7 +366,7 @@ function buildPortrait(mood) {
   }
   var patch = MOODS[mood];
   for (y = 16; y <= 63; y++) {
-    var half = P_HALF[y];
+    var half = y < 48 ? P_HALF[y] : P_BODY[outfit || 'coat'][y];
     if (patch[y]) {
       var p = patch[y], h = half.split('');
       for (var i = 0; i < 15; i++) if (p.charAt(i) !== '?') h[17 + i] = p.charAt(i);
@@ -328,6 +374,8 @@ function buildPortrait(mood) {
     }
     c.rows([M(half)], 0, y);
   }
+  var badge = P_BADGE[outfit];
+  if (badge) c.rows(badge[2], badge[0], badge[1]);
   return c;
 }
 
@@ -353,14 +401,18 @@ function outfitPalette(name) {
 }
 
 function drawTodd() {
-  var pal = outfitPalette('coat');
-  var sheet = buildSheet();
-  writePng(OUT + 'todd_coat.png', sheet, pal, 1);
-  if (PREVIEW) writePng(PREVIEW + 'todd_coat_x4.png', sheet, pal, 4);
+  var outfits = ['coat', 'uniform'];
+  for (var i = 0; i < outfits.length; i++) {
+    var pal = outfitPalette(outfits[i]), sheet = buildSheet(outfits[i]);
+    writePng(OUT + 'todd_' + outfits[i] + '.png', sheet, pal, 1);
+    if (PREVIEW) writePng(PREVIEW + 'todd_' + outfits[i] + '_x4.png', sheet, pal, 4);
+  }
   var moods = ['normal', 'angry', 'tired', 'surprised'];
   for (var m = 0; m < moods.length; m++) {
-    var p = buildPortrait(moods[m]);
-    writePng(OUT + 'todd_portrait_' + moods[m] + '.png', p, pal, 1);
-    if (PREVIEW) writePng(PREVIEW + 'todd_portrait_' + moods[m] + '_x4.png', p, pal, 4);
+    writePng(OUT + 'todd_portrait_' + moods[m] + '.png', buildPortrait(moods[m], 'coat'), outfitPalette('coat'), 1);
+    writePng(OUT + 'todd_portrait_uniform_' + moods[m] + '.png', buildPortrait(moods[m], 'uniform'),
+      outfitPalette('uniform'), 1);
+    if (PREVIEW) writePng(PREVIEW + 'todd_portrait_uniform_' + moods[m] + '_x4.png',
+      buildPortrait(moods[m], 'uniform'), outfitPalette('uniform'), 4);
   }
 }

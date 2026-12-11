@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="5_player"]
 [ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
 [ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="7_sprite"]
-[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_coat.png" id="8_todd_sheet"]
+[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_uniform.png" id="8_todd_sheet"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.392, 0.388, 0.396, 1)
