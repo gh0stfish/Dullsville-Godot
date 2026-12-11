@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
 [ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="7_sprite"]
 [ext_resource type="Texture2D" path="res://assets/characters/todd/todd_uniform.png" id="8_todd_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="9_npc"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.392, 0.388, 0.396, 1)
@@ -822,6 +823,32 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 3, 13.5)
 light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.6
 omni_range = 6.0
+
+[node name="Shoppers" type="Node3D" parent="."]
+
+[node name="Shopper1" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.29, 17.93, 0.26)
+
+[node name="Shopper2" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.29, 17.93, 8.76)
+
+[node name="Shopper3" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.29, 17.93, 17.01)
+
+[node name="Shopper4" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.29, 17.93, -0.49)
+
+[node name="Shopper5" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.29, 17.93, -8.49)
+
+[node name="Shopper6" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.29, 17.93, 9.51)
+
+[node name="Shopper7" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.29, 17.93, 14.51)
+
+[node name="Shopper8" parent="Shoppers" instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.29, 17.93, -8.49)
 
 [node name="Todd" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.787646, 17.93, -7.9894)

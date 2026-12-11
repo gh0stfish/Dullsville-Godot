@@ -37,17 +37,28 @@ func _ready() -> void:
 	# Positioned by hand each frame, so the body's sub-pixel movement never
 	# drags it off the pixel grid in between.
 	top_level = true
+	pixel_size = 1.0 / pixels_per_metre
+	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	# Stands upright and turns to face the camera.
+	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	centered = true
+	_fit_sheet()
+
+
+## Swaps in a new sheet (e.g. one built for an NPC) and lays its frames out.
+func set_sheet(sheet: Texture2D) -> void:
+	texture = sheet
+	_fit_sheet()
+
+
+func _fit_sheet() -> void:
 	hframes = COLUMNS
 	if texture:
 		var frame_height := texture.get_width() / float(COLUMNS) * 2.0
 		_rows = maxi(1, roundi(texture.get_height() / frame_height))
 	vframes = _rows
-	pixel_size = 1.0 / pixels_per_metre
-	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	# Stands upright and turns to face the camera.
-	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	frame = _row * COLUMNS if _row < _rows else 0
 	# Feet at the node's origin.
-	centered = true
 	offset = Vector2(0, texture.get_height() / _rows / 2.0) if texture else Vector2.ZERO
 
 
