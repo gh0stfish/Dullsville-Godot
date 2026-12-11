@@ -9,6 +9,12 @@
 [ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="7_sprite"]
 [ext_resource type="Texture2D" path="res://assets/characters/todd/todd_uniform.png" id="8_todd_sheet"]
 [ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="9_npc"]
+[ext_resource type="Script" path="res://scripts/systems/navigation_baker.gd" id="10_nav"]
+[ext_resource type="Script" path="res://scripts/npc/activity_spot.gd" id="11_spot"]
+[ext_resource type="Script" path="res://scripts/npc/shop_till.gd" id="12_till"]
+[ext_resource type="Script" path="res://scripts/npc/shopper_spawner.gd" id="13_door"]
+[ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="14_use"]
+[ext_resource type="Script" path="res://scripts/story/prologue_store_sequence.gd" id="15_story"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.392, 0.388, 0.396, 1)
@@ -90,6 +96,15 @@ emission_energy_multiplier = 3.0
 radius = 0.3
 height = 1.8
 
+[sub_resource type="NavigationMesh" id="navmesh"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 1
+geometry_source_group_name = &"navigation_source"
+agent_height = 1.75
+agent_radius = 0.5
+agent_max_climb = 0.25
+filter_baking_aabb = AABB(28, 16.5, -16.5, 45, 4, 39.5)
+
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
 background_color = Color(0.392, 0.388, 0.396, 1)
@@ -102,7 +117,7 @@ glow_enabled = true
 
 [node name="Store" type="Node3D"]
 
-[node name="Building" type="Node3D" parent="."]
+[node name="Building" type="Node3D" parent="." groups=["navigation_source"]]
 
 [node name="Ground" type="CSGBox3D" parent="Building"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 15.329248, -21.4894)
@@ -148,7 +163,7 @@ operation = 2
 size = Vector3(2, 1.6, 8)
 material = SubResource("mat_wall")
 
-[node name="Fixtures" type="Node3D" parent="."]
+[node name="Fixtures" type="Node3D" parent="." groups=["navigation_source"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
 
 [node name="FloorTiles" type="MeshInstance3D" parent="Fixtures"]
@@ -824,34 +839,276 @@ light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.6
 omni_range = 6.0
 
+[node name="Navigation" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("navmesh")
+script = ExtResource("10_nav")
+
+[node name="ShopperSpots" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="Snacks1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 16.2)
+script = ExtResource("11_spot")
+label = "snacks"
+face = Vector3(0, 0, 1)
+
+[node name="Snacks2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 16.2)
+script = ExtResource("11_spot")
+label = "snacks"
+face = Vector3(0, 0, 1)
+
+[node name="Snacks3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 16.2)
+script = ExtResource("11_spot")
+label = "snacks"
+face = Vector3(0, 0, 1)
+
+[node name="Snacks4" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 18.8)
+script = ExtResource("11_spot")
+label = "snacks"
+face = Vector3(0, 0, -1)
+
+[node name="Snacks5" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 18.8)
+script = ExtResource("11_spot")
+label = "snacks"
+face = Vector3(0, 0, -1)
+
+[node name="Snacks6" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 18.8)
+script = ExtResource("11_spot")
+label = "snacks"
+face = Vector3(0, 0, -1)
+
+[node name="Cereal1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 25.2)
+script = ExtResource("11_spot")
+label = "cereal"
+face = Vector3(0, 0, 1)
+
+[node name="Cereal2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 25.2)
+script = ExtResource("11_spot")
+label = "cereal"
+face = Vector3(0, 0, 1)
+
+[node name="Cereal3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 25.2)
+script = ExtResource("11_spot")
+label = "cereal"
+face = Vector3(0, 0, 1)
+
+[node name="Cereal4" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 26.8)
+script = ExtResource("11_spot")
+label = "cereal"
+face = Vector3(0, 0, -1)
+
+[node name="Cereal5" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 26.8)
+script = ExtResource("11_spot")
+label = "cereal"
+face = Vector3(0, 0, -1)
+
+[node name="Cereal6" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 26.8)
+script = ExtResource("11_spot")
+label = "cereal"
+face = Vector3(0, 0, -1)
+
+[node name="Cans1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 33.7)
+script = ExtResource("11_spot")
+label = "cans"
+face = Vector3(0, 0, 1)
+
+[node name="Cans2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 33.7)
+script = ExtResource("11_spot")
+label = "cans"
+face = Vector3(0, 0, 1)
+
+[node name="Cans3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 33.7)
+script = ExtResource("11_spot")
+label = "cans"
+face = Vector3(0, 0, 1)
+
+[node name="Bottles1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 35.3)
+script = ExtResource("11_spot")
+label = "bottles"
+face = Vector3(0, 0, -1)
+
+[node name="Bottles2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 35.3)
+script = ExtResource("11_spot")
+label = "bottles"
+face = Vector3(0, 0, -1)
+
+[node name="Bottles3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 35.3)
+script = ExtResource("11_spot")
+label = "bottles"
+face = Vector3(0, 0, -1)
+
+[node name="Fridge1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 41.4)
+script = ExtResource("11_spot")
+label = "fridge"
+face = Vector3(0, 0, 1)
+
+[node name="Fridge2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 41.4)
+script = ExtResource("11_spot")
+label = "fridge"
+face = Vector3(0, 0, 1)
+
+[node name="Fridge3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 41.4)
+script = ExtResource("11_spot")
+label = "fridge"
+face = Vector3(0, 0, 1)
+
+[node name="Dairy1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0, 41.4)
+script = ExtResource("11_spot")
+label = "dairy"
+face = Vector3(0, 0, 1)
+
+[node name="Dairy2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.5, 0, 41.4)
+script = ExtResource("11_spot")
+label = "dairy"
+face = Vector3(0, 0, 1)
+
+[node name="Freezer1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 23.6)
+script = ExtResource("11_spot")
+label = "freezer"
+face = Vector3(0, 0, 1)
+
+[node name="Freezer2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 0, 23.6)
+script = ExtResource("11_spot")
+label = "freezer"
+face = Vector3(0, 0, 1)
+
+[node name="Freezer3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 27.4)
+script = ExtResource("11_spot")
+label = "freezer"
+face = Vector3(0, 0, -1)
+
+[node name="Produce1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 14.5)
+script = ExtResource("11_spot")
+label = "produce"
+face = Vector3(-1, 0, 0)
+
+[node name="Produce2" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 21.5)
+script = ExtResource("11_spot")
+label = "produce"
+face = Vector3(-1, 0, 0)
+
+[node name="Produce3" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 28.5)
+script = ExtResource("11_spot")
+label = "produce"
+face = Vector3(-1, 0, 0)
+
+[node name="Produce4" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 35.5)
+script = ExtResource("11_spot")
+label = "produce"
+face = Vector3(-1, 0, 0)
+
+[node name="Magazines1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 0, 11.8)
+script = ExtResource("11_spot")
+label = "magazines"
+face = Vector3(0, 0, -1)
+
+[node name="Coffee1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 41.6)
+script = ExtResource("11_spot")
+label = "coffee"
+face = Vector3(0, 0, 1)
+
+[node name="Offer1" type="Marker3D" parent="ShopperSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.2, 0, 30)
+script = ExtResource("11_spot")
+label = "offer"
+face = Vector3(1, 0, 0)
+
+[node name="Till" type="Node3D" parent="." node_paths=PackedStringArray("cashier", "player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+script = ExtResource("12_till")
+cashier = NodePath("../Rookie")
+player = NodePath("../Todd")
+
+[node name="CashierSpot" type="Marker3D" parent="Till"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.9, 0, 12.4)
+
+[node name="ServeSpot" type="Marker3D" parent="Till"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 12.4)
+
+[node name="Queue1" type="Marker3D" parent="Till"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 13.7)
+
+[node name="Queue2" type="Marker3D" parent="Till"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 15.0)
+
+[node name="Queue3" type="Marker3D" parent="Till"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 16.3)
+
+[node name="Queue4" type="Marker3D" parent="Till"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.2, 0, 17.6)
+
+[node name="ShopDoor" type="Node3D" parent="." node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+script = ExtResource("13_door")
+npc_scene = ExtResource("9_npc")
+container = NodePath("../Shoppers")
+
+[node name="Inside" type="Marker3D" parent="ShopDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0, 12.6)
+
+[node name="Outside" type="Marker3D" parent="ShopDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0, 5.5)
+
+[node name="Rookie" parent="." instance=ExtResource("9_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.787646, 17.93, 2.810600)
+role = "Idle"
+look_seed = 7171
+gender = 0
+build = 0
+outfit_overrides = {"top": "polo", "top_colour": Color(0.706, 0.322, 0.322, 1), "top2_colour": Color(0.949, 0.941, 0.898, 1), "bottom": "trousers", "bottom_colour": Color(0.271, 0.267, 0.31, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "", "bag": false}
+
 [node name="Shoppers" type="Node3D" parent="."]
 
 [node name="Shopper1" parent="Shoppers" instance=ExtResource("9_npc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.29, 17.93, 0.26)
+role = "Shopper"
 
 [node name="Shopper2" parent="Shoppers" instance=ExtResource("9_npc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.29, 17.93, 8.76)
+role = "Shopper"
 
 [node name="Shopper3" parent="Shoppers" instance=ExtResource("9_npc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.29, 17.93, 17.01)
+role = "Shopper"
 
 [node name="Shopper4" parent="Shoppers" instance=ExtResource("9_npc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.29, 17.93, -0.49)
-
-[node name="Shopper5" parent="Shoppers" instance=ExtResource("9_npc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.29, 17.93, -8.49)
-
-[node name="Shopper6" parent="Shoppers" instance=ExtResource("9_npc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.29, 17.93, 9.51)
-
-[node name="Shopper7" parent="Shoppers" instance=ExtResource("9_npc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.29, 17.93, 14.51)
-
-[node name="Shopper8" parent="Shoppers" instance=ExtResource("9_npc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.29, 17.93, -8.49)
+role = "Shopper"
 
 [node name="Todd" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.787646, 17.93, -7.9894)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.187646, 17.93, -9.089400)
+collision_mask = 3
 script = ExtResource("5_player")
 
 [node name="Collision" type="CollisionShape3D" parent="Todd"]
@@ -876,3 +1133,173 @@ size = 16.0
 far = 500.0
 script = ExtResource("6_camera")
 target = NodePath("../Todd")
+
+[node name="StoryPoints" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="RookieGreet" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.6, 0, 14.2)
+
+[node name="RefundSpot" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 11.0)
+
+[node name="SusPath1" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 0, 21.75)
+
+[node name="SusLinger1" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27.0, 0, 25.2)
+
+[node name="SusPath2" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0, 30.25)
+
+[node name="Mess" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="Mess1" type="Node3D" parent="Mess"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.0, 0, 24.9)
+
+[node name="FallenBox" type="CSGBox3D" parent="Mess/Mess1"]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 0.045, 0)
+size = Vector3(0.36, 0.09, 0.26)
+material = SubResource("mat_red")
+
+[node name="Use" type="Node3D" parent="Mess/Mess1"]
+script = ExtResource("14_use")
+prompt = "Tidy"
+reach = 1.4
+
+[node name="Mess2" type="Node3D" parent="Mess"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 24.8)
+
+[node name="FallenBox" type="CSGBox3D" parent="Mess/Mess2"]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 0, 0.045, 0)
+size = Vector3(0.36, 0.09, 0.26)
+material = SubResource("mat_yellow")
+
+[node name="Use" type="Node3D" parent="Mess/Mess2"]
+script = ExtResource("14_use")
+prompt = "Tidy"
+reach = 1.4
+
+[node name="Mess3" type="Node3D" parent="Mess"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.0, 0, 24.9)
+
+[node name="FallenBox" type="CSGBox3D" parent="Mess/Mess3"]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 0.045, 0)
+size = Vector3(0.36, 0.09, 0.26)
+material = SubResource("mat_blue")
+
+[node name="Use" type="Node3D" parent="Mess/Mess3"]
+script = ExtResource("14_use")
+prompt = "Tidy"
+reach = 1.4
+
+[node name="StaffDoorUse" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.537646, 17.879248, 21.410600)
+
+[node name="Use" type="Node3D" parent="StaffDoorUse"]
+script = ExtResource("14_use")
+prompt = "Look"
+lines_key = "examine_staff_door"
+reach = 1.8
+
+[node name="LookAt" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="Register" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.8, 0, 12.4)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.3
+lines_key = "examine_register"
+
+[node name="Fridge" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 41.6)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.6
+lines_key = "examine_fridge"
+
+[node name="Window" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.1, 0, 29)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "examine_window"
+
+[node name="Offer" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.4, 0, 30)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.5
+lines_key = "examine_offer"
+
+[node name="Magazines" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 0, 11.4)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.3
+lines_key = "examine_magazines"
+
+[node name="Cereal" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, 0, 25.0)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.3
+lines_key = "examine_cereal"
+
+[node name="Coffee" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 41.9)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.5
+lines_key = "examine_coffee"
+
+[node name="Freezer" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 23.7)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.5
+lines_key = "examine_freezer"
+
+[node name="WetFloorSign" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 0, 30)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_wet_floor"
+
+[node name="NoticeBoard" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 0, 42.9)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.5
+lines_key = "examine_notice_board"
+
+[node name="Mop" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.6, 0, 42.3)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_mop"
+
+[node name="FrontDoor" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0, 11.0)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_exit"
+
+[node name="StoreSequence" type="Node" parent="." node_paths=PackedStringArray("player", "rookie", "till", "door", "points", "mess", "staff_door", "container")]
+script = ExtResource("15_story")
+player = NodePath("../Todd")
+rookie = NodePath("../Rookie")
+till = NodePath("../Till")
+door = NodePath("../ShopDoor")
+points = NodePath("../StoryPoints")
+mess = NodePath("../Mess")
+staff_door = NodePath("../StaffDoorUse")
+npc_scene = ExtResource("9_npc")
+container = NodePath("../Shoppers")
+lady_look = {"hair": "bob", "hair_colour": Color(0.39, 0.26, 0.16, 1), "top": "coat", "top_colour": Color(0.376, 0.251, 0.431, 1), "top2_colour": Color(0.886, 0.839, 0.745, 1), "bottom": "trousers", "bottom_colour": Color(0.18, 0.227, 0.353, 1), "shoes": "boots", "shoes_colour": Color(0.29, 0.196, 0.149, 1), "accent_colour": Color(0.784, 0.627, 0.251, 1), "bag": true, "hat": "", "glasses": ""}
+stranger_look = {"hair": "short", "hair_colour": Color(0.133, 0.11, 0.118, 1), "beard": "", "top": "coat", "top_colour": Color(0.145, 0.137, 0.165, 1), "top2_colour": Color(0.227, 0.22, 0.267, 1), "bottom": "trousers", "bottom_colour": Color(0.145, 0.129, 0.157, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "cap", "accent_colour": Color(0.247, 0.18, 0.267, 1), "glasses": "sunglasses", "bag": false}

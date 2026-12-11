@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/systems/pixel_renderer.gd" id="1_pixel"]
 [ext_resource type="PackedScene" path="res://scenes/interiors/store.tscn" id="2_store"]
+[ext_resource type="Script" path="res://scripts/ui/story_ui.gd" id="3_story_ui"]
 
 [node name="Game" type="Node"]
 script = ExtResource("1_pixel")
@@ -30,3 +31,6 @@ theme_override_colors/font_color = Color(0.949, 0.941, 0.898, 1)
 theme_override_colors/font_outline_color = Color(0.129, 0.129, 0.137, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 14
+
+[node name="StoryUI" type="CanvasLayer" parent="."]
+script = ExtResource("3_story_ui")

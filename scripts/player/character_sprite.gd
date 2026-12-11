@@ -71,11 +71,13 @@ func _process(delta: float) -> void:
 	_snap_to_pixels(cam)
 
 
-## Chooses the row from the facing direction as seen on screen.
+## Chooses the row from the facing direction as seen on screen, standing
+## still too (so an NPC can turn to a shelf), and the column from what the
+## body is doing: walking, interacting (`is_interacting`, if it has one) or idle.
 func _pick_frame(cam: Camera3D, delta: float) -> void:
 	var moving: bool = body.get("is_moving")
-	if moving:
-		var facing: Vector3 = body.get("facing")
+	var facing: Vector3 = body.get("facing")
+	if facing.length() > 0.01:
 		var screen_right := cam.global_basis.x
 		screen_right.y = 0.0
 		var screen_up := -cam.global_basis.z
@@ -90,11 +92,15 @@ func _pick_frame(cam: Camera3D, delta: float) -> void:
 			_row = Row.RIGHT if x > 0.0 else Row.LEFT
 		else:
 			_row = Row.UP if y > 0.0 else Row.DOWN
+	if _row >= _rows:
+		_row = Row.DOWN
+	if moving:
 		_walk_time += delta
 		frame = _row * COLUMNS + 1 + int(_walk_time * walk_fps) % 4
 	else:
 		_walk_time = 0.0
-		frame = _row * COLUMNS
+		var interacting: bool = body.get("is_interacting") == true
+		frame = _row * COLUMNS + (5 if interacting else 0)
 
 
 ## An upright sprite seen from above looks squashed (the camera looks down at

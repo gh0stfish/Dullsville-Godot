@@ -5,9 +5,13 @@ extends CharacterBody3D
 ## No animation here. When Todd gets his sprite, the sprite node can read
 ## `facing` and `is_moving` to pick a direction and walk cycle.
 ##
-## Needs input actions move_left, move_right, move_up, move_down and sprint.
-## If the project doesn't define them yet (Project Settings > Input Map),
-## defaults are added at startup: WASD / arrow keys, Shift, left stick.
+## Interact: the closest enabled Interactable (interactable.gd) within its
+## reach shows a prompt; the interact key uses it.
+##
+## Needs input actions move_left, move_right, move_up, move_down, sprint and
+## interact. If the project doesn't define them yet (Project Settings > Input
+## Map), defaults are added at startup: WASD / arrow keys, Shift, E,
+## left stick, A button.
 
 @export var walk_speed := 4.0        ## metres per second
 @export var sprint_speed := 7.0
@@ -17,8 +21,13 @@ extends CharacterBody3D
 @export var camera: Camera3D
 
 ## The last direction he moved in (flat, length 1). For the sprite later.
-var facing := Vector3.FORWARD
+var facing := Vector3(-0.7071, 0, -0.7071)   # screen-down for the store camera
 var is_moving := false
+var is_interacting := false
+## Off while dialogue or a cutscene is running: no walking, no interacting.
+var controls_enabled := true
+
+var _target: Node3D   # the interactable whose prompt is showing
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -33,6 +42,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if not controls_enabled:
+		input = Vector2.ZERO
 	var direction := _camera_relative(input)
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 
@@ -50,6 +61,41 @@ func _physics_process(delta: float) -> void:
 		facing = direction.normalized()
 		if _visual:
 			_visual.look_at(_visual.global_position + facing, Vector3.UP)
+	_update_interaction()
+
+
+## Shows the prompt for the closest thing in reach and uses it on interact.
+func _update_interaction() -> void:
+	var best: Node3D = null
+	if controls_enabled:
+		var best_distance := INF
+		var best_priority := -1000000
+		for thing in get_tree().get_nodes_in_group("interactables"):
+			if not thing.enabled or not thing.is_visible_in_tree():
+				continue
+			var d: float = thing.flat_distance_to(global_position)
+			if d > thing.reach:
+				continue
+			if thing.priority > best_priority or (thing.priority == best_priority and d < best_distance):
+				best = thing
+				best_distance = d
+				best_priority = thing.priority
+	var ui := get_tree().get_first_node_in_group("story_ui")
+	if best != _target:
+		_target = best
+		if ui:
+			ui.show_prompt(best.prompt if best else "")
+	if ui and ui.recently_closed():
+		return
+	if best and Input.is_action_just_pressed("interact"):
+		face(best.global_position - global_position)
+		best.interacted.emit()
+
+
+func face(direction: Vector3) -> void:
+	direction.y = 0.0
+	if direction.length() > 0.01:
+		facing = direction.normalized()
 
 
 ## Turns stick/key input (x = right, y = down the screen) into a flat
@@ -73,6 +119,7 @@ const _DEFAULT_KEYS := {
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
 	"sprint": [KEY_SHIFT],
+	"interact": [KEY_E],
 }
 const _DEFAULT_STICK := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0],
@@ -98,3 +145,7 @@ static func _add_default_input_actions() -> void:
 			motion.axis = _DEFAULT_STICK[action][0]
 			motion.axis_value = _DEFAULT_STICK[action][1]
 			InputMap.action_add_event(action, motion)
+		if action == "interact":
+			var button := InputEventJoypadButton.new()
+			button.button_index = JOY_BUTTON_A
+			InputMap.action_add_event(action, button)

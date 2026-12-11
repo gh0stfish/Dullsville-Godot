@@ -8,6 +8,7 @@ radius = 0.3
 height = 1.8
 
 [node name="Npc" type="CharacterBody3D"]
+collision_layer = 2
 script = ExtResource("1_npc")
 
 [node name="Collision" type="CollisionShape3D" parent="."]
@@ -20,3 +21,10 @@ billboard = 2
 pixel_size = 0.0625
 script = ExtResource("2_sprite")
 walk_fps = 10.0
+
+[node name="Agent" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.4
+target_desired_distance = 0.2
+path_height_offset = 0.1
+radius = 0.35
+height = 1.8

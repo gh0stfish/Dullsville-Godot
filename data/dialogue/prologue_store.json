@@ -1,0 +1,141 @@
+{
+	"_note": "Store opening dialogue. Each line is [speaker, text] or [speaker, text, mood]. Speaker 'thought' = Todd thinking. Moods pick the portrait: normal, tired, angry, surprised (Todd's close-ups; other speakers get portraits once assets/characters/portraits/<speaker>_<mood>.png exists). Lines marked from the Phaser version are taken from the old Dullsville store. The refund (kettle, lies, tells) is PLACEHOLDER until decided. Rewrite freely; the scripts only need the keys.",
+
+	"speakers": {
+		"todd": "Todd",
+		"rookie": "Rookie",
+		"lady": "Woman",
+		"customer": "Customer",
+		"stranger": "???"
+	},
+
+	"start": [
+		["thought", "Another Tuesday. Same shelves. Same faces.", "tired"]
+	],
+
+	"customer_counter": [
+		["customer", "Just these, thanks."],
+		["todd", "That's six forty."],
+		["customer", "Have a good evening."]
+	],
+
+	"rookie_asks": [
+		["rookie", "Todd! Hey. Um. Quick question."],
+		["rookie", "Aisle two. I've been at it twenty minutes and it still looks like a raccoon got in."],
+		["todd", "Labels forward. Edges lined up.", "normal"],
+		["rookie", "Yeah, see, when you say it, it sounds easy."],
+		["rookie", "Could you sort it out? I'll take the till. I'm better with people anyway."],
+		["thought", "I used to read crime scenes. Now I read cereal boxes.", "tired"]
+	],
+	"rookie_idle": [
+		[["rookie", "Aisle two, Todd. Please. I've got the till."]],
+		[["rookie", "Don't worry about the customers, I'm on it."]]
+	],
+
+	"mess": [
+		["thought", "Labels forward. Edges lined up. Old habits."],
+		["thought", "Upside down. Of course.", "tired"],
+		["thought", "Pushed to the back, labels to the wall. Somebody was in a hurry."]
+	],
+	"mess_done": [
+		["thought", "There. Neat enough for a Tuesday."]
+	],
+
+	"refund_call": [
+		["rookie", "Todd? Can you take this one? She wants a refund and I... don't really know how."]
+	],
+
+	"refund_intro": [
+		["lady", "Finally. I want my money back for this kettle."],
+		["lady", "It's useless. Full refund, please."],
+		["thought", "Look first. Talk second."],
+		["thought", "Price sticker on the box. Not one of ours.", "surprised"],
+		["thought", "Inside the kettle, a thick crust of limescale. That doesn't happen in a week."]
+	],
+	"refund_claims": [
+		{
+			"claim": [["lady", "I bought it here. Last week."]],
+			"options": [
+				{"text": "Of course. Let's sort that out.", "correct": false,
+					"reply": [["lady", "Good."], ["thought", "Too easy. I'm not done looking.", "tired"]]},
+				{"text": "That price sticker isn't ours. You bought it somewhere else.", "correct": true,
+					"reply": [["lady", "...They must have stuck that on. Whatever."]]},
+				{"text": "You stole it, didn't you?", "correct": false,
+					"reply": [["lady", "Excuse me? I am a customer!"], ["thought", "Too far. No proof for that.", "tired"]]}
+			]
+		},
+		{
+			"claim": [["lady", "And it broke the very first time I switched it on."]],
+			"options": [
+				{"text": "Then it's faulty. Fair enough.", "correct": false,
+					"reply": [["lady", "Exactly."], ["thought", "Something doesn't add up.", "tired"]]},
+				{"text": "Did you drop it?", "correct": false,
+					"reply": [["lady", "No! Are you calling me clumsy?"]]},
+				{"text": "There's months of limescale in here. You've used it every day.", "correct": true,
+					"reply": [["lady", "..."]]}
+			]
+		}
+	],
+	"refund_win": [
+		["lady", "Fine. Keep your stupid kettle."],
+		["thought", "Two lies, two tells. Some habits don't die."]
+	],
+	"refund_lose": [
+		["rookie", "Uh... I'll just do the refund, okay?"],
+		["lady", "Thank you. At least someone here has manners."],
+		["thought", "Something was off about her. I was too slow to see it.", "angry"]
+	],
+
+	"stranger_ignore": [
+		["stranger", "..."],
+		["thought", "Cap pulled low. A heavy coat, in this weather."]
+	],
+
+	"rookie_suspicious": [
+		["rookie", "Hey, did you see that guy? Long coat, cap pulled right down."],
+		["rookie", "Walked round the whole shop while you were busy. Didn't buy a thing."],
+		["todd", "Where did he go?"],
+		["rookie", "Out. He spent ages by the cereal, though. Weird, right?"],
+		["thought", "He didn't buy anything. Who walks a full loop and buys nothing?", "surprised"],
+		["thought", "The cameras would have caught him. The monitors are in the back room, through the STAFF ONLY door."]
+	],
+	"rookie_after": [
+		[["rookie", "The cameras are in the back. Go on, I've got this."]]
+	],
+
+	"staff_door": [
+		["thought", "Quiet back here, usually. Let's see what the cameras saw."]
+	],
+
+	"shopper_chatter": [
+		[["customer", "Do you know where the cereal aisle is?"], ["todd", "Aisle two."]],
+		[["customer", "Excuse me, coming through."]],
+		[["customer", "Long day, huh?"]],
+		[["customer", "I hope the traffic isn't too bad today."]]
+	],
+
+	"examine_register": [["thought", "The register. Same sticky seven key it's had for years."]],
+	"examine_fridge": [["thought", "Humming away. The only one in here who never complains."]],
+	"examine_window": [["thought", "Late afternoon. The light always turns orange about now."]],
+	"examine_staff_door": [["thought", "STAFF ONLY. The back room: boxes, a desk, and the camera monitors."]],
+	"examine_offer": [["thought", "'Two for one.' I've never seen anyone buy two.", "tired"]],
+	"examine_magazines": [
+		["thought", "Celebrity gossip and crossword books."],
+		["thought", "Nobody ever finishes the crosswords."]
+	],
+	"examine_cereal": [["thought", "The cereal aisle. Six brands, one taste."]],
+	"examine_coffee": [["thought", "Burnt coffee. I'd know that smell anywhere."]],
+	"examine_freezer": [["thought", "Ice cream. Frosted over again."]],
+	"examine_wet_floor": [["thought", "The floor's been dry for three days. The sign stays anyway.", "tired"]],
+	"examine_notice_board": [["thought", "The staff rota. My name's on every Tuesday until the end of time.", "tired"]],
+	"examine_mop": [["thought", "The mop. We've been through a lot together."]],
+	"examine_exit": [["thought", "My shift isn't over yet."]],
+
+	"objectives": {
+		"serve": "Serve customers at the till",
+		"shelf": "Tidy the cereal shelf in aisle 2",
+		"refund": "Deal with the woman at the counter",
+		"cameras": "Check the cameras in the staff room"
+	},
+	"to_be_continued": "Next: the CCTV room (not built yet)"
+}
