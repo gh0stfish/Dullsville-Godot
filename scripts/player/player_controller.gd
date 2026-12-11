@@ -22,8 +22,9 @@ var is_moving := false
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
-## Placeholder body that turns to face where he walks. Replace with the sprite.
-@onready var _visual: Node3D = $Visual
+## Optional 3D body that turns to face where he walks (the old capsule).
+## Sprites don't need it: they read `facing` instead.
+@onready var _visual: Node3D = get_node_or_null("Visual")
 
 
 func _ready() -> void:
@@ -47,7 +48,8 @@ func _physics_process(delta: float) -> void:
 	is_moving = direction != Vector3.ZERO
 	if is_moving:
 		facing = direction.normalized()
-		_visual.look_at(_visual.global_position + facing, Vector3.UP)
+		if _visual:
+			_visual.look_at(_visual.global_position + facing, Vector3.UP)
 
 
 ## Turns stick/key input (x = right, y = down the screen) into a flat
