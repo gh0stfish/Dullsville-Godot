@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/pixel_renderer.gd" id="1_pixel"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/store.tscn" id="2_store"]
+
+[node name="Game" type="Node"]
+script = ExtResource("1_pixel")
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+offset_right = 640.0
+offset_bottom = 360.0
+
+[node name="Viewport" type="SubViewport" parent="View"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="Store" parent="View/Viewport" instance=ExtResource("2_store")]
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Info" type="Label" parent="Hud"]
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 700.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.949, 0.941, 0.898, 1)
+theme_override_colors/font_outline_color = Color(0.129, 0.129, 0.137, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 14
