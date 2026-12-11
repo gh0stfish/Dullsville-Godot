@@ -1,0 +1,37 @@
+GIMP Palette
+Name: Dullsville NPC keys
+Columns: 4
+#
+# Key colours for NPC parts (scripts/characters/character_parts.gd). Paint parts ONLY with these.
+# Each role: light (100%), base (80%), shade (60%), dark (40%). Outline and eye are never recoloured.
+#
+255 128   0	SKIN light (hue 30)
+204 102   0	SKIN base (hue 30)
+153  77   0	SKIN shade (hue 30)
+102  51   0	SKIN dark (hue 30)
+  0 255   0	HAIR light (hue 120)
+  0 204   0	HAIR base (hue 120)
+  0 153   0	HAIR shade (hue 120)
+  0 102   0	HAIR dark (hue 120)
+  0  85 255	TOP light (hue 220)
+  0  68 204	TOP base (hue 220)
+  0  51 153	TOP shade (hue 220)
+  0  34 102	TOP dark (hue 220)
+  0 255 255	TOP2 light (hue 180)
+  0 204 204	TOP2 base (hue 180)
+  0 153 153	TOP2 shade (hue 180)
+  0 102 102	TOP2 dark (hue 180)
+170   0 255	BOTTOM light (hue 280)
+136   0 204	BOTTOM base (hue 280)
+102   0 153	BOTTOM shade (hue 280)
+ 68   0 102	BOTTOM dark (hue 280)
+255 255   0	SHOES light (hue 60)
+204 204   0	SHOES base (hue 60)
+153 153   0	SHOES shade (hue 60)
+102 102   0	SHOES dark (hue 60)
+255   0   0	ACCENT light (hue 0)
+204   0   0	ACCENT base (hue 0)
+153   0   0	ACCENT shade (hue 0)
+102   0   0	ACCENT dark (hue 0)
+ 27  20  24	OUTLINE (fixed)
+ 20  15  18	EYE (fixed)
