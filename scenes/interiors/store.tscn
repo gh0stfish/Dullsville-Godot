@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/props/fridge_run.gd" id="2_fridge"]
 [ext_resource type="Script" path="res://scripts/props/bin_fill.gd" id="3_bin"]
 [ext_resource type="Shader" path="res://assets/materials/floor_tiles.gdshader" id="4_floor"]
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="5_player"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.392, 0.388, 0.396, 1)
@@ -88,6 +90,13 @@ roughness = 0.9
 [sub_resource type="CapsuleMesh" id="mesh_stand_in"]
 radius = 0.3
 height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="shape_todd"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="BoxMesh" id="mesh_nose"]
+size = Vector3(0.16, 0.1, 0.2)
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -322,11 +331,6 @@ modulate = Color(0.929, 0.882, 0.62, 1)
 text = "TODAY'S DEALS"
 font_size = 48
 outline_size = 0
-
-[node name="StandIn_1_8m" type="MeshInstance3D" parent="Fixtures/Counter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 0.9, 13.5)
-mesh = SubResource("mesh_stand_in")
-surface_material_override/0 = SubResource("mat_stand_in")
 
 [node name="Fridges" type="Node3D" parent="Fixtures"]
 
@@ -828,9 +832,31 @@ light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.6
 omni_range = 6.0
 
-[node name="Camera3D" type="Camera3D" parent="."]
+[node name="Todd" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.787646, 17.93, -7.9894)
+script = ExtResource("5_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Todd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_todd")
+
+[node name="Visual" type="Node3D" parent="Todd"]
+
+[node name="Body" type="MeshInstance3D" parent="Todd/Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("mesh_stand_in")
+surface_material_override/0 = SubResource("mat_stand_in")
+
+[node name="Nose" type="MeshInstance3D" parent="Todd/Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.32)
+mesh = SubResource("mesh_nose")
+surface_material_override/0 = SubResource("mat_yellow")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
 transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, 1.3, 57.88, -43.48)
 projection = 1
 current = true
-size = 38.0
+size = 16.0
 far = 500.0
+script = ExtResource("6_camera")
+target = NodePath("../Todd")
