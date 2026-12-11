@@ -1,0 +1,836 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/shelf_unit.gd" id="1_shelf"]
+[ext_resource type="Script" path="res://scripts/props/fridge_run.gd" id="2_fridge"]
+[ext_resource type="Script" path="res://scripts/props/bin_fill.gd" id="3_bin"]
+[ext_resource type="Shader" path="res://assets/materials/floor_tiles.gdshader" id="4_floor"]
+
+[sub_resource type="StandardMaterial3D" id="mat_ground"]
+albedo_color = Color(0.392, 0.388, 0.396, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+albedo_color = Color(0.635, 0.863, 0.78, 1)
+roughness = 0.9
+
+[sub_resource type="ShaderMaterial" id="mat_floor"]
+render_priority = 0
+shader = ExtResource("4_floor")
+
+[sub_resource type="PlaneMesh" id="mesh_floor"]
+size = Vector2(43.1, 32.9)
+
+[sub_resource type="StandardMaterial3D" id="mat_white"]
+albedo_color = Color(0.949, 0.941, 0.898, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_grey"]
+albedo_color = Color(0.525, 0.506, 0.533, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_steel"]
+albedo_color = Color(0.722, 0.71, 0.725, 1)
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+albedo_color = Color(0.271, 0.267, 0.31, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_wood"]
+albedo_color = Color(0.655, 0.482, 0.357, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_wood_dark"]
+albedo_color = Color(0.502, 0.286, 0.227, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_blue"]
+albedo_color = Color(0.294, 0.502, 0.792, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_red"]
+albedo_color = Color(0.706, 0.322, 0.322, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_yellow"]
+albedo_color = Color(0.929, 0.882, 0.62, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_cork"]
+albedo_color = Color(0.827, 0.627, 0.408, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_doormat"]
+albedo_color = Color(0.227, 0.22, 0.345, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_glass"]
+transparency = 1
+albedo_color = Color(0.64, 0.86, 0.78, 0.2)
+roughness = 0.05
+
+[sub_resource type="StandardMaterial3D" id="mat_screen"]
+albedo_color = Color(0.408, 0.761, 0.827, 1)
+emission_enabled = true
+emission = Color(0.408, 0.761, 0.827, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="StandardMaterial3D" id="mat_red_light"]
+albedo_color = Color(0.706, 0.322, 0.322, 1)
+emission_enabled = true
+emission = Color(0.9, 0.2, 0.2, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="mat_stand_in"]
+albedo_color = Color(0.416, 0.325, 0.431, 1)
+roughness = 0.9
+
+[sub_resource type="CapsuleMesh" id="mesh_stand_in"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.129, 0.129, 0.137, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.78, 0.85, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+
+[node name="Store" type="Node3D"]
+
+[node name="Building" type="Node3D" parent="."]
+
+[node name="Ground" type="CSGBox3D" parent="Building"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 15.329248, -21.4894)
+use_collision = true
+size = Vector3(174.90001, 5.1, 151.1)
+material = SubResource("mat_ground")
+
+[node name="WallProduceSide" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2.975, 26.8)
+size = Vector3(1, 1.15, 35)
+material = SubResource("mat_wall")
+
+[node name="WallCounterSide" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.1, 4.550001, 27.2)
+size = Vector3(1, 4.3, 33.8)
+material = SubResource("mat_wall")
+
+[node name="WallEntrance" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(1.4901161e-08, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, 1.4901161e-08, 37.35, 2.975, 9.9)
+size = Vector3(1, 1.15, 44.7)
+material = SubResource("mat_wall")
+
+[node name="WallBack" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(1.4901161e-08, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, 1.4901161e-08, 37.2, 4.550001, 43.8)
+size = Vector3(1, 4.3, 44.4)
+material = SubResource("mat_wall")
+
+[node name="EntranceCut" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(0.9999999, 0, -5.8612542e-08, 0, 1, 0, 5.8612542e-08, 0, 0.9999999, 40.850002, 4.1500015, 9.749994)
+operation = 2
+size = Vector3(2.9, 3.1000001, 2.1000001)
+material = SubResource("mat_wall")
+
+[node name="StaffDoorCut" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(0.9999999, 0, -5.8612542e-08, 0, 1, 0, 5.8612542e-08, 0, 0.9999999, 52.250004, 4.250002, 43.75)
+operation = 2
+size = Vector3(2.9, 3.1000001, 2.1000001)
+material = SubResource("mat_wall")
+
+[node name="WindowCut" type="CSGBox3D" parent="Building/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.1, 4.35, 29)
+operation = 2
+size = Vector3(2, 1.6, 8)
+material = SubResource("mat_wall")
+
+[node name="Fixtures" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="FloorTiles" type="MeshInstance3D" parent="Fixtures"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.05, 0.01, 26.85)
+mesh = SubResource("mesh_floor")
+surface_material_override/0 = SubResource("mat_floor")
+
+[node name="Aisles" type="Node3D" parent="Fixtures"]
+
+[node name="Aisle1" type="Node3D" parent="Fixtures/Aisles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.3, 0, 17.5)
+script = ExtResource("1_shelf")
+length = 18.0
+accent = Color(0.827, 0.627, 0.408, 1)
+stock_seed = 11
+
+[node name="Aisle2" type="Node3D" parent="Fixtures/Aisles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.3, 0, 26)
+script = ExtResource("1_shelf")
+length = 18.0
+stock_front = 1
+stock_back = 1
+stock_seed = 22
+
+[node name="Aisle3" type="Node3D" parent="Fixtures/Aisles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.3, 0, 34.5)
+script = ExtResource("1_shelf")
+length = 18.0
+stock_front = 3
+stock_back = 2
+accent = Color(0.294, 0.502, 0.792, 1)
+stock_seed = 33
+
+[node name="Sign1" type="CSGBox3D" parent="Fixtures/Aisles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.2, 2.36, 17.5)
+size = Vector3(0.05, 0.6, 1.4)
+material = SubResource("mat_blue")
+
+[node name="Label" type="Label3D" parent="Fixtures/Aisles/Sign1"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
+pixel_size = 0.004
+texture_filter = 0
+text = "AISLE 1
+SNACKS"
+font_size = 48
+outline_size = 0
+
+[node name="Sign2" type="CSGBox3D" parent="Fixtures/Aisles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.2, 2.36, 26)
+size = Vector3(0.05, 0.6, 1.4)
+material = SubResource("mat_blue")
+
+[node name="Label" type="Label3D" parent="Fixtures/Aisles/Sign2"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
+pixel_size = 0.004
+texture_filter = 0
+text = "AISLE 2
+CEREAL"
+font_size = 48
+outline_size = 0
+
+[node name="Sign3" type="CSGBox3D" parent="Fixtures/Aisles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.2, 2.36, 34.5)
+size = Vector3(0.05, 0.6, 1.4)
+material = SubResource("mat_blue")
+
+[node name="Label" type="Label3D" parent="Fixtures/Aisles/Sign3"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
+pixel_size = 0.004
+texture_filter = 0
+text = "AISLE 3
+CANS"
+font_size = 48
+outline_size = 0
+
+[node name="Counter" type="Node3D" parent="Fixtures"]
+
+[node name="CounterFront" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.75, 0.5, 13.95)
+use_collision = true
+size = Vector3(1, 1, 7)
+material = SubResource("mat_blue")
+
+[node name="CounterReturn" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.65, 0.5, 16.95)
+use_collision = true
+size = Vector3(4.8, 1, 1)
+material = SubResource("mat_blue")
+
+[node name="StripeFront" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.75, 0.75, 13.95)
+size = Vector3(1.02, 0.12, 7.02)
+material = SubResource("mat_red")
+
+[node name="StripeReturn" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.65, 0.75, 16.95)
+size = Vector3(4.82, 0.12, 1.02)
+material = SubResource("mat_red")
+
+[node name="TopFront" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.75, 1.03, 13.375)
+size = Vector3(1.2, 0.06, 5.95)
+material = SubResource("mat_wood")
+
+[node name="TopReturn" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.125, 1.03, 16.95)
+size = Vector3(5.95, 0.06, 1.2)
+material = SubResource("mat_wood")
+
+[node name="RegisterBase" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.8, 1.13, 12.4)
+size = Vector3(0.45, 0.14, 0.5)
+material = SubResource("mat_dark")
+
+[node name="RegisterPost" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.95, 1.32, 12.4)
+size = Vector3(0.06, 0.25, 0.06)
+material = SubResource("mat_dark")
+
+[node name="RegisterScreen" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.9, 1.5, 12.4)
+size = Vector3(0.04, 0.26, 0.36)
+material = SubResource("mat_screen")
+
+[node name="CardReader" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.45, 1.085, 13.1)
+size = Vector3(0.14, 0.05, 0.2)
+material = SubResource("mat_dark")
+
+[node name="LotteryDisplay" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.4, 1.285, 11)
+size = Vector3(0.08, 0.45, 0.7)
+material = SubResource("mat_yellow")
+
+[node name="SweetsTray" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.6, 1.09, 15.2)
+size = Vector3(0.5, 0.06, 0.9)
+material = SubResource("mat_white")
+
+[node name="Sweets" type="Node3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.6, 1.12, 15.2)
+script = ExtResource("3_bin")
+size = Vector3(0.45, 0.06, 0.85)
+shape = 1
+item_size = Vector3(0.075, 0.03, 0.12)
+colours = PackedColorArray(0.706, 0.322, 0.322, 1, 0.929, 0.882, 0.62, 1, 0.408, 0.761, 0.827, 1, 0.812, 0.541, 0.796, 1, 0.761, 0.827, 0.408, 1)
+mound = false
+stock_seed = 3
+
+[node name="BackShelf" type="Node3D" parent="Fixtures/Counter"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 58.2, 0, 13.3)
+script = ExtResource("1_shelf")
+length = 5.6
+depth = 0.8
+height = 2.2
+levels = 5
+double_sided = false
+stock_front = 3
+accent = Color(0.263, 0.263, 0.416, 1)
+stock_seed = 44
+
+[node name="PriceBoard" type="CSGBox3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.57, 3, 13.3)
+size = Vector3(0.05, 0.8, 4)
+material = SubResource("mat_dark")
+
+[node name="Label" type="Label3D" parent="Fixtures/Counter/PriceBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
+pixel_size = 0.005
+texture_filter = 0
+modulate = Color(0.929, 0.882, 0.62, 1)
+text = "TODAY'S DEALS"
+font_size = 48
+outline_size = 0
+
+[node name="StandIn_1_8m" type="MeshInstance3D" parent="Fixtures/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 0.9, 13.5)
+mesh = SubResource("mesh_stand_in")
+surface_material_override/0 = SubResource("mat_stand_in")
+
+[node name="Fridges" type="Node3D" parent="Fixtures"]
+
+[node name="ColdDrinks" type="Node3D" parent="Fixtures/Fridges"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 23.8, 0, 42.85)
+script = ExtResource("2_fridge")
+length = 16.0
+stock_seed = 5
+
+[node name="Dairy" type="Node3D" parent="Fixtures/Fridges"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 37.2, 0, 42.85)
+script = ExtResource("2_fridge")
+length = 10.0
+header_text = "DAIRY"
+header_colour = Color(0.541, 0.69, 0.376, 1)
+stock_seed = 6
+
+[node name="CoffeeStation" type="Node3D" parent="Fixtures"]
+
+[node name="Counter" type="CSGBox3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.475, 42.9)
+use_collision = true
+size = Vector3(4, 0.95, 0.8)
+material = SubResource("mat_wood_dark")
+
+[node name="Machine1" type="CSGBox3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 1.325, 42.95)
+size = Vector3(0.6, 0.75, 0.5)
+material = SubResource("mat_dark")
+
+[node name="Machine1Light" type="CSGBox3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 1.55, 42.69)
+size = Vector3(0.06, 0.06, 0.02)
+material = SubResource("mat_red_light")
+
+[node name="Machine2" type="CSGBox3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.2, 1.325, 42.95)
+size = Vector3(0.6, 0.75, 0.5)
+material = SubResource("mat_dark")
+
+[node name="Cups" type="CSGCylinder3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.4, 1.15, 42.8)
+radius = 0.06
+height = 0.4
+sides = 8
+material = SubResource("mat_white")
+
+[node name="Lids" type="CSGCylinder3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.6, 1.1, 42.8)
+radius = 0.06
+height = 0.3
+sides = 8
+material = SubResource("mat_dark")
+
+[node name="Sign" type="CSGBox3D" parent="Fixtures/CoffeeStation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 2.3, 43.29)
+size = Vector3(1.6, 0.45, 0.04)
+material = SubResource("mat_wood_dark")
+
+[node name="Label" type="Label3D" parent="Fixtures/CoffeeStation/Sign"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.03)
+pixel_size = 0.005
+texture_filter = 0
+modulate = Color(0.929, 0.882, 0.62, 1)
+text = "COFFEE"
+font_size = 48
+outline_size = 0
+
+[node name="BackWall" type="Node3D" parent="Fixtures"]
+
+[node name="StaffDoor" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.25, 1.575, 43.8)
+use_collision = true
+size = Vector3(2.7, 3.05, 0.08)
+material = SubResource("mat_grey")
+
+[node name="StaffSign" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.25, 2.3, 43.755)
+size = Vector3(1.4, 0.3, 0.02)
+material = SubResource("mat_red")
+
+[node name="Label" type="Label3D" parent="Fixtures/BackWall/StaffSign"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.015)
+pixel_size = 0.004
+texture_filter = 0
+text = "STAFF ONLY"
+font_size = 48
+outline_size = 0
+
+[node name="DoorHandle" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.2, 1.1, 43.72)
+size = Vector3(0.06, 0.06, 0.15)
+material = SubResource("mat_steel")
+
+[node name="LightSwitch" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 1.4, 43.285)
+size = Vector3(0.12, 0.18, 0.03)
+material = SubResource("mat_white")
+
+[node name="Clock" type="CSGCylinder3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 52.25, 3.6, 43.27)
+radius = 0.35
+height = 0.06
+sides = 12
+material = SubResource("mat_white")
+
+[node name="ClockHourHand" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.32, 3.6, 43.235)
+size = Vector3(0.18, 0.04, 0.01)
+material = SubResource("mat_dark")
+
+[node name="ClockMinuteHand" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.25, 3.7, 43.235)
+size = Vector3(0.04, 0.24, 0.01)
+material = SubResource("mat_dark")
+
+[node name="NoticeBoard" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 1.8, 43.28)
+size = Vector3(1.2, 0.8, 0.04)
+material = SubResource("mat_cork")
+
+[node name="StaffRota" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.2, 1.85, 43.255)
+size = Vector3(0.3, 0.4, 0.01)
+material = SubResource("mat_white")
+
+[node name="Note" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.75, 1.7, 43.255)
+size = Vector3(0.25, 0.25, 0.01)
+material = SubResource("mat_yellow")
+
+[node name="MopBucket" type="CSGCylinder3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.6, 0.2, 42.6)
+radius = 0.25
+height = 0.4
+sides = 10
+material = SubResource("mat_yellow")
+
+[node name="Mop" type="CSGCylinder3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 0.9848, -0.1736, 0, 0.1736, 0.9848, 48.6, 0.95, 42.75)
+radius = 0.02
+height = 1.5
+sides = 6
+material = SubResource("mat_wood")
+
+[node name="CCTVBack" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 58.1, 3.7, 42.8)
+size = Vector3(0.4, 0.18, 0.18)
+material = SubResource("mat_white")
+
+[node name="CCTVBackLight" type="CSGBox3D" parent="Fixtures/BackWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.95, 3.75, 42.65)
+size = Vector3(0.04, 0.04, 0.04)
+material = SubResource("mat_red_light")
+
+[node name="SideWall" type="Node3D" parent="Fixtures"]
+
+[node name="WindowGlass" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.1, 1.8, 29)
+cast_shadow = 0
+size = Vector3(0.04, 1.6, 8)
+material = SubResource("mat_glass")
+
+[node name="WindowSill" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.5, 0.97, 29)
+size = Vector3(0.3, 0.06, 8.2)
+material = SubResource("mat_white")
+
+[node name="Blinds" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.45, 2.2, 29)
+size = Vector3(0.03, 0.75, 7.9)
+material = SubResource("mat_white")
+
+[node name="BlindsBar" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.45, 1.82, 29)
+size = Vector3(0.05, 0.03, 7.95)
+material = SubResource("mat_grey")
+
+[node name="Slat1" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.43, 1.97, 29)
+size = Vector3(0.01, 0.015, 7.9)
+material = SubResource("mat_grey")
+
+[node name="Slat2" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.43, 2.12, 29)
+size = Vector3(0.01, 0.015, 7.9)
+material = SubResource("mat_grey")
+
+[node name="Slat3" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.43, 2.27, 29)
+size = Vector3(0.01, 0.015, 7.9)
+material = SubResource("mat_grey")
+
+[node name="Slat4" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.43, 2.42, 29)
+size = Vector3(0.01, 0.015, 7.9)
+material = SubResource("mat_grey")
+
+[node name="SalePoster" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.58, 1.8, 22)
+size = Vector3(0.03, 0.9, 0.65)
+material = SubResource("mat_red")
+
+[node name="Label" type="Label3D" parent="Fixtures/SideWall/SalePoster"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.025, 0.05, 0)
+pixel_size = 0.005
+texture_filter = 0
+text = "SALE"
+font_size = 48
+outline_size = 0
+
+[node name="LottoPoster" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.58, 1.8, 36.5)
+size = Vector3(0.03, 0.9, 0.65)
+material = SubResource("mat_yellow")
+
+[node name="Label" type="Label3D" parent="Fixtures/SideWall/LottoPoster"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.025, 0.05, 0)
+pixel_size = 0.005
+texture_filter = 0
+modulate = Color(0.271, 0.267, 0.31, 1)
+text = "LOTTO"
+font_size = 48
+outline_size = 0
+
+[node name="CCTVFront" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 58.1, 3.7, 18.5)
+size = Vector3(0.4, 0.18, 0.18)
+material = SubResource("mat_white")
+
+[node name="CCTVFrontLight" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.95, 3.75, 18.65)
+size = Vector3(0.04, 0.04, 0.04)
+material = SubResource("mat_red_light")
+
+[node name="DrinksOffer" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 0.2, 30)
+use_collision = true
+size = Vector3(1.2, 0.4, 0.8)
+material = SubResource("mat_red")
+
+[node name="DrinksOffer2" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 0.6, 30)
+size = Vector3(1.2, 0.4, 0.8)
+material = SubResource("mat_cork")
+
+[node name="DrinksOffer3" type="CSGBox3D" parent="Fixtures/SideWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 1, 30)
+size = Vector3(1.2, 0.4, 0.8)
+material = SubResource("mat_red")
+
+[node name="Label" type="Label3D" parent="Fixtures/SideWall/DrinksOffer2"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.61, 0, 0)
+pixel_size = 0.004
+texture_filter = 0
+text = "OFFER"
+font_size = 48
+outline_size = 0
+
+[node name="Produce" type="Node3D" parent="Fixtures"]
+
+[node name="Table1" type="CSGBox3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.375, 14.5)
+use_collision = true
+size = Vector3(1.4, 0.75, 3.2)
+material = SubResource("mat_wood")
+
+[node name="Apples" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 13.7)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.4, 1.5)
+item_size = Vector3(0.13, 0.13, 0.13)
+stock_seed = 1
+
+[node name="Oranges" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 15.3)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.4, 1.5)
+item_size = Vector3(0.13, 0.13, 0.13)
+colours = PackedColorArray(0.827, 0.627, 0.408, 1)
+stock_seed = 2
+
+[node name="Table2" type="CSGBox3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.375, 21.5)
+use_collision = true
+size = Vector3(1.4, 0.75, 3.2)
+material = SubResource("mat_wood")
+
+[node name="Limes" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 20.7)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.4, 1.5)
+item_size = Vector3(0.12, 0.12, 0.12)
+colours = PackedColorArray(0.541, 0.69, 0.376, 1, 0.761, 0.827, 0.408, 1)
+stock_seed = 3
+
+[node name="Lemons" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 22.3)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.4, 1.5)
+item_size = Vector3(0.12, 0.12, 0.12)
+colours = PackedColorArray(0.929, 0.882, 0.62, 1)
+stock_seed = 4
+
+[node name="Table3" type="CSGBox3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.375, 28.5)
+use_collision = true
+size = Vector3(1.4, 0.75, 3.2)
+material = SubResource("mat_wood")
+
+[node name="Potatoes" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 27.7)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.45, 1.5)
+item_size = Vector3(0.15, 0.15, 0.15)
+colours = PackedColorArray(0.655, 0.482, 0.357, 1, 0.898, 0.808, 0.706, 1)
+stock_seed = 5
+
+[node name="Plums" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 29.3)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.4, 1.5)
+item_size = Vector3(0.11, 0.11, 0.11)
+colours = PackedColorArray(0.416, 0.325, 0.431, 1)
+stock_seed = 6
+
+[node name="Table4" type="CSGBox3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.375, 35.5)
+use_collision = true
+size = Vector3(1.4, 0.75, 3.2)
+material = SubResource("mat_wood")
+
+[node name="Tomatoes" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 34.7)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.4, 1.5)
+item_size = Vector3(0.12, 0.12, 0.12)
+colours = PackedColorArray(0.706, 0.322, 0.322, 1, 0.827, 0.627, 0.408, 1)
+stock_seed = 7
+
+[node name="Cabbages" type="Node3D" parent="Fixtures/Produce"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.75, 36.3)
+script = ExtResource("3_bin")
+size = Vector3(1.3, 0.5, 1.5)
+item_size = Vector3(0.22, 0.22, 0.22)
+colours = PackedColorArray(0.541, 0.69, 0.376, 1)
+stock_seed = 8
+
+[node name="Freezers" type="Node3D" parent="Fixtures"]
+
+[node name="FreezerIsland" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.425, 25.5)
+use_collision = true
+size = Vector3(6, 0.85, 2.2)
+material = SubResource("mat_white")
+
+[node name="Kick" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.06, 25.5)
+size = Vector3(6.02, 0.12, 2.22)
+material = SubResource("mat_dark")
+
+[node name="IceCream" type="Node3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.85, 25.5)
+script = ExtResource("3_bin")
+size = Vector3(5.8, 0.12, 2)
+shape = 1
+item_size = Vector3(0.26, 0.12, 0.19)
+colours = PackedColorArray(0.929, 0.784, 0.769, 1, 0.898, 0.808, 0.706, 1, 0.408, 0.761, 0.827, 1, 0.929, 0.882, 0.62, 1, 0.502, 0.286, 0.227, 1, 0.949, 0.941, 0.898, 1)
+mound = false
+stock_seed = 9
+
+[node name="RimFront" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.94, 24.425)
+size = Vector3(6, 0.18, 0.05)
+material = SubResource("mat_white")
+
+[node name="RimBack" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.94, 26.575)
+size = Vector3(6, 0.18, 0.05)
+material = SubResource("mat_white")
+
+[node name="RimMiddle" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0.94, 25.5)
+size = Vector3(6, 0.18, 0.04)
+material = SubResource("mat_white")
+
+[node name="RimLeft" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.975, 0.94, 25.5)
+size = Vector3(0.05, 0.18, 2.2)
+material = SubResource("mat_white")
+
+[node name="RimRight" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.025, 0.94, 25.5)
+size = Vector3(0.05, 0.18, 2.2)
+material = SubResource("mat_white")
+
+[node name="GlassLids" type="CSGBox3D" parent="Fixtures/Freezers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 1.0, 25.5)
+cast_shadow = 0
+size = Vector3(5.9, 0.03, 2.1)
+material = SubResource("mat_glass")
+
+[node name="Label" type="Label3D" parent="Fixtures/Freezers"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 46, 0.55, 24.39)
+pixel_size = 0.005
+texture_filter = 0
+modulate = Color(0.294, 0.502, 0.792, 1)
+text = "ICE CREAM"
+font_size = 48
+outline_size = 0
+
+[node name="Entrance" type="Node3D" parent="Fixtures"]
+
+[node name="MatInside" type="CSGBox3D" parent="Fixtures/Entrance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0.01, 11.3)
+size = Vector3(2.8, 0.02, 1.6)
+material = SubResource("mat_doormat")
+
+[node name="MatOutside" type="CSGBox3D" parent="Fixtures/Entrance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0.01, 8.5)
+size = Vector3(2.8, 0.02, 1.6)
+material = SubResource("mat_doormat")
+
+[node name="Baskets" type="CSGBox3D" parent="Fixtures/Entrance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.3, 0.35, 11)
+use_collision = true
+size = Vector3(0.5, 0.7, 0.4)
+material = SubResource("mat_red")
+
+[node name="MagazineRack" type="Node3D" parent="Fixtures/Entrance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 0, 10.65)
+script = ExtResource("1_shelf")
+length = 4.0
+depth = 0.45
+height = 1.3
+levels = 3
+double_sided = false
+stock_front = 4
+accent = Color(0.525, 0.506, 0.533, 1)
+stock_seed = 7
+
+[node name="WetFloorSignA" type="CSGBox3D" parent="Fixtures/Entrance"]
+transform = Transform3D(1, 0, 0, 0, 0.9659, -0.2588, 0, 0.2588, 0.9659, 39.2, 0.31, 29.92)
+size = Vector3(0.32, 0.62, 0.03)
+material = SubResource("mat_yellow")
+
+[node name="WetFloorSignB" type="CSGBox3D" parent="Fixtures/Entrance"]
+transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 39.2, 0.31, 30.08)
+size = Vector3(0.32, 0.62, 0.03)
+material = SubResource("mat_yellow")
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Lighting"]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="Lighting"]
+transform = Transform3D(0.866, -0.383, 0.3214, 0, 0.6428, 0.766, -0.5, -0.6634, 0.5567, 45, 40, 10)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 0.5
+shadow_enabled = true
+
+[node name="StoreLights" type="Node3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="Light1" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 3.8, 18)
+light_color = Color(1, 0.96, 0.88, 1)
+omni_range = 15.0
+
+[node name="Light2" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 3.8, 35)
+light_color = Color(1, 0.96, 0.88, 1)
+omni_range = 15.0
+
+[node name="Light3" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 3.8, 18)
+light_color = Color(1, 0.96, 0.88, 1)
+omni_range = 15.0
+
+[node name="Light4" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 3.8, 35)
+light_color = Color(1, 0.96, 0.88, 1)
+omni_range = 15.0
+
+[node name="Light5" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 3.8, 22)
+light_color = Color(1, 0.96, 0.88, 1)
+omni_range = 15.0
+
+[node name="Light6" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 3.8, 37)
+light_color = Color(1, 0.96, 0.88, 1)
+omni_range = 15.0
+
+[node name="CounterLight" type="OmniLight3D" parent="Lighting/StoreLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 3, 13.5)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 0.6
+omni_range = 6.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, 1.3, 57.88, -43.48)
+projection = 1
+current = true
+size = 38.0
+far = 500.0
