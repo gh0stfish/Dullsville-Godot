@@ -47,6 +47,14 @@ func _physics_process(delta: float) -> void:
 	_place()
 
 
+## Jumps straight to the target (after a teleport, e.g. through a door)
+## instead of sliding there.
+func snap() -> void:
+	if target:
+		_smooth_position = _goal()
+		_place()
+
+
 func _goal() -> Vector3:
 	return target.global_position + Vector3.UP * look_height + global_basis.z * distance
 

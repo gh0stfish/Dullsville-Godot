@@ -21,6 +21,15 @@ signal interacted
 @export var lines_key := ""
 ## The lines entry is a list of alternatives: play one at random.
 @export var pick_one := false
+## The lines entry is a list of alternatives: play them in order, one per
+## visit, then keep repeating the last (e.g. a first look, then shorter ones).
+@export var cycle := false
+## Something that happens as well as (or instead of) the lines, handled by
+## the level's story script, e.g. "blinds".
+@export var action := ""
+
+## How many times Todd has used this.
+var uses := 0
 
 
 func _enter_tree() -> void:

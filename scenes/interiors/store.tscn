@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/npc/shopper_spawner.gd" id="13_door"]
 [ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="14_use"]
 [ext_resource type="Script" path="res://scripts/story/prologue_store_sequence.gd" id="15_story"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/staff_room.tscn" id="16_staff"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.392, 0.388, 0.396, 1)
@@ -796,6 +797,7 @@ environment = SubResource("environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="Lighting"]
 transform = Transform3D(0.866, -0.383, 0.3214, 0, 0.6428, 0.766, -0.5, -0.6634, 0.5567, 45, 40, 10)
+light_cull_mask = 4294967293
 light_color = Color(1, 0.86, 0.68, 1)
 light_energy = 0.5
 shadow_enabled = true
@@ -1143,6 +1145,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.6, 0, 14.2)
 [node name="RefundSpot" type="Marker3D" parent="StoryPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 11.0)
 
+[node name="StaffDoorInside" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.25, 0, 42.2)
+
 [node name="SusPath1" type="Marker3D" parent="StoryPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 0, 21.75)
 
@@ -1223,9 +1228,9 @@ lines_key = "examine_fridge"
 [node name="Window" type="Node3D" parent="LookAt"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.1, 0, 29)
 script = ExtResource("14_use")
-prompt = "Look"
+prompt = "Blinds"
 reach = 1.8
-lines_key = "examine_window"
+action = "blinds"
 
 [node name="Offer" type="Node3D" parent="LookAt"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.4, 0, 30)
@@ -1251,9 +1256,10 @@ lines_key = "examine_cereal"
 [node name="Coffee" type="Node3D" parent="LookAt"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 41.9)
 script = ExtResource("14_use")
-prompt = "Look"
+prompt = "Coffee"
 reach = 1.5
 lines_key = "examine_coffee"
+cycle = true
 
 [node name="Freezer" type="Node3D" parent="LookAt"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 23.7)
@@ -1290,7 +1296,164 @@ prompt = "Look"
 reach = 1.2
 lines_key = "examine_exit"
 
-[node name="StoreSequence" type="Node" parent="." node_paths=PackedStringArray("player", "rookie", "till", "door", "points", "mess", "staff_door", "container")]
+[node name="SnacksFront" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 16.5)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_snacks"
+
+[node name="SnacksBack" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 18.6)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_snacks"
+
+[node name="CerealBack" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 26.8)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_cereal"
+
+[node name="Cans" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 33.8)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_cans"
+
+[node name="Bottles" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 35.2)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_bottles"
+
+[node name="DrinksFridge" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 41.6)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.3
+lines_key = "examine_drinks"
+
+[node name="Dairy" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 41.6)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.4
+lines_key = "examine_dairy"
+
+[node name="Produce1" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 14.5)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_produce_1"
+
+[node name="Produce2" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 21.5)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_produce_2"
+
+[node name="Produce3" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 28.5)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_produce_3"
+
+[node name="Produce4" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 35.5)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_produce_4"
+
+[node name="SalePoster" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.1, 0, 22)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.3
+lines_key = "examine_sale_poster"
+
+[node name="LottoPoster" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.1, 0, 36.5)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.3
+lines_key = "examine_lotto"
+
+[node name="PriceBoard" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.4, 0, 11.4)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.0
+lines_key = "examine_price_board"
+
+[node name="BackShelf" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.4, 0, 15.4)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.0
+lines_key = "examine_back_shelf"
+
+[node name="Clock" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.2, 0, 42.9)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 0.9
+lines_key = "examine_clock"
+
+[node name="LightSwitch" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.4, 0, 42.9)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 0.9
+lines_key = "examine_light_switch"
+
+[node name="CameraFront" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.8, 0, 18.6)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_cctv_camera"
+
+[node name="CameraBack" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.8, 0, 42.4)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.2
+lines_key = "examine_cctv_camera"
+
+[node name="Baskets" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.3, 0, 11.7)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.0
+lines_key = "examine_baskets"
+
+[node name="Sweets" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.0, 0, 15.2)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.0
+lines_key = "examine_sweets"
+
+[node name="ScratchCards" type="Node3D" parent="LookAt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.0, 0, 10.9)
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 0.9
+lines_key = "examine_scratch_cards"
+
+[node name="StaffRoom" parent="." instance=ExtResource("16_staff")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 17.879248, -20)
+
+[node name="StoreSequence" type="Node" parent="." node_paths=PackedStringArray("player", "rookie", "till", "door", "points", "mess", "staff_door", "container", "staff_room")]
 script = ExtResource("15_story")
 player = NodePath("../Todd")
 rookie = NodePath("../Rookie")
@@ -1301,5 +1464,6 @@ mess = NodePath("../Mess")
 staff_door = NodePath("../StaffDoorUse")
 npc_scene = ExtResource("9_npc")
 container = NodePath("../Shoppers")
+staff_room = NodePath("../StaffRoom")
 lady_look = {"hair": "bob", "hair_colour": Color(0.39, 0.26, 0.16, 1), "top": "coat", "top_colour": Color(0.376, 0.251, 0.431, 1), "top2_colour": Color(0.886, 0.839, 0.745, 1), "bottom": "trousers", "bottom_colour": Color(0.18, 0.227, 0.353, 1), "shoes": "boots", "shoes_colour": Color(0.29, 0.196, 0.149, 1), "accent_colour": Color(0.784, 0.627, 0.251, 1), "bag": true, "hat": "", "glasses": ""}
 stranger_look = {"hair": "short", "hair_colour": Color(0.133, 0.11, 0.118, 1), "beard": "", "top": "coat", "top_colour": Color(0.145, 0.137, 0.165, 1), "top2_colour": Color(0.227, 0.22, 0.267, 1), "bottom": "trousers", "bottom_colour": Color(0.145, 0.129, 0.157, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "cap", "accent_colour": Color(0.247, 0.18, 0.267, 1), "glasses": "sunglasses", "bag": false}

@@ -9,8 +9,9 @@ extends Node
 ##      questions her: pick the reply that exposes each lie.
 ##   5. Meanwhile a suspicious man walks in, lingers by the cereal, and leaves
 ##      without buying anything.
-##   6. The rookie brings him up; Todd heads to the staff room to check the
-##      cameras (the CCTV room itself isn't built yet).
+##   6. The rookie brings him up; Todd goes through the staff door into the
+##      back room and checks the CCTV monitors (the footage itself isn't
+##      built yet).
 ## Between beats Todd can look at things around the store and chat to
 ## shoppers (lines from the Phaser version of the store).
 ##
@@ -38,6 +39,9 @@ const PORTRAITS := "res://assets/characters/portraits/%s_%s.png"
 @export var npc_scene: PackedScene
 ## Where story NPCs are added.
 @export var container: Node3D
+## The back room (staff_room.tscn): its FromStore marker and Use/Monitors,
+## Use/BackToShop interactables.
+@export var staff_room: Node3D
 ## The woman with the refund and the suspicious man: fixed looks.
 @export var lady_look := {}
 @export var stranger_look := {}
@@ -162,10 +166,19 @@ func _run() -> void:
 	set_flag("cameras_open")
 	_ui.set_objective(_lines.objectives.cameras)
 	var staff := _interactable(staff_door)
-	staff.prompt = "Check the cameras"
+	staff.prompt = "Staff room"
 	staff.priority = 10
 	await staff.interacted
 	await _talk(_lines.staff_door)
+	set_flag("entered_staff_room")
+	staff.interacted.connect(_enter_staff_room)   # free to come and go now
+	await _go_to(staff_room.arrival.global_position)
+	_ui.set_objective(_lines.objectives.monitors)
+	await _talk(_lines.staff_room_enter)
+	var monitors := staff_room.get_node("Use/Monitors")
+	monitors.enabled = true
+	await monitors.interacted
+	await _talk(_lines.monitors)
 	set_flag("check_cameras")
 	_lock(true)
 	_ui.set_objective("")
@@ -243,6 +256,8 @@ func _setup_interactables() -> void:
 	_rookie_talk.priority = 5
 	rookie.add_child(_rookie_talk)
 	_rookie_talk.interacted.connect(_on_rookie)
+	staff_room.get_node("Use/Monitors").enabled = false
+	staff_room.get_node("Use/BackToShop").interacted.connect(_leave_staff_room)
 	for it in get_tree().get_nodes_in_group("interactables"):
 		_connect_lines(it)
 
@@ -254,20 +269,24 @@ func _on_node_added(node: Node) -> void:
 
 
 func _connect_lines(it: Node) -> void:
-	if not is_instance_valid(it) or it.lines_key == "" or it.interacted.is_connected(_play_lines):
+	if not is_instance_valid(it) or (it.lines_key == "" and it.action == "") 			or it.interacted.is_connected(_play_lines):
 		return
 	it.interacted.connect(_play_lines.bind(it))
 
 
-## Look-at things and small talk: play the lines named by the interactable.
+## Look-at things, small talk and little actions (not the main story):
+## do the interactable's action, then play its lines.
 func _play_lines(it: Node3D) -> void:
-	if _ui.busy or not _lines.has(it.lines_key):
+	if _ui.busy:
 		return
 	if it.get_parent() == staff_door and flags.has("cameras_open"):
 		return   # the story handles the door now
-	var lines: Array = _lines[it.lines_key]
-	if it.pick_one:
-		lines = lines.pick_random()
+	if it.action != "":
+		_do_action(it.action)
+	var lines := _lines_for(it)
+	it.uses += 1
+	if lines.is_empty():
+		return
 	var npc := it.get_parent() as CharacterBody3D
 	var holding := npc != null and "held" in npc
 	if holding:
@@ -276,6 +295,54 @@ func _play_lines(it: Node3D) -> void:
 	await _talk(lines)
 	if holding and is_instance_valid(npc):
 		npc.held = false
+
+
+## Which lines an interactable plays this time.
+##   plain: the same lines every time
+##   cycle: the next entry each visit, then the last one again and again
+##   pick_one: a random entry; for people, one "personality" they keep, and
+##     after the first chat a brush-off from "<key>_again" if there is one
+func _lines_for(it: Node3D) -> Array:
+	var key: String = it.lines_key
+	if it.action == "blinds":
+		key = "blinds_down" if _blinds_down else "blinds_up"
+	if not _lines.has(key):
+		return []
+	var entry: Array = _lines[key]
+	if it.cycle:
+		return entry[mini(it.uses, entry.size() - 1)]
+	if it.pick_one:
+		if it.uses > 0 and _lines.has(key + "_again"):
+			return _lines[key + "_again"].pick_random()
+		if not it.has_meta("persona"):
+			it.set_meta("persona", randi() % entry.size())
+		return entry[it.get_meta("persona")]
+	return entry
+
+
+var _blinds_down := false
+
+
+func _do_action(action: String) -> void:
+	match action:
+		"blinds":
+			_set_blinds(not _blinds_down)
+
+
+## The store window's blinds: all the way down, or rolled up.
+func _set_blinds(down: bool) -> void:
+	_blinds_down = down
+	var wall := get_node_or_null("../Fixtures/SideWall")
+	if wall == null:
+		return
+	var blinds: CSGBox3D = wall.get_node("Blinds")
+	blinds.size.y = 1.55 if down else 0.14
+	blinds.position.y = 1.8 if down else 2.53
+	wall.get_node("BlindsBar").position.y = 1.04 if down else 2.45
+	for i in 4:
+		var slat: Node3D = wall.get_node("Slat%d" % (i + 1))
+		slat.visible = down
+		slat.position.y = 1.3 + i * 0.35
 
 
 func _on_rookie() -> void:
@@ -304,6 +371,30 @@ func _on_served(customer: Node3D) -> void:
 	await _talk(_lines.customer_counter)
 	if is_instance_valid(customer):
 		customer.held = false
+
+
+## Through a door: fade out, move Todd, put the camera on him, fade in.
+func _go_to(where: Vector3) -> void:
+	_lock(true)
+	await _ui.fade(1.0, 0.35)
+	player.global_position = where + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	var cam := player.get_viewport().get_camera_3d()
+	if cam and cam.has_method("snap"):
+		cam.snap()
+	await get_tree().physics_frame
+	await _ui.fade(0.0, 0.35)
+	_lock(false)
+
+
+func _enter_staff_room() -> void:
+	if not _ui.busy and player.controls_enabled:
+		await _go_to(staff_room.arrival.global_position)
+
+
+func _leave_staff_room() -> void:
+	if not _ui.busy and player.controls_enabled:
+		await _go_to(_point("StaffDoorInside"))
 
 
 func _tidy(spot: Node3D) -> void:
