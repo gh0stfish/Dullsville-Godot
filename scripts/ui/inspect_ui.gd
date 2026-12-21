@@ -8,13 +8,23 @@ extends CanvasLayer
 ##                                                  and turn the view to it
 ##   Esc, back, or the Done button                  put it down
 ##
+## Clue spots glow faintly until they're found, in any order. Clicking one
+## zooms in with the clue framed; the story plays its line, then the view
+## eases back to where it was.
+##
 ## The object is a copy in its own little 3D world, so the real one in the
 ## level isn't touched. Its script provides make_inspectable(), use_part(part)
-## (returns a clue name or "") and part_centre(part), and PART_NAMES for the
-## hover label: see refund_kettle.gd.
+## (returns a clue name or ""), part_centre(part), glow_targets(found clues),
+## clue_shot(clue, eye) and PART_NAMES for the hover label: see refund_kettle.gd.
 ##
-## Emits `found(clue)` the first time each clue is found; the story plays the
-## matching line (the view waits while dialogue is up) and `closed` when done.
+## Mouse cursors (the Cursor autoload): a magnifier over clue spots (greyed
+## out while a clue is being shown), an open hand over the rest of the object
+## (it can be turned), a closed hand while dragging, the gold magnifier while
+## clicking or zooming in on a clue, and the arrow again once it's put down.
+##
+## Emits `found(clue)` each time a clue is looked at (once the zoom is in;
+## the story plays the matching line, and the view waits while it's up) and
+## `closed` when done.
 
 signal found(clue: String)
 signal closed
@@ -23,6 +33,9 @@ const UI := preload("res://scripts/ui/story_ui.gd")
 const TURN_PER_PIXEL := 0.5     # degrees per 1x pixel dragged
 const TURN_SPEED := 120.0       # degrees per second with keys / stick
 const DRAG_THRESHOLD := 3.0     # 1x pixels: less than this is a click
+const ZOOM_SECONDS := 0.45      # into a clue and back out
+const VIEW_OFFSET := -0.06      # the object sits a little high, clear of the dialogue box
+const HIGHLIGHT := preload("res://assets/materials/inspect_highlight.gdshader")
 
 ## The object to inspect (a scene whose root has the inspect functions).
 var object_scene: PackedScene
@@ -51,18 +64,37 @@ var _pivot_goal := Vector3.ZERO
 var _dragging := false
 var _drag_moved := 0.0
 var _click_at := Vector2(-1, -1)   # a click waiting for the next physics frame
-var _hover_at := Vector2(-1, -1)
+var _mouse_at := Vector2(-1, -1)   # window pixels, from the mouse events
+var _hover_part := ""     # what the mouse is over now
+var _press_part := ""     # what it was over when the button went down
 var _story_ui: Node
 var _finished := false
+var _opened_frame := 0
+# Zooming onto a clue: the shot ([position, look at]), how far in (0-1), and
+# where it's at: "in" (zooming), "talking" (the line is up), "out" (back).
+var _shot: Array = []
+var _shot_clue := ""
+var _shot_blend := 0.0
+var _shot_state := ""
+var _shot_wait := 0.0
+# The faint glow on clue spots: [mesh, surface, what was there before].
+var _glow_material: ShaderMaterial
+var _glowing: Array = []
 
 
 func _ready() -> void:
 	layer = 6   # over the game and the CCTV view, under the dialogue box
+	_opened_frame = Engine.get_process_frames()
 	_story_ui = get_tree().get_first_node_in_group("story_ui")
 	_build()
 	object = object_scene.instantiate()
 	_viewport.add_child(object)
 	object.make_inspectable()
+	_glow_material = ShaderMaterial.new()
+	_glow_material.shader = HIGHLIGHT
+	_glow_material.set_shader_parameter("colour", Color(1.0, 0.86, 0.45))
+	_glow_material.set_shader_parameter("strength", 0.3)
+	_refresh_glow()
 	_pivot = _centre_of_object()
 	_pivot_goal = _pivot
 	get_viewport().size_changed.connect(_layout)
@@ -75,32 +107,37 @@ func finish() -> void:
 	if _finished:
 		return
 	_finished = true
+	_set_cursor("pointer")
 	closed.emit()
 	queue_free()
 
 
 func _process(delta: float) -> void:
+	_update_shot(delta)
+	_place_camera()
 	if _busy():
 		return
 	var turn := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_yaw -= turn.x * TURN_SPEED * delta
 	_pitch = clampf(_pitch - turn.y * TURN_SPEED * delta, -85.0, 60.0)
 	_pivot = _pivot.lerp(_pivot_goal, 1.0 - exp(-8.0 * delta))
-	_place_camera()
-	if Input.is_action_just_pressed("interact"):
-		var inside := Rect2(Vector2.ZERO, _screen.size).has_point(_to_view(get_viewport().get_mouse_position()))
-		_click_at = _to_view(get_viewport().get_mouse_position()) if inside else _screen.size / 2.0
+	# The interact press that opened the view isn't a click on the object.
+	if Input.is_action_just_pressed("interact") and Engine.get_process_frames() > _opened_frame + 1:
+		var inside := _mouse_at.x >= 0.0 and Rect2(Vector2.ZERO, _screen.size).has_point(_to_view(_mouse_at))
+		_click_at = _to_view(_mouse_at) if inside else _screen.size / 2.0
 
 
 func _physics_process(_delta: float) -> void:
 	# Ray casts into the object's world, once its physics has the latest pose.
-	if _hover_at.x >= 0.0:
-		var part := _part_at(_hover_at)
-		_label.text = object.PART_NAMES.get(part, "") if part != "" else ""
-		_hover_at = Vector2(-1, -1)
+	# What's under the mouse is checked every frame, as the object turns too.
+	_hover_part = "" if _mouse_at.x < 0.0 or _hit(_done, _mouse_at) else _part_at(_to_view(_mouse_at))
+	_label.text = object.PART_NAMES.get(_hover_part, "") if _hover_part != "" and _shot_state == "" else ""
+	_update_cursor()
 	if _click_at.x >= 0.0:
 		var part := _part_at(_click_at)
 		_click_at = Vector2(-1, -1)
+		if part != "" and object.part_cursor(part) == "inspect_blocked":
+			part = ""   # can't be looked at yet
 		if part != "":
 			_use(part)
 
@@ -108,6 +145,8 @@ func _physics_process(_delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _finished:
 		return
+	if event is InputEventMouse:
+		_mouse_at = (event as InputEventMouse).position
 	if _busy():
 		return
 	var button := event as InputEventMouseButton
@@ -119,8 +158,10 @@ func _input(event: InputEvent) -> void:
 					return
 				_dragging = true
 				_drag_moved = 0.0
+				_press_part = _hover_part
 			elif _dragging:
 				_dragging = false
+				_press_part = ""
 				if _drag_moved < DRAG_THRESHOLD:
 					_click_at = _to_view(button.position)
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -136,8 +177,6 @@ func _input(event: InputEvent) -> void:
 			_drag_moved += d.length()
 			_yaw -= d.x * TURN_PER_PIXEL
 			_pitch = clampf(_pitch - d.y * TURN_PER_PIXEL, -85.0, 60.0)
-		else:
-			_hover_at = _to_view(motion.position)
 		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:
@@ -151,35 +190,137 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Clicks a part: it does its thing (the lid opens), the view turns to it, and
-## a clue it gives away is reported once.
+## Clicks a part: it does its thing (the lid opens) and the view turns to it;
+## if it gives a clue away, the view zooms in on that.
 func _use(part: String) -> void:
 	_pivot_goal = object.part_centre(part)
 	_distance = minf(_distance, 0.5)
 	var clue: String = object.use_part(part)
-	if clue != "" and clue not in clues:
-		clues.append(clue)
-		found.emit(clue)
+	if clue != "":
+		_look_at_clue(clue)
+	_refresh_glow()
+
+
+## Starts the zoom onto a clue; `found` goes out once it's framed.
+func _look_at_clue(clue: String) -> void:
+	_shot = object.clue_shot(clue, _camera.global_position)
+	if _shot.is_empty():
+		return
+	_shot_clue = clue
+	_shot_state = "in"
+	_label.text = ""
+
+
+## Runs the zoom: in, wait for the line, back out.
+func _update_shot(delta: float) -> void:
+	var step := delta / ZOOM_SECONDS
+	match _shot_state:
+		"in":
+			_shot_blend = minf(1.0, _shot_blend + step)
+			if _shot_blend >= 1.0:
+				_shot_state = "talking"
+				_shot_wait = 0.0
+				if _shot_clue not in clues:
+					clues.append(_shot_clue)
+				_refresh_glow()
+				found.emit(_shot_clue)
+		"talking":
+			# Hold until the line has come up and been read (or none comes).
+			_shot_wait += delta
+			var talking: bool = _story_ui != null and (_story_ui.busy or _story_ui.recently_closed())
+			if not talking and (_shot_wait > 0.6 or _story_ui == null):
+				_shot_state = "out"
+		"out":
+			_shot_blend = maxf(0.0, _shot_blend - step)
+			if _shot_blend <= 0.0:
+				_shot_state = ""
+				_shot = []
+
+
+## The faint glow: on whatever spots the object says still hide a clue.
+func _refresh_glow() -> void:
+	for g in _glowing:
+		if not is_instance_valid(g[0]):
+			continue
+		if g[1] < 0:
+			g[0].material_overlay = g[2]
+		else:
+			g[0].set_surface_override_material(g[1], g[2])
+	_glowing.clear()
+	for spot in object.glow_targets(clues):
+		var mesh: MeshInstance3D = spot[0]
+		var surface: int = spot[1]
+		if surface < 0:
+			_glowing.append([mesh, -1, mesh.material_overlay])
+			mesh.material_overlay = _glow_material
+		else:
+			var before := mesh.get_surface_override_material(surface)
+			var glowing := (before if before else mesh.mesh.surface_get_material(surface)).duplicate() as Material
+			glowing.next_pass = _glow_material
+			_glowing.append([mesh, surface, before])
+			mesh.set_surface_override_material(surface, glowing)
 
 
 func _part_at(at: Vector2) -> String:
 	var from := _camera.project_ray_origin(at)
 	var query := PhysicsRayQueryParameters3D.create(from, from + _camera.project_ray_normal(at) * 5.0)
-	var hit := _viewport.world_3d.direct_space_state.intersect_ray(query)
+	# The view has its own world (own_world_3d), which world_3d doesn't return.
+	var hit := _viewport.find_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or not hit.collider.has_meta("part"):
 		return ""
 	return hit.collider.get_meta("part")
 
 
-## Dialogue is up (a clue line): leave everything alone until it's gone.
+## The cursor for what the mouse is doing.
+func _update_cursor() -> void:
+	var cursor := "pointer"
+	if _dragging and _drag_moved >= DRAG_THRESHOLD:
+		cursor = "hand_grab"
+	elif _shot_state == "in":
+		cursor = "inspect_active"   # zooming in on a clue
+	elif _hover_part != "":
+		cursor = object.part_cursor(_hover_part)
+		if cursor == "inspect" and _busy():
+			cursor = "inspect_blocked"   # a clue's being shown: wait
+		elif cursor == "inspect" and _dragging and _press_part == _hover_part:
+			cursor = "inspect_active"    # button held on it
+	_set_cursor(cursor)
+
+
+func _set_cursor(cursor: String) -> void:
+	var cursors := get_node_or_null("/root/Cursor")
+	if cursors:
+		cursors.set_cursor(cursor)
+
+
+func _exit_tree() -> void:
+	_set_cursor("pointer")
+
+
+## Zooming onto a clue, or dialogue is up (its line): leave everything alone
+## until it's done.
 func _busy() -> bool:
-	return _story_ui != null and (_story_ui.busy or _story_ui.recently_closed())
+	return _shot_state != "" or (_story_ui != null and (_story_ui.busy or _story_ui.recently_closed()))
 
 
+## The camera circles the pivot; on a clue it blends over to the clue's shot.
 func _place_camera() -> void:
 	var dir := Basis.from_euler(Vector3(deg_to_rad(_pitch), deg_to_rad(_yaw), 0.0)) * Vector3(0, 0, 1)
-	_camera.global_position = _pivot + dir * _distance
-	_camera.look_at(_pivot, Vector3.UP)
+	var eye := _pivot + dir * _distance
+	var target := _pivot
+	# Up close the clue is centred: the offset that keeps the object clear of
+	# the dialogue box would push it half out of frame.
+	_camera.v_offset = VIEW_OFFSET
+	if not _shot.is_empty():
+		var t := smoothstep(0.0, 1.0, _shot_blend)
+		eye = eye.lerp(_shot[0], t)
+		target = target.lerp(_shot[1], t)
+		# Lifted just enough to sit above the dialogue box.
+		var lift: float = -0.1 * _shot[0].distance_to(_shot[1])
+		_camera.v_offset = lerpf(VIEW_OFFSET, lift, t)
+	_camera.global_position = eye
+	if not eye.is_equal_approx(target):
+		_camera.look_at(target, Vector3.UP)
 
 
 func _centre_of_object() -> Vector3:
@@ -256,7 +397,7 @@ func _build() -> void:
 	_camera.near = 0.01
 	_camera.far = 20.0
 	_camera.current = true
-	_camera.v_offset = -0.06   # the object sits a little high, clear of the dialogue box
+	_camera.v_offset = VIEW_OFFSET
 	_viewport.add_child(_camera)
 
 	_screen = TextureRect.new()

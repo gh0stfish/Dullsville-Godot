@@ -129,3 +129,30 @@ Every character sheet now has a matching **`<name>_actions.png`**: 16x32 frames,
 - Suggested speeds: talk 4 fps (loop 0–1 while a line is shown), browse 3 fps, pay 3 fps, fidget every 3–6 s idle,
   carry walk 10 fps like the walk.
 Scripts: `draw_npc_parts.js` (ACTIONS list), `draw_todd.js` (buildActions).
+
+## 8. Mouse cursors — `assets/ui/cursors/`
+
+Detective set, 16x16 at 1x plus pre-scaled `_2x` (32x32) and `_3x` (48x48): the OS draws hardware cursors at their
+own size, so pick the copy that matches the UI scale. Hotspot = the click point, at 1x (multiply by the scale):
+
+| File | Hotspot | Use |
+|---|---|---|
+| `pointer` | (0, 0) | default arrow |
+| `inspect` | (6, 6) | over something that can be inspected (magnifying glass) |
+| `inspect_active` | (6, 6) | while clicking / zooming in (gold glass with +) |
+| `inspect_blocked` | (6, 6) | can't inspect that (grey glass, red slash) |
+| `hand_open` | (8, 7) | over an object that can be turned or dragged in the inspect view |
+| `hand_grab` | (8, 8) | while dragging / turning it |
+| `talk` | (3, 3) | over someone to talk to |
+
+```gdscript
+const CURSOR_DIR := "res://assets/ui/cursors/"
+func set_cursor(name: String, shape := Input.CURSOR_ARROW) -> void:
+	var scale := clampi(int(get_window().size.y / 324), 1, 3)          # match the UI scale
+	var file := name if scale == 1 else "%s_%dx" % [name, scale]
+	var hotspots := {"pointer": Vector2(0, 0), "inspect": Vector2(6, 6), "inspect_active": Vector2(6, 6),
+		"inspect_blocked": Vector2(6, 6), "hand_open": Vector2(8, 7), "hand_grab": Vector2(8, 8), "talk": Vector2(3, 3)}
+	Input.set_custom_mouse_cursor(load(CURSOR_DIR + file + ".png"), shape, hotspots[name] * scale)
+```
+Custom cursors show in the game window when the project or a scene runs from the editor (not in the editor
+viewport). Phones/tablets have no cursor. Script: `draw_cursors.js`.

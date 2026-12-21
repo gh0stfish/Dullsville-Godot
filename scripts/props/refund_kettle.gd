@@ -81,16 +81,67 @@ func make_inspectable() -> void:
 
 
 ## What happens when a part is clicked. Returns the clue it gives away
-## ("sticker", "limescale") or "" if none.
+## ("sticker", "limescale") or "" if none. The lid is the way in: clicking it
+## shut opens it and looks straight inside; clicking it open shuts it.
 func use_part(part: String) -> String:
 	match part:
 		"lid":
 			open_lid(not lid_open)
+			return "limescale" if lid_open else ""
 		"sticker":
 			return "sticker"
 		"inside":
 			return "limescale" if lid_open else ""
 	return ""
+
+
+## The mouse cursor over a part in the inspect view: "inspect" where there's
+## something to find (the sticker, the lid, inside once it's open),
+## "inspect_blocked" where there's nothing to see yet (inside, lid shut),
+## "hand_open" over the rest (it can be turned over).
+func part_cursor(part: String) -> String:
+	match part:
+		"sticker", "lid":
+			return "inspect"
+		"inside":
+			return "inspect" if lid_open else "inspect_blocked"
+	return "hand_open"
+
+
+## The spots that glow faintly in the inspect view, for the clues not found
+## yet: [mesh, surface] pairs (surface -1 = the whole mesh). The limescale is
+## behind the lid, so the lid glows until it's open, then the crust inside.
+func glow_targets(found: Array) -> Array:
+	var spots := []
+	if "sticker" not in found:
+		spots.append([price_sticker, -1])
+	if "limescale" not in found:
+		if not lid_open:
+			spots.append([lid, -1])
+		else:
+			var k := kettle as MeshInstance3D
+			for i in k.mesh.get_surface_count():
+				var mat := k.mesh.surface_get_material(i)
+				if mat and mat.resource_name.begins_with("Dull_Limescale"):
+					spots.append([k, i])
+	return spots
+
+
+## Where the inspect view's camera goes to show a clue, framed: [position,
+## point to look at]. `eye` is where the camera is now, to come in from that side.
+func clue_shot(clue: String, eye: Vector3) -> Array:
+	match clue:
+		"sticker":
+			var at := sticker_centre()
+			var front := price_sticker.global_basis.z.normalized()
+			return [at + front * 0.12 + Vector3.UP * 0.015, at]
+		"limescale":
+			var base := kettle.global_position
+			var side := eye - base
+			side.y = 0.0
+			side = side.normalized() * 0.09 if side.length() > 0.001 else Vector3(0, 0, 0.09)
+			return [base + Vector3.UP * 0.5 + side, base + Vector3.UP * 0.07]
+	return []
 
 
 ## Where to turn the view to when a part is clicked (world space).

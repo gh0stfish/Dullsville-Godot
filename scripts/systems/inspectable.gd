@@ -6,8 +6,8 @@ extends "res://scripts/systems/interactable.gd"
 ## and clicks its parts.
 ##
 ## Put it as a child of the thing (the glow goes on the parent's meshes, or on
-## `highlight` if set). The story script listens to `found` for clues and
-## `inspected` for when the view is put down.
+## `highlight` if set). The story script listens to `found` (each time a clue
+## is looked at, to play its line) and `inspected` for when the view is put down.
 
 signal found(clue: String)
 signal inspected(clues: Array)
