@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://c72pp0ga6ed6h"
+path="res://.godot/imported/dullsville_small_outline.fnt-329ca84628ddec455734760ae8ccfebe.fontdata"
+
+[deps]
+
+source_file="res://assets/ui/fonts/dullsville_small_outline.fnt"
+dest_files=["res://.godot/imported/dullsville_small_outline.fnt-329ca84628ddec455734760ae8ccfebe.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

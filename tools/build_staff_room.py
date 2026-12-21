@@ -92,6 +92,18 @@ def cyl(name, parent, radius, height, pos, mat, transform=None, sides=10):
          transform or at(*pos))
 
 
+ART = {}   # texture name -> (width, height) in pixels, for the decal quads
+
+
+def art(name, parent, tex, size_px, pos, basis="-1, 0, 0, 0, 1, 0, 0, 0, -1"):
+    """A pixel-art texture (assets/environment/store/<tex>.png) on a flat quad,
+    at 16 px per metre. The default basis faces -z (into the room from the back wall)."""
+    ART[tex] = size_px
+    node(name, "MeshInstance3D", parent,
+         {"cast_shadow": 0, "mesh": f'SubResource("artquad_{tex}")',
+          "surface_material_override/0": f'SubResource("artmat_{tex}")'}, rot(basis, *pos))
+
+
 def use(name, parent, pos, prompt, lines_key="", reach=1.4, priority=0, cycle=False):
     props = {"script": 'ExtResource("3_use")', "prompt": f'"{prompt}"', "reach": reach}
     if lines_key:
@@ -126,6 +138,10 @@ box("LeftWall", "Shell", (0.2, 1.0, 8.4), (-0.1, 0.5, 4), "wall_dado", True)
 # The doorway to the shop: cut away like the wall, so just the threshold and mat.
 box("Threshold", "Shell", (1.48, 0.03, 0.22), (2.7, 0.015, -0.1), "metal")
 box("DoorMat", "Shell", (1.3, 0.02, 0.9), (2.7, 0.01, 0.6), "mat")
+# An invisible wall in the doorway that only Todd bumps into (layer 3):
+# the way back to the shop is the "Back to the shop" prompt, not walking off.
+node("DoorGate", "StaticBody3D", "Shell", {"collision_layer": 4, "collision_mask": 0})
+node("Shape", "CollisionShape3D", "Shell/DoorGate", {"shape": 'SubResource("gate_shape")'}, at(2.7, 1.25, -0.15))
 # Darkness all round, so the room doesn't float in the store's grey.
 box("Surround", "Shell", (160, 0.2, 160), (5, -0.32, 4), "void")
 
@@ -169,11 +185,10 @@ box("LooseTape", "Stock", (0.51, 0.02, 0.08), (0.8, 0.37, 6.6), "tape")
 
 node("BackWallThings", "Node3D", ".")
 box("Rota", "BackWallThings", (1.0, 0.7, 0.04), (5.0, 1.65, 7.98), "cork")
-for i, (x, y, w, h) in enumerate(((4.75, 1.72, 0.3, 0.4), (5.2, 1.62, 0.28, 0.36), (5.05, 1.82, 0.18, 0.14))):
-    box(f"RotaPaper{i}", "BackWallThings", (w, h, 0.01), (x, y, 7.955), "white")
+art("RotaArt", "BackWallThings", "staff_rota_board", (16, 11), (5.0, 1.65, 7.955))   # the papers are in the art
 box("Calendar", "BackWallThings", (0.4, 0.55, 0.02), (6.0, 1.7, 7.985), "white")
 box("CalendarTop", "BackWallThings", (0.4, 0.1, 0.025), (6.0, 1.93, 7.98), "red")
-box("CircledDay", "BackWallThings", (0.06, 0.06, 0.01), (5.92, 1.62, 7.97), "red")
+art("CalendarArt", "BackWallThings", "calendar", (6, 9), (6.0, 1.7, 7.962))   # covers the top and the circled day
 cyl("Clock", "BackWallThings", 0.18, 0.05, None, "white", rot(ROT_X90, 5.5, 2.55, 7.97))
 box("ClockHand", "BackWallThings", (0.02, 0.12, 0.01), (5.5, 2.59, 7.94), "black")
 for i in range(4):
@@ -328,8 +343,14 @@ subs.append('[sub_resource type="ShaderMaterial" id="floor_mat"]\nshader = ExtRe
             "shader_parameter/tile_size = 0.5\nshader_parameter/grout_width = 0.06\n")
 for i, feed in enumerate((0.0, 1.3, 2.7, 4.1)):
     subs.append(f'[sub_resource type="ShaderMaterial" id="screen_{i}"]\nshader = ExtResource("5_screen")\n'
-                f"shader_parameter/feed = {feed}\n")
-subs.append('[sub_resource type="QuadMesh" id="screen_mesh"]\nsize = Vector2(0.6, 0.42)\n')
+                f"shader_parameter/feed = {feed}\n"
+                'shader_parameter/picture = ExtResource("6_monitor")\nshader_parameter/use_picture = true\n')
+subs.append('[sub_resource type="QuadMesh" id="screen_mesh"]\nsize = Vector2(0.6875, 0.5)\n')   # monitor_screen.png, 11x8
+for tex, (w, h) in ART.items():
+    subs.append(f'[sub_resource type="StandardMaterial3D" id="artmat_{tex}"]\ntransparency = 2\nalpha_scissor_threshold = 0.5\n'
+                f'albedo_texture = ExtResource("art_{tex}")\nroughness = 0.8\ntexture_filter = 0\n')
+    subs.append(f'[sub_resource type="QuadMesh" id="artquad_{tex}"]\nsize = Vector2({w / 16}, {h / 16})\n')
+subs.append('[sub_resource type="BoxShape3D" id="gate_shape"]\nsize = Vector3(1.7, 2.5, 0.5)\n')
 subs.append('[sub_resource type="BoxShape3D" id="chair_shape"]\nsize = Vector3(0.6, 1.0, 0.6)\n')
 subs.append('[sub_resource type="CylinderShape3D" id="table_shape"]\nradius = 0.6\nheight = 0.8\n')
 
@@ -338,7 +359,10 @@ header = ['[gd_scene format=3]', '',
           '[ext_resource type="Script" path="res://scripts/props/bin_fill.gd" id="2_bin"]',
           '[ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="3_use"]',
           '[ext_resource type="Shader" path="res://assets/materials/floor_tiles.gdshader" id="4_floor"]',
-          '[ext_resource type="Shader" path="res://assets/materials/cctv_screen.gdshader" id="5_screen"]', '']
+          '[ext_resource type="Shader" path="res://assets/materials/cctv_screen.gdshader" id="5_screen"]',
+          '[ext_resource type="Texture2D" path="res://assets/environment/store/monitor_screen.png" id="6_monitor"]']
+header += [f'[ext_resource type="Texture2D" path="res://assets/environment/store/{tex}.png" id="art_{tex}"]' for tex in ART]
+header += ['']
 OUT.write_text("\n".join(header) + "\n" + "\n".join(subs) + "\n" + node_root + "\n" + "\n".join(nodes),
                encoding="utf-8", newline="\n")
 print(f"wrote {OUT} ({len(nodes)} nodes)")

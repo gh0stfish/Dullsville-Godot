@@ -177,6 +177,52 @@ function armRow(f, y, d, role, level, only) {
     }
   }
 }
+// Front/back arm as a list of cells from the shoulder out: {x, y, o (order along the arm),
+// outer (outermost column), hand}. Pose keys (arrays of sides, 0 = screen left):
+//   fwd: hand held forward (foreshortened), up: raised to a shelf, chest: hand brought to the chest.
+// `reach` (both hands forward) and `swingBack` (walk) still work.
+function armCells(d, pose, s) {
+  var cols = [], i, y, cells = [];
+  for (i = 0; i < d.a; i++) cols.push(s === 0 ? 8 - d.t - d.a + i : 7 + d.t + d.a - i); // outer -> inner
+  var has = function (k) { return pose[k] && pose[k].indexOf(s) >= 0; };
+  // `outer` = drawn in shade: every column but the innermost, as the walk sheets always have.
+  var row = function (y, o) { cols.forEach(function (x, k) { cells.push({ x: x, y: y, o: o, outer: k < cols.length - 1, hand: false }); }); };
+  if (pose.reach || has('fwd')) { for (y = 17; y <= 22; y++) row(y, y - 17); }
+  else if (has('up')) { for (y = 14; y >= 9; y--) row(y, 14 - y); }
+  else if (has('chest')) {
+    for (y = 17; y <= 21; y++) row(y, Math.min(y - 17, 3));
+    var dir = s === 0 ? 1 : -1, inner = cols[cols.length - 1];
+    [20, 21].forEach(function (yy) { [1, 2].forEach(function (k) { cells.push({ x: inner + dir * k, y: yy, o: 6, outer: false, hand: true }); }); });
+  } else { for (y = 17; y <= armEndSide(pose, s); y++) row(y, y - 17); }
+  var maxO = 0; cells.forEach(function (c) { maxO = Math.max(maxO, c.o); });
+  cells.forEach(function (c) { if (c.o >= maxO - 2) c.hand = true; });
+  return { cells: cells, maxO: maxO, mode: (pose.reach || has('fwd')) ? 'fwd' : has('up') ? 'up' : has('chest') ? 'chest' : 'down' };
+}
+// The furthest an arm's sleeve reaches (cells with o <= this), by sleeve kind.
+function sleeveLimit(arm, kind) {
+  if (arm.mode === 'chest') return kind === 'long' ? 3 : kind === 'short' ? 2 : 0;
+  if (kind === 'long') return arm.maxO - 3;
+  if (kind === 'short') return arm.mode === 'up' ? 0 : 2;
+  return arm.mode === 'up' ? -1 : 0;
+}
+// Glancing: the eyes (row 10) move a pixel left or right.
+function shiftEyes(f, n) {
+  if (!n) return;
+  var row = [], x;
+  for (x = 3; x <= 12; x++) row.push(f.get(x, 10));
+  for (x = 3; x <= 12; x++) {
+    var src = x - 3 - n;
+    f.put(x, 10, src >= 0 && src < row.length ? row[src] : K(SKIN, BASE));
+  }
+}
+// Sitting, seen from the front or back: the body drops 3 px and the shins are hidden by the thighs.
+function sitFront(f) {
+  var g = new Frame(), x, y;
+  for (y = 0; y <= 25; y++) for (x = 0; x < FW; x++) g.px[(y + 3) * FW + x] = f.px[y * FW + x];
+  for (y = 29; y <= 31; y++) for (x = 0; x < FW; x++) if (f.px[y * FW + x] !== EMPTY) g.px[y * FW + x] = f.px[y * FW + x];
+  return g;
+}
+
 // Heavy builds: the shadow under the belly, on the row above the belt.
 function belly(f, d, role) {
   if (d.belt === 22) return;
@@ -274,10 +320,11 @@ var HEAD_SIDE = {
 function drawBody(g, b, pose, view) {
   var d = DIMS[g][b], f = new Frame(), last = armEnd(pose);
   f.stamp(view === 'back' ? HEAD_BACK[g] : HEAD[g], 3);
+  if (view !== 'back') shiftEyes(f, pose.eyes);
   torsoRow(f, 15, d.t + d.a - 1, SKIN, false);
   torsoRow(f, 16, d.t + d.a - 1, SKIN, false);
   for (var y = 17; y <= 25; y++) torsoRow(f, y, torsoHW(d, y), SKIN, y <= last);
-  for (var s = 0; s < 2; s++) for (y = 17; y <= armEndSide(pose, s); y++) armRow(f, y, d, SKIN, undefined, s);
+  for (var s = 0; s < 2; s++) armCells(d, pose, s).cells.forEach(function (c) { f.key(c.x, c.y, SKIN, c.outer ? SHADE : BASE); });
   belly(f, d, SKIN);
   for (var side = 0; side < 2; side++)
     for (y = 26; y <= legBottom(side, pose); y++) legRow(f, y, d, side, SKIN);
@@ -312,10 +359,14 @@ function drawTop(style, g, b, pose, view) {
     torsoRow(f, y, hw, TOP, y <= last && y <= 25);
   }
   var sleeve = style === 'vest' ? TOP2 : TOP; // a vest shows the shirt's sleeves
-  for (var s = 0; s < 2; s++) {
-    var end = (style === 'dress' || SHORT_SLEEVES[style]) ? sleeveEnd : armEndSide(pose, s) - 3;
-    for (y = 17; y <= end; y++) armRow(f, y, d, sleeve, y === end ? DARK : undefined, s);
-  }
+  var kind = style === 'dress' ? 'dress' : SHORT_SLEEVES[style] ? 'short' : 'long';
+  var arms = [armCells(d, pose, 0), armCells(d, pose, 1)];
+  arms.forEach(function (arm) {
+    var lim = sleeveLimit(arm, kind);
+    arm.cells.forEach(function (c) {
+      if (c.o <= lim && !(arm.mode === 'chest' && c.hand)) f.key(c.x, c.y, sleeve, c.o === lim ? DARK : (c.outer ? SHADE : BASE));
+    });
+  });
   if (CREW_NECK[style] && !back) for (var x = 8 - d.neck; x <= 7 + d.neck; x++) f.put(x, 15, EMPTY);
   if (style !== 'dress') belly(f, d, TOP);
   outlineClothes(f, body);
@@ -325,6 +376,20 @@ function drawTop(style, g, b, pose, view) {
     f.recolourRow(28, TOP, DARK); // hem
     if (style === 'dress') { f.recolourRow(21, TOP, DARK); f.key(7, 24, TOP, SHADE); f.key(7, 26, TOP, SHADE); }
   }
+  // A hand brought to the chest sits in front of the top: paint the forearm and hand, outlined.
+  arms.forEach(function (arm) {
+    if (arm.mode !== 'chest') return;
+    var lim = sleeveLimit(arm, kind), mine = {};
+    arm.cells.forEach(function (c) { mine[c.y * FW + c.x] = true; });
+    arm.cells.forEach(function (c) {
+      if (c.y < 20) return;
+      if (c.hand || c.o > lim) f.key(c.x, c.y, SKIN, c.hand ? BASE : SHADE); else f.key(c.x, c.y, sleeve, DARK);
+      [[0, -1], [0, 1], [1, 0], [-1, 0]].forEach(function (o) {
+        var nx = c.x + o[0], ny = c.y + o[1];
+        if (!mine[ny * FW + nx] && f.filled(nx, ny)) f.put(nx, ny, O);
+      });
+    });
+  });
   if (back) {
     switch (style) {
       case 'polo': case 'shirt_tie': case 'vest':
@@ -477,6 +542,12 @@ function spanRow(f, y, span, role, edgeO) {
 // Legs as [{rows: {y: [l, r]}, far}] drawn far first; a straight leg is one entry.
 function sideLegs(s, pose) {
   var legs = [], y;
+  if (pose.sit) { // thigh straight out in front, shin down to the floor
+    var w = s.leg[1] - s.leg[0], sx = s.leg[0] - 5, sat = { rows: {}, far: false, sit: true };
+    sat.rows[26] = [sx, s.leg[1]]; sat.rows[27] = [sx, s.leg[1]];
+    for (y = 28; y <= 31; y++) sat.rows[y] = [sx, sx + w];
+    return [sat];
+  }
   if (!pose.step) {
     var one = { rows: {}, far: false };
     for (y = 26; y <= 31; y++) one.rows[y] = [s.leg[0], s.leg[1]];
@@ -494,16 +565,44 @@ function drawLegsSide(f, s, pose, role, fromY, toY) {
     for (var y = fromY; y <= toY; y++) {
       var sp = leg.rows[Math.max(y, 26)];
       for (var x = sp[0]; x <= sp[1]; x++) {
-        if (x === sp[0] || x === sp[1]) f.put(x, y, O);
+        if (x === sp[0] || x === sp[1] || (leg.sit && y === 26)) f.put(x, y, O);
         else f.key(x, y, role, leg.far ? SHADE : (x === sp[1] - 1 ? SHADE : BASE));
       }
     }
+    if (leg.sit && toY >= 28) for (var x2 = leg.rows[28][1] + 1; x2 <= leg.rows[27][1]; x2++) f.put(x2, 28, O); // under the thigh
   });
 }
 // The near arm, over the body, with its own outline. Returns nothing; `role` for skin or sleeve,
 // `fromY`-`toY` limit it (sleeves). Reaching: held straight out in front.
 function drawArmSide(f, s, pose, role, toY, cuffLevel) {
-  var a = s.arm, y, x;
+  var a = s.arm, y, x, skin = role === SKIN;
+  var n = toY - 15; // rows of sleeve when hanging: long 6, short 4, dress 2; skin 9
+  if (pose.sideArm === 'up') { // raised up and forward to a shelf
+    var rows = skin ? 6 : n >= 6 ? 3 : n >= 4 ? 2 : 1;
+    for (var k = 0; k < rows; k++) {
+      y = 16 - k; var dx = -Math.floor(k / 3); // up beside the head, a little forward
+      for (x = a[0] + dx; x <= a[1] + dx; x++) {
+        var last = k === rows - 1;
+        if (x === a[0] + dx || x === a[1] + dx || (skin && last)) f.put(x, y, O);
+        else f.key(x, y, role, !skin && last && cuffLevel !== undefined ? cuffLevel : BASE);
+      }
+    }
+    return;
+  }
+  if (pose.sideArm === 'chest') { // elbow bent, hand at the front of the chest
+    var vEnd = skin ? 21 : Math.min(toY, 19);
+    for (y = 16; y <= Math.min(vEnd, 19); y++)
+      for (x = a[0]; x <= a[1]; x++) f.put(x, y, (x === a[0] || x === a[1]) ? O : K(role, x === a[1] - 1 ? SHADE : BASE));
+    var front = s.f + 1, sleeveFrom = skin ? front : (n >= 6 ? front + 2 : a[0] + 1);
+    for (y = 20; y <= 21; y++)
+      for (x = front; x < a[1]; x++) {
+        if (skin || x >= sleeveFrom) f.key(x, y, skin || x >= sleeveFrom ? role : SKIN, (!skin && x === sleeveFrom) ? (cuffLevel || BASE) : BASE);
+        else f.key(x, y, SKIN, x <= front + 1 ? BASE : SHADE);
+      }
+    for (x = front - 1; x <= a[1]; x++) { if (x < a[0] || x > a[1]) f.put(x, 19, O); f.put(x, 22, O); }
+    f.put(front - 1, 20, O); f.put(front - 1, 21, O); f.put(a[1], 20, O); f.put(a[1], 21, O);
+    return;
+  }
   if (pose.reach) {
     for (x = a[0]; x <= a[1]; x++) f.put(x, 16, (x === a[0] || x === a[1]) ? O : K(role, BASE));
     var reachFrom = role === SKIN ? 1 : (toY >= 19 ? 3 : a[0] - 1); // long sleeves stop at the wrist
@@ -845,10 +944,82 @@ function partFrame(part, row, col) {
   return ROW_MIRRORED[row] ? mirror(f) : f;
 }
 
+// ---- actions sheets -----------------------------------------------------------------------------
+// Each part also gets <name>_actions.png: 16x32 frames, rows down, left, right, up (NPCs don't
+// use the diagonals), one column per frame below. Held boxes are separate overlays in items/.
+var ACTIONS = [
+  { name: 'talk_a', front: { chest: [1] }, side: { sideArm: 'chest' } },
+  { name: 'talk_b', front: { fwd: [1] }, side: { swing: -1 } },
+  { name: 'browse_a', front: { up: [1] }, side: { sideArm: 'up' } },
+  { name: 'browse_b', front: { up: [1], eyes: -1 }, side: { sideArm: 'up', bob: true }, back: { up: [0] } },
+  { name: 'browse_c', front: { fwd: [1], eyes: 1 }, side: { reach: true } },
+  { name: 'pay_a', front: { fwd: [1] }, side: { reach: true } },
+  { name: 'pay_b', front: { fwd: [0, 1] }, side: { sideArm: 'chest' } },
+  { name: 'fidget_a', front: { eyes: -1 }, side: {} },
+  { name: 'fidget_b', front: { eyes: 1, bob: true }, side: { bob: true } },
+  { name: 'swap_glance_left', front: { eyes: -1 }, side: {} },
+  { name: 'swap_glance_right', front: { eyes: 1 }, side: { bob: true } },
+  { name: 'swap_into_coat', front: { chest: [1] }, side: { sideArm: 'chest' } },
+  { name: 'swap_box_out', front: { chest: [1] }, side: { sideArm: 'chest' }, box: 'held' },
+  { name: 'swap_place', front: { fwd: [1] }, side: { reach: true }, box: 'held' },
+  { name: 'swap_tuck', front: { chest: [1] }, side: { sideArm: 'chest' }, box: 'tucked' },
+  { name: 'sit', front: { sit: true }, side: { sit: true } },
+  { name: 'carry_idle', front: { fwd: [0, 1] }, side: { reach: true }, carry: true },
+  { name: 'carry_walk_1', front: { fwd: [0, 1], lift: 1 }, side: { reach: true, step: true }, back: { fwd: [0, 1], lift: 0 }, carry: true },
+  { name: 'carry_walk_2', front: { fwd: [0, 1], bob: true }, side: { reach: true, bob: true }, carry: true },
+  { name: 'carry_walk_3', front: { fwd: [0, 1], lift: 0 }, side: { reach: true, step: true, farFront: true }, back: { fwd: [0, 1], lift: 1 }, carry: true },
+  { name: 'carry_walk_4', front: { fwd: [0, 1], bob: true }, side: { reach: true, bob: true }, carry: true }
+];
+var ACTION_W = FW * ACTIONS.length, ACTION_H = FH * 4;
+var ACTION_VIEWS = ['front', 'side', 'side', 'back'], ACTION_MIRRORED = [false, false, true, false];
+
+function actionPose(a, row) { return ACTION_VIEWS[row] === 'side' ? a.side : (row === 3 && a.back ? a.back : a.front); }
+function actionFrame(part, row, col) {
+  var a = ACTIONS[col], pose = actionPose(a, row), f = part.fn(ACTION_VIEWS[row], pose);
+  if (pose.bob) f = bob(f);
+  if (pose.sit && ACTION_VIEWS[row] !== 'side') f = sitFront(f);
+  return ACTION_MIRRORED[row] ? mirror(f) : f;
+}
+
+// Held items, in real colours (not keys): values 200+ index ITEM_RGB.
+var ITEM_RGB = { 200: [180, 82, 82], 201: [237, 225, 158], 202: [242, 240, 229], 203: [211, 160, 104], 204: [229, 206, 180],
+  205: [167, 123, 91], 206: [128, 73, 58] };
+var CEREAL = ['OOOOOO', 'OyyyyO', 'OrrrrO', 'OrccrO', 'OrrrrO', 'OrrrrO', 'OOOOOO'];
+var CARRY = ['OOOOOOOOOO', 'OssswsssO.', 'OtttwtttOO', 'OtttwtttbO', 'OtttttttbO', 'OtttttttbO', 'OOOOOOOOOO'];
+var ITEM_KEY = { O: O, r: 200, y: 201, c: 202, t: 203, s: 204, w: 205, b: 206 };
+function stampItem(f, rows, x0, y0, cut) {
+  for (var y = 0; y < rows.length - (cut || 0); y++)
+    for (var x = 0; x < rows[y].length; x++) { var ch = rows[y].charAt(x); if (ch !== '.') f.put(x0 + x, y0 + y, ITEM_KEY[ch]); }
+}
+// Where the hand is, for a pose seen from a view: [x, top y] of the hand.
+function handSpot(g, b, view, pose) {
+  if (view === 'side') {
+    var sd = SIDE[g][b];
+    return pose.sideArm === 'chest' ? [sd.f + 1, 20] : [1, 18];
+  }
+  var cells = armCells(DIMS[g][b], pose, 1).cells.filter(function (c) { return c.hand; });
+  var x = 99, y = 99; cells.forEach(function (c) { x = Math.min(x, c.x); y = Math.min(y, c.y); });
+  return [x, y];
+}
+function itemFrame(item, g, b, row, col) {
+  var a = ACTIONS[col], f = new Frame(), view = ACTION_VIEWS[row], pose = actionPose(a, row);
+  if (item === 'cereal_box' && a.box) {
+    var h = handSpot(g, b, view, pose);
+    stampItem(f, CEREAL, h[0] - 2, h[1] - 5, a.box === 'tucked' ? 4 : 0);
+  }
+  if (item === 'carry_box' && a.carry) {
+    if (view === 'side') stampItem(f, CARRY, 0, 13);
+    else stampItem(f, CARRY, 3, 16);
+  }
+  if (pose.bob) f = bob(f);
+  return ACTION_MIRRORED[row] ? mirror(f) : f;
+}
+
 // ---- writing --------------------------------------------------------------------------------
 function rgbOf(v, colours) {
   if (v === O) return OUTLINE_RGB;
   if (v === E) return EYE_RGB;
+  if (v >= 200) return ITEM_RGB[v];
   return (colours || KEYS)[(v / 4) | 0][v % 4];
 }
 // Puts a frame into an RGBA buffer `w` pixels wide at (ox, oy) in frame pixels, scaled.
@@ -885,9 +1056,22 @@ var PREVIEWS = {
 var CELL_W = 18, CELL_H = 34, BACKGROUND = [222, 218, 208];
 function previewSize(p) { return [(CELL_W * p.cols + 2) * p.scale, (CELL_H * p.rows + 2) * p.scale]; }
 
+function actionsPath(path) { return path.replace(/\.png$/, '_actions.png'); }
+function itemPaths() {
+  var list = [];
+  ['cereal_box', 'carry_box'].forEach(function (item) { GENDERS.forEach(function (g) { BUILDS.forEach(function (b) {
+    list.push({ item: item, g: g, b: b, path: 'items/' + item + '_' + g + '_' + b + '_actions.png' });
+  }); }); });
+  return list;
+}
 function listBlanks() {
   var parts = allParts();
-  for (var i = 0; i < parts.length; i++) console.log('BLANK ' + SHEET_W + ' ' + SHEET_H + ' ' + OUT + parts[i].path);
+  for (var i = 0; i < parts.length; i++) {
+    console.log('BLANK ' + SHEET_W + ' ' + SHEET_H + ' ' + OUT + parts[i].path);
+    console.log('BLANK ' + ACTION_W + ' ' + ACTION_H + ' ' + OUT + actionsPath(parts[i].path));
+  }
+  itemPaths().forEach(function (it) { console.log('BLANK ' + ACTION_W + ' ' + ACTION_H + ' ' + OUT + it.path); });
+  if (PREVIEW) console.log('BLANK ' + (ACTION_W + 4) * 4 + ' ' + (ACTION_H * 3 + 8) * 4 + ' ' + PREVIEW + 'npc_actions.png');
   if (PREVIEW) for (var name in PREVIEWS) {
     var sz = previewSize(PREVIEWS[name]);
     console.log('BLANK ' + sz[0] + ' ' + sz[1] + ' ' + PREVIEW + 'npc_' + name + '.png');
@@ -901,7 +1085,18 @@ function drawAll() {
     for (var r = 0; r < ROWS; r++)
       for (var c = 0; c < COLS; c++) blitFrame(data, SHEET_W, partFrame(parts[i], r, c), c * FW, r * FH, 1);
     writePng(OUT + parts[i].path, SHEET_W, SHEET_H, data);
+    var adata = new Uint8Array(ACTION_W * ACTION_H * 4);
+    for (r = 0; r < 4; r++)
+      for (c = 0; c < ACTIONS.length; c++) blitFrame(adata, ACTION_W, actionFrame(parts[i], r, c), c * FW, r * FH, 1);
+    writePng(OUT + actionsPath(parts[i].path), ACTION_W, ACTION_H, adata);
   }
+  itemPaths().forEach(function (it) {
+    var idata = new Uint8Array(ACTION_W * ACTION_H * 4);
+    for (var r2 = 0; r2 < 4; r2++)
+      for (var c2 = 0; c2 < ACTIONS.length; c2++) blitFrame(idata, ACTION_W, itemFrame(it.item, it.g, it.b, r2, c2), c2 * FW, r2 * FH, 1);
+    writePng(OUT + it.path, ACTION_W, ACTION_H, idata);
+  });
+  console.log('wrote ' + parts.length + ' actions sheets and ' + itemPaths().length + ' item overlays');
   console.log('wrote ' + parts.length + ' parts');
   if (PREVIEW) drawPreviews();
 }
@@ -951,10 +1146,10 @@ function npcKey(n) {
   return [n.gender, n.build, n.top, n.bottom, n.shoes, n.hair, n.beard, n.glasses, n.hat, n.bag].join('|');
 }
 // Stacks a villager's parts for one frame, in the game's layer order.
-function composeNpc(n, row, col) {
-  var g = n.gender, b = n.build;
-  var p = function (fn) { return partFrame({ body: false, fn: fn }, row, col); };
-  var f = partFrame({ body: true, fn: function (v, ps) { return v === 'side' ? drawBodySide(g, b, ps) : drawBody(g, b, ps, v); } }, row, col);
+function composeNpc(n, row, col, actions) {
+  var g = n.gender, b = n.build, frameOf = actions ? actionFrame : partFrame;
+  var p = function (fn) { return frameOf({ body: false, fn: fn }, row, col); };
+  var f = frameOf({ body: true, fn: function (v, ps) { return v === 'side' ? drawBodySide(g, b, ps) : drawBody(g, b, ps, v); } }, row, col);
   var top = function (v, ps) { return v === 'side' ? drawTopSide(n.top, g, b, ps) : drawTop(n.top, g, b, ps, v); };
   if (!OVER_TOPS[n.top]) f.over(p(top));
   if (n.bottom) f.over(p(function (v, ps) { return v === 'side' ? drawBottomSide(n.bottom, g, b, ps) : drawBottom(n.bottom, g, b, ps, v); }));
@@ -968,6 +1163,7 @@ function composeNpc(n, row, col) {
   if (n.glasses) f.over(p(function (v) { return mapFrame(GLASSES[n.glasses][v]); }));
   if (n.hat) f.over(p(function (v) { return mapFrame(HATS[n.hat][v]); }));
   if (n.bag) f.over(p(function (v, ps) { return v === 'side' ? drawBagSide(g, b, ps) : drawBag(g, b, ps, v); }));
+  if (actions) { f.over(itemFrame('cereal_box', g, b, row, col)); f.over(itemFrame('carry_box', g, b, row, col)); }
   return f;
 }
 
@@ -1039,5 +1235,18 @@ function drawPreviews() {
   pair[0].beard = 'stubble'; pair[1].beard = null; pair[0].hat = pair[1].hat = null; pair[0].bag = false; pair[1].bag = true;
   for (var v = 0; v < 2; v++) for (dir = 0; dir < 4; dir++) for (var col = 0; col < 6; col++) putNpc(pv, pair[v], dir, col, v * 6 + col, dir);
   writePng(PREVIEW + 'npc_walks.png', pv.w, pv.h, pv.data);
+
+  // Actions: the stranger (coat, cap) doing everything, then two shoppers facing down.
+  var S4 = 4, AW = (ACTION_W + 4) * S4, AH = (ACTION_H * 3 + 8) * S4, ad = new Uint8Array(AW * AH * 4);
+  for (i = 0; i < ad.length; i += 4) { ad[i] = BACKGROUND[0]; ad[i + 1] = BACKGROUND[1]; ad[i + 2] = BACKGROUND[2]; ad[i + 3] = 255; }
+  var stranger = villagers[5];
+  stranger.gender = 'male'; stranger.build = 'average'; stranger.top = 'coat'; stranger.bottom = 'trousers'; stranger.hat = 'cap';
+  stranger.beard = null; stranger.bag = false; stranger.glasses = null;
+  for (dir = 0; dir < 4; dir++) for (col = 0; col < ACTIONS.length; col++)
+    blitFrame(ad, AW, composeNpc(stranger, dir, col, true), 2 + col * FW, 2 + dir * FH, S4, stranger.colours);
+  [villagers[8], villagers[11]].forEach(function (nv, k) {
+    for (col = 0; col < ACTIONS.length; col++) blitFrame(ad, AW, composeNpc(nv, 0, col, true), 2 + col * FW, 2 + (4 + k) * FH + 4, S4, nv.colours);
+  });
+  writePng(PREVIEW + 'npc_actions.png', AW, AH, ad);
   console.log('wrote previews');
 }

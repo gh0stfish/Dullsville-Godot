@@ -8,8 +8,8 @@ extends CharacterBody3D
 ## Interact: the closest enabled Interactable (interactable.gd) within its
 ## reach shows a prompt; the interact key uses it.
 ##
-## Needs input actions move_left, move_right, move_up, move_down, sprint and
-## interact. If the project doesn't define them yet (Project Settings > Input
+## Needs input actions move_left, move_right, move_up, move_down, sprint,
+## interact and inspect. If the project doesn't define them yet (Project Settings > Input
 ## Map), defaults are added at startup: WASD / arrow keys, Shift, E,
 ## left stick, A button.
 
@@ -24,6 +24,10 @@ extends CharacterBody3D
 var facing := Vector3(-0.7071, 0, -0.7071)   # screen-down for the store camera
 var is_moving := false
 var is_interacting := false
+## What the sprite plays from Todd's actions sheet ("talk", "carry"...; "" = none).
+var action := ""
+## Sprinting: the sprite plays the run cycle.
+var is_running := false
 ## Off while dialogue or a cutscene is running: no walking, no interacting.
 var controls_enabled := true
 
@@ -37,6 +41,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
 func _ready() -> void:
+	add_to_group("player")
 	_add_default_input_actions()
 
 
@@ -45,7 +50,8 @@ func _physics_process(delta: float) -> void:
 	if not controls_enabled:
 		input = Vector2.ZERO
 	var direction := _camera_relative(input)
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint")
+	var speed := sprint_speed if sprinting else walk_speed
 
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var rate := acceleration if direction != Vector3.ZERO else friction
@@ -57,6 +63,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	is_moving = direction != Vector3.ZERO
+	is_running = is_moving and sprinting
 	if is_moving:
 		facing = direction.normalized()
 		if _visual:
@@ -84,7 +91,7 @@ func _update_interaction() -> void:
 	if best != _target:
 		_target = best
 		if ui:
-			ui.show_prompt(best.prompt if best else "")
+			ui.show_prompt(best.prompt if best else "", best.icon_kind() if best else "use")
 	if ui and ui.recently_closed():
 		return
 	if best and Input.is_action_just_pressed("interact"):
@@ -120,6 +127,8 @@ const _DEFAULT_KEYS := {
 	"move_down": [KEY_S, KEY_DOWN],
 	"sprint": [KEY_SHIFT],
 	"interact": [KEY_E],
+	"inspect": [KEY_F],
+	"pause": [KEY_ESCAPE],
 }
 const _DEFAULT_STICK := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0],
@@ -145,7 +154,7 @@ static func _add_default_input_actions() -> void:
 			motion.axis = _DEFAULT_STICK[action][0]
 			motion.axis_value = _DEFAULT_STICK[action][1]
 			InputMap.action_add_event(action, motion)
-		if action == "interact":
+		if action == "interact" or action == "inspect":
 			var button := InputEventJoypadButton.new()
-			button.button_index = JOY_BUTTON_A
+			button.button_index = JOY_BUTTON_A if action == "interact" else JOY_BUTTON_Y
 			InputMap.action_add_event(action, button)

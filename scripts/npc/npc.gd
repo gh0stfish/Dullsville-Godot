@@ -4,6 +4,7 @@ extends CharacterBody3D
 ##   Wander   strolls around where it was placed
 ##   Shopper  browses shelves, queues at the till, pays, leaves (shopper_brain.gd)
 ##   Cashier  works the till (cashier_brain.gd)
+##   Passerby walks down the street and is gone (passerby_brain.gd)
 ##   Idle     stands still (story scripts can drive it with walk_to / face)
 ##
 ## Look: `look_seed` 0 = a new random person every run; any other number
@@ -24,9 +25,10 @@ const BRAINS := {
 	"Wander": preload("res://scripts/npc/brains/wander_brain.gd"),
 	"Shopper": preload("res://scripts/npc/brains/shopper_brain.gd"),
 	"Cashier": preload("res://scripts/npc/brains/cashier_brain.gd"),
+	"Passerby": preload("res://scripts/npc/brains/passerby_brain.gd"),
 }
 
-@export_enum("Wander", "Shopper", "Cashier", "Idle") var role := "Wander"
+@export_enum("Wander", "Shopper", "Cashier", "Passerby", "Idle") var role := "Wander"
 @export var look_seed := 0
 @export_enum("Random:-1", "Male:0", "Female:1") var gender := -1
 @export_enum("Random:-1", "Slim:0", "Average:1", "Heavy:2") var build := -1
@@ -43,6 +45,11 @@ const BRAINS := {
 var facing := Vector3(-0.7071, 0, -0.7071)
 var is_moving := false
 var is_interacting := false
+## What the sprite plays from the actions sheet: "talk", "browse", "pay",
+## "sit", "swap", "carry"... ("" = walk / idle). See character_sprite.gd.
+var action := ""
+## Seconds into `action`, for replays (the CCTV ghost); -1 = the sprite keeps time.
+var action_time := -1.0
 ## The recipe this NPC was built from (see character_palette.gd).
 var recipe := {}
 var brain: Node
@@ -67,7 +74,7 @@ func _ready() -> void:
 		looks.randomize()
 	recipe = Palette.random_recipe(looks, gender, build)
 	recipe.merge(outfit_overrides, true)
-	_sprite.call("set_sheet", Builder.sheet_texture(recipe))
+	_sprite.call("set_sheet", Builder.sheet_texture(recipe), Builder.actions_texture(recipe))
 	set_role(role)
 
 
@@ -87,6 +94,8 @@ func set_role(new_role: String) -> void:
 	if role == "Shopper":
 		add_to_group("shoppers")
 		_add_small_talk("shopper_chatter")
+	elif role == "Passerby":
+		_add_small_talk("passerby_chatter")
 	elif is_in_group("shoppers"):
 		remove_from_group("shoppers")
 	if BRAINS.has(role):

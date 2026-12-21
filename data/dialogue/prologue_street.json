@@ -1,0 +1,68 @@
+{
+	"speakers": {
+		"todd": "Todd",
+		"passerby": "Passer-by"
+	},
+	"objectives": {
+		"go_home": "Walk home: your door is at the end of the street"
+	},
+
+	"thought_street_enter": [
+		["thought", "Dark already.", "tired"],
+		["thought", "Home's at the end of the street. Bed. Sleep. Forget about cereal.", "tired"]
+	],
+
+	"thought_glance_1": [
+		["thought", "..."]
+	],
+	"thought_glance_2": [
+		["thought", "Someone's back there.", "surprised"],
+		["thought", "Coat. Cap. Standing still. Watching?", "surprised"]
+	],
+	"thought_glance_3": [
+		["thought", "...Long day. I'm seeing things.", "tired"],
+		["thought", "Just get home.", "tired"]
+	],
+
+	"thought_home_arrive": [
+		["thought", "Home."],
+		["thought", "There. Now it's just a box of cereal on a kitchen table.", "tired"]
+	],
+
+	"street_store_door": [["thought", "My shift's over. I'm not going back in there.", "tired"]],
+	"street_alley": [["thought", "Nothing down there I want to find tonight."]],
+	"street_laundry_door": [["thought", "Closed. Even the laundromat gets to go home."]],
+	"street_door_generic": [["thought", "Not my building."]],
+	"street_townhouse_door": [["thought", "Not my building. Somebody left the porch light on for someone."]],
+	"street_office_door": [
+		["thought", "Locked. One light still on upstairs."],
+		["thought", "Somebody's working late. Poor soul."]
+	],
+	"street_cafe": [["thought", "Shutters down. Decent coffee. Terrible chairs."]],
+	"street_kiosk_door": [["thought", "I already have a box of cereal. Apparently.", "tired"]],
+	"street_missing_cat": [
+		["thought", "\"MISSING: Biscuit. Grey. Answers to her name.\""],
+		["thought", "Somebody out there is still looking. Good."]
+	],
+	"street_bench": [["thought", "If I sit down now, I won't get up again.", "tired"]],
+	"street_bus_stop": [["thought", "Last bus left an hour ago. Of course it did."]],
+	"street_newspaper": [
+		["thought", "Yesterday's paper. \"Council debates new bench.\""],
+		["thought", "Nothing ever happens here. That's the point."]
+	],
+
+	"passerby_chatter": [
+		[["passerby", "Evening."]],
+		[["passerby", "Sorry, can't stop. Late for the late shift."]],
+		[["passerby", "Cold one tonight, huh?"]],
+		[["passerby", "Hm? Oh. Night."], ["thought", "Back to the music. Fair enough."]],
+		[["passerby", "Number 40? No? Wrong street. Again."]],
+		[["passerby", "(puff) ...Evening! (puff)"]]
+	],
+	"passerby_chatter_again": [
+		[["passerby", "Night."]],
+		[["passerby", "...Yes?"]]
+	],
+
+	"to_be_continued": "Next: Todd's flat (not built yet)"
+}

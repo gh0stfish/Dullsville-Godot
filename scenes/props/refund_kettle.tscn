@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/refund_kettle.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/props/refund_kettle/refund_kettle_set.glb" id="2_set"]
+
+[node name="RefundKettle" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Set" parent="." instance=ExtResource("2_set")]

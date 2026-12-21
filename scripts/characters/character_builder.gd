@@ -12,6 +12,13 @@ extends RefCounted
 ##
 ## The parts are stacked in order, outlined, and the key colours swapped for
 ## the recipe's colours. Sheets are cached, so identical recipes share one.
+##
+## Each recipe also gets an actions sheet (talk, browse, pay, fidget, the box
+## swap, sit, carry: see character_sprite.gd) from every part's
+## <file>_actions.png (336x128: 21 columns x 4 rows), built the same way. The
+## held items in parts/items/ (the swapped cereal box, a carried box) are real
+## colours and go on top of everything, not recoloured; each only shows on
+## its own columns, so every actions sheet carries both.
 
 const Parts := preload("res://scripts/characters/character_parts.gd")
 const Palette := preload("res://scripts/characters/character_palette.gd")
@@ -26,8 +33,12 @@ const POSES := [
 	{}, {"lift": 1}, {}, {"lift": 0}, {}, {"reach": true},
 ]
 const OUTER_TOPS: Array[String] = ["coat", "dress"]
+const ACTION_COLUMNS := 21
+const ACTION_ROWS := 4
+const ITEMS: Array[String] = ["cereal_box", "carry_box"]
 
 static var _sheets := {}
+static var _action_sheets := {}
 static var _parts := {}
 static var _missing_reported := {}
 
@@ -40,7 +51,44 @@ static func sheet_texture(recipe: Dictionary) -> ImageTexture:
 	return _sheets[key]
 
 
+## The actions sheet for a recipe.
+static func actions_texture(recipe: Dictionary) -> ImageTexture:
+	var key := Palette.recipe_key(recipe)
+	if not _action_sheets.has(key):
+		_action_sheets[key] = ImageTexture.create_from_image(build_actions_sheet(recipe))
+	return _action_sheets[key]
+
+
 static func build_sheet(r: Dictionary) -> Image:
+	var sheet := Image.create(Parts.W * COLUMNS, Parts.H * ROWS, false, Image.FORMAT_RGBA8)
+	for layer in _layers(r):
+		var part := _part(layer[0], layer[1], r)
+		sheet.blend_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i.ZERO)
+	_outline(sheet)
+	_recolour(sheet, Palette.ramps_for(r))
+	return sheet
+
+
+static func build_actions_sheet(r: Dictionary) -> Image:
+	var size := Vector2i(Parts.W * ACTION_COLUMNS, Parts.H * ACTION_ROWS)
+	var sheet := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for layer in _layers(r):
+		var part := _png("%s%s/%s_actions.png" % [PARTS_DIR, layer[0], layer[1]], size)
+		if part:
+			sheet.blend_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i.ZERO)
+	_outline(sheet)
+	_recolour(sheet, Palette.ramps_for(r))
+	var g: String = GENDERS[r.gender]
+	var b: String = BUILDS[r.build]
+	for item in ITEMS:
+		var overlay := _png("%sitems/%s_%s_%s_actions.png" % [PARTS_DIR, item, g, b], size)
+		if overlay:
+			sheet.blend_rect(overlay, Rect2i(Vector2i.ZERO, overlay.get_size()), Vector2i.ZERO)
+	return sheet
+
+
+## The parts a recipe is made of, bottom layer first: [kind, file].
+static func _layers(r: Dictionary) -> Array:
 	var g: String = GENDERS[r.gender]
 	var b: String = BUILDS[r.build]
 	var layers: Array = [["body", "%s_%s" % [g, b]]]
@@ -62,14 +110,26 @@ static func build_sheet(r: Dictionary) -> Image:
 		layers.append(["hats", "%s_%s" % [r.hat, g]])
 	if r.bag:
 		layers.append(["bags", "bag_%s_%s" % [g, b]])
+	return layers
 
-	var sheet := Image.create(Parts.W * COLUMNS, Parts.H * ROWS, false, Image.FORMAT_RGBA8)
-	for layer in layers:
-		var part := _part(layer[0], layer[1], r)
-		sheet.blend_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i.ZERO)
-	_outline(sheet)
-	_recolour(sheet, Palette.ramps_for(r))
-	return sheet
+
+## A drawn PNG as an RGBA image, or null (with one warning) if it's missing.
+static func _png(path: String, expected: Vector2i) -> Image:
+	if _parts.has(path):
+		return _parts[path]
+	var img: Image = null
+	if ResourceLoader.exists(path):
+		img = (load(path) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		if img.get_size() != expected:
+			push_warning("%s is %s, expected %s" % [path, img.get_size(), expected])
+	elif not _missing_reported.has(path):
+		_missing_reported[path] = true
+		push_warning("No actions art: %s" % path)
+	_parts[path] = img
+	return img
 
 
 ## A part's key-coloured sheet: the drawn PNG, or the code-drawn stand-in.

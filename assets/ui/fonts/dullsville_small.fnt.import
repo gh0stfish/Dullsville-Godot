@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://c5j2bgttajfs3"
+path="res://.godot/imported/dullsville_small.fnt-a410214627aabea2353aca46b2a63669.fontdata"
+
+[deps]
+
+source_file="res://assets/ui/fonts/dullsville_small.fnt"
+dest_files=["res://.godot/imported/dullsville_small.fnt-a410214627aabea2353aca46b2a63669.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

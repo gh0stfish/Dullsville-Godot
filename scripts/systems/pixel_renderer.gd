@@ -10,6 +10,8 @@ extends Node
 ## holding the level, and a CanvasLayer "Hud" with a Label "Hud/Info".
 ## UI in the Hud stays at full window resolution.
 ##
+## `change_level()` swaps the level (in group "game", so levels can find it).
+##
 ## Test keys: F9 cycles the target height, F10 toggles edge lines,
 ## F11 toggles whole-number scaling.
 
@@ -57,6 +59,27 @@ func _ready() -> void:
 			window.move_to_center()
 	window.size_changed.connect(_layout)
 
+	add_to_group("game")
+	_layout()
+	_bind_level()
+
+
+## Swaps the level in the view for a new one (the store for the street...).
+## The dialogue box and the HUD stay; the new level brings its own camera.
+func change_level(scene: PackedScene) -> Node:
+	for old in _viewport.get_children():
+		_viewport.remove_child(old)
+		old.queue_free()
+	_camera = null
+	_edges = null
+	var level := scene.instantiate()
+	_viewport.add_child(level)
+	_bind_level()
+	return level
+
+
+## Sets up the level's camera for pixel mode and hides its 3D text.
+func _bind_level() -> void:
 	_camera = _viewport.get_camera_3d()
 	if _camera and "pixels_per_metre" in _camera:
 		_camera.set("pixels_per_metre", pixels_per_metre)
@@ -64,7 +87,6 @@ func _ready() -> void:
 	if hide_3d_text:
 		for label in _viewport.find_children("*", "Label3D", true, false):
 			(label as Label3D).visible = false
-	_layout()
 
 
 func _process(_delta: float) -> void:

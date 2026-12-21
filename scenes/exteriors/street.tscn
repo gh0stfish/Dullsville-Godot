@@ -1,0 +1,277 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/street/street.glb" id="1_street"]
+[ext_resource type="PackedScene" path="res://assets/environment/street/buildings.glb" id="2_buildings"]
+[ext_resource type="PackedScene" path="res://assets/environment/street/cars.glb" id="3_cars"]
+[ext_resource type="Script" path="res://scripts/exteriors/street_setup.gd" id="4_setup"]
+[ext_resource type="Script" path="res://scripts/exteriors/street_walkers.gd" id="5_walkers"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="6_npc"]
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="7_player"]
+[ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="8_sprite"]
+[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_coat.png" id="9_todd_coat"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="10_camera"]
+[ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="11_use"]
+[ext_resource type="Script" path="res://scripts/story/prologue_street_sequence.gd" id="12_story"]
+[ext_resource type="Script" path="res://scripts/exteriors/street_details.gd" id="13_details"]
+[ext_resource type="Script" path="res://scripts/npc/activity_spot.gd" id="14_spot"]
+
+[sub_resource type="Environment" id="night"]
+background_mode = 1
+background_color = Color(0.043, 0.051, 0.086, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.42, 0.62, 1)
+ambient_light_energy = 0.32
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+
+[sub_resource type="CapsuleShape3D" id="shape_todd"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="BoxShape3D" id="wall_long"]
+size = Vector3(82, 3, 0.4)
+
+[sub_resource type="BoxShape3D" id="wall_end"]
+size = Vector3(0.4, 3, 5)
+
+[sub_resource type="BoxShape3D" id="wall_alley"]
+size = Vector3(2.6, 3, 0.4)
+
+[node name="Street" type="Node3D"]
+
+[node name="StreetModel" parent="." instance=ExtResource("1_street")]
+
+[node name="Buildings" parent="." instance=ExtResource("2_buildings")]
+
+[node name="Cars" parent="." instance=ExtResource("3_cars")]
+
+[node name="Setup" type="Node" parent="." node_paths=PackedStringArray("street", "buildings", "cars")]
+script = ExtResource("4_setup")
+street = NodePath("../StreetModel")
+buildings = NodePath("../Buildings")
+cars = NodePath("../Cars")
+
+[node name="Details" type="Node3D" parent="." node_paths=PackedStringArray("street_model")]
+script = ExtResource("13_details")
+street_model = NodePath("../StreetModel")
+
+[node name="Seats" type="Node3D" parent="."]
+
+[node name="Bench" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.9, 0.2, 6.95)
+script = ExtResource("14_spot")
+label = "bench"
+face = Vector3(0, 0, -1)
+min_time = 6.0
+max_time = 14.0
+pose = "sit"
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Lighting"]
+environment = SubResource("night")
+
+[node name="Moon" type="DirectionalLight3D" parent="Lighting"]
+transform = Transform3D(0.81915, -0.46985, 0.32899, 0.00000, 0.57358, 0.81915, -0.57358, -0.67101, 0.46985, 0, 30, 0)
+light_color = Color(0.55, 0.62, 0.9, 1)
+light_energy = 0.22
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="People" type="Node3D" parent="."]
+
+[node name="Walkers" type="Node3D" parent="." node_paths=PackedStringArray("container")]
+script = ExtResource("5_walkers")
+npc_scene = ExtResource("6_npc")
+container = NodePath("../People")
+west_x = -39.0
+east_x = 39.0
+lanes = PackedFloat32Array(5.35, 5.65)
+
+[node name="Todd" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.5, 0.25, 6.2)
+collision_mask = 7
+script = ExtResource("7_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Todd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_todd")
+
+[node name="Sprite" type="Sprite3D" parent="Todd"]
+texture_filter = 0
+billboard = 2
+texture = ExtResource("9_todd_coat")
+offset = Vector2(0, 16)
+pixel_size = 0.0625
+hframes = 6
+vframes = 8
+script = ExtResource("8_sprite")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, -70, 31, -30)
+projection = 1
+current = true
+size = 16.0
+far = 500.0
+script = ExtResource("10_camera")
+target = NodePath("../Todd")
+
+[node name="PlayerWalls" type="Node3D" parent="."]
+
+[node name="Bounds" type="StaticBody3D" parent="PlayerWalls"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Kerb" type="CollisionShape3D" parent="PlayerWalls/Bounds"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 0, 1.5, 3.9)
+shape = SubResource("wall_long")
+
+[node name="WestEnd" type="CollisionShape3D" parent="PlayerWalls/Bounds"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -39.6, 1.5, 6.0)
+shape = SubResource("wall_end")
+
+[node name="EastEnd" type="CollisionShape3D" parent="PlayerWalls/Bounds"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 39.6, 1.5, 6.0)
+shape = SubResource("wall_end")
+
+[node name="Alley1Mouth" type="CollisionShape3D" parent="PlayerWalls/Bounds"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -25.75, 1.5, 8.2)
+shape = SubResource("wall_alley")
+
+[node name="Alley2Mouth" type="CollisionShape3D" parent="PlayerWalls/Bounds"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 5.75, 1.5, 8.2)
+shape = SubResource("wall_alley")
+
+[node name="StoryPoints" type="Node3D" parent="."]
+
+[node name="Spawn" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -33.5, 0.2, 6.2)
+
+[node name="GlanceTrigger" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 1.0, 0.2, 6.0)
+
+[node name="FigureSpot" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -31.0, 0.2, 5.6)
+
+[node name="LookAt" type="Node3D" parent="."]
+
+[node name="StoreDoor" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -33.5, 0.2, 6.9)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_store_door"
+
+[node name="Alley1" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -25.8, 0.2, 7.6)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_alley"
+
+[node name="LaundryDoor" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -17.5, 0.2, 6.6)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_laundry_door"
+
+[node name="WalkUpDoor" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -12.0, 0.2, 6.8)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_door_generic"
+
+[node name="Bench" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -8.9, 0.2, 6.9)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_bench"
+
+[node name="BusStop" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -5.6, 0.2, 5.6)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_bus_stop"
+
+[node name="OfficeDoor" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, -1.5, 0.2, 5.8)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_office_door"
+
+[node name="Alley2" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 5.8, 0.2, 7.6)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_alley"
+
+[node name="Cafe" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 10.5, 0.2, 6.2)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_cafe"
+
+[node name="TownhouseA" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 17.7, 0.2, 5.5)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_townhouse_door"
+
+[node name="TownhouseB" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 20.3, 0.2, 5.5)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_townhouse_door"
+
+[node name="Newspapers" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 25.0, 0.2, 7.0)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_newspaper"
+
+[node name="KioskDoor" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 29.1, 0.2, 7.0)
+script = ExtResource("11_use")
+prompt = "Look"
+reach = 1.8
+lines_key = "street_kiosk_door"
+
+[node name="MissingCat" type="Node3D" parent="LookAt"]
+transform = Transform3D(1.00000, 0, -0.00000, 0, 1, 0, 0.00000, 0, 1.00000, 38.6, 0.2, 6.9)
+script = ExtResource("11_use")
+prompt = "Read"
+reach = 1.8
+lines_key = "street_missing_cat"
+
+[node name="HomeDoor" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.2, 7.1)
+
+[node name="Use" type="Node3D" parent="HomeDoor"]
+script = ExtResource("11_use")
+prompt = "Go in"
+reach = 2.0
+priority = 10
+
+[node name="StreetSequence" type="Node" parent="." node_paths=PackedStringArray("player", "points", "setup", "walkers", "container", "home_door")]
+script = ExtResource("12_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+points = NodePath("../StoryPoints")
+setup = NodePath("../Setup")
+walkers = NodePath("../Walkers")
+npc_scene = ExtResource("6_npc")
+container = NodePath("../People")
+home_door = NodePath("../HomeDoor")
+stranger_look = {"hair": "short", "hair_colour": Color(0.133, 0.11, 0.118, 1), "beard": "", "top": "coat", "top_colour": Color(0.145, 0.137, 0.165, 1), "top2_colour": Color(0.227, 0.22, 0.267, 1), "bottom": "trousers", "bottom_colour": Color(0.145, 0.129, 0.157, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "cap", "accent_colour": Color(0.247, 0.18, 0.267, 1), "glasses": "sunglasses", "bag": false}

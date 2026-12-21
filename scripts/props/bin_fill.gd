@@ -8,6 +8,7 @@ extends Node3D
 ## these settings, so only the settings are saved in the scene.
 
 const Palette := preload("res://scripts/props/store_palette.gd")
+const Tiles := preload("res://scripts/props/product_tiles.gd")
 
 enum Shape { SPHERE, BOX }
 
@@ -35,6 +36,12 @@ const GENERATED := &"_generated"
 @export var mound := true:
 	set(value):
 		mound = value
+		_queue_build()
+## Product art on top of each item (seen from above): a strip from
+## assets/environment/store/, e.g. "sweets". "none" = plain colours.
+@export_enum("none", "sweets", "crisps", "cans", "bottles", "magazines", "scratch_cards") var top_art := "none":
+	set(value):
+		top_art = value
 		_queue_build()
 ## Change this to shuffle the items without changing anything else.
 @export var stock_seed := 1:
@@ -114,3 +121,15 @@ func _build() -> void:
 	instance.material_override = Palette.per_instance_colour()
 	instance.set_meta(GENERATED, true)
 	add_child(instance)
+
+	if top_art != "none":
+		# A flat tile on the top of each item, facing up.
+		var tops: Array = []
+		var lie_flat := Basis(Vector3.RIGHT, -PI / 2.0)
+		for t in transforms:
+			var spin := t.basis.orthonormalized()
+			tops.append(Transform3D(spin * lie_flat * Basis.from_scale(Vector3(item_size.x, item_size.z, 1)),
+					t.origin + Vector3(0, item_size.y / 2.0 + 0.003, 0)))
+		var art := Tiles.faces(top_art, tops, rng)
+		art.set_meta(GENERATED, true)
+		add_child(art)

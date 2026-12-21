@@ -42,7 +42,8 @@ var BASE = {
   'J': [46, 58, 90],    // jeans
   'K': [31, 39, 63],    // jeans shade
   'F': [42, 28, 21],    // shoes / belt
-  'G': [75, 52, 38]     // shoe highlight
+  'G': [75, 52, 38],    // shoe highlight
+  'x': [211, 160, 104], 'y': [229, 206, 180], 'z': [167, 123, 91], 'q': [128, 73, 58] // carried box
 };
 // Colour overrides per outfit. Letters keep their roles: C/c/D/L = top garment,
 // W/w = shirt or badge, J/K = legs, F/G = shoes and belt.
@@ -232,6 +233,105 @@ function buildSheet(outfit) {
   return sheet;
 }
 
+// ---- actions sheet (todd_<outfit>_actions.png) ----------------------------------------------
+// The same 21-column layout as the NPC parts' actions sheets (draw_npc_parts.js ACTIONS), rows
+// down, left, right, up. Todd uses talk, browse (arranging a shelf), pay, fidget, sit and carry;
+// the swap columns (9-14) just repeat his idle frame.
+var ACTION_NAMES = ['talk_a', 'talk_b', 'browse_a', 'browse_b', 'browse_c', 'pay_a', 'pay_b', 'fidget_a', 'fidget_b',
+  'swap_glance_left', 'swap_glance_right', 'swap_into_coat', 'swap_box_out', 'swap_place', 'swap_tuck', 'sit',
+  'carry_idle', 'carry_walk_1', 'carry_walk_2', 'carry_walk_3', 'carry_walk_4'];
+// Patch columns 0.. of one side (0 = screen left; side 1 is mirrored). '?' keeps the pixel.
+function patchSide(rows, side, fix) {
+  var out = rows.slice();
+  for (var y in fix) {
+    var r = pad(out[y], FW).split(''), f = fix[y];
+    for (var i = 0; i < f.length; i++) if (f.charAt(i) !== '?') r[side === 0 ? i : FW - 1 - i] = f.charAt(i);
+    out[y] = r.join('');
+  }
+  return out;
+}
+function oneHandForward(rows, o, side) { return patchSide(rows, side, o.reach); }
+// The arm raised to a shelf (beside the head), the hanging arm taken away.
+var RAISED = {
+  coat: { 8: 'OOO', 9: 'OSO', 10: 'OSO', 11: 'ODO', 12: 'OCO', 13: 'OCO', 14: 'OCO' },
+  uniform: { 8: 'OOO', 9: 'OSO', 10: 'OSO', 11: 'OSO', 12: 'OSO', 13: 'ODO', 14: 'OCO' }
+};
+function armRaised(rows, outfit, side) {
+  var fix = {}, y;
+  for (y in RAISED[outfit]) fix[y] = RAISED[outfit][y];
+  for (y = 17; y <= 24; y++) fix[y] = '...O';
+  return patchSide(rows, side, fix);
+}
+function shiftEyesRows(rows, n) {
+  var out = rows.slice(), r = pad(out[10], FW).split(''), src = r.slice();
+  for (var x = 3; x <= 12; x++) { var k = x - n; r[x] = (k >= 3 && k <= 12) ? src[k] : 'S'; }
+  out[10] = r.join('');
+  return out;
+}
+function bobRows(rows) { var out = rows.slice(); for (var y = 0; y <= 24; y++) out[y] = rows[y + 1]; return out; }
+function sitRows(rows) {
+  var out = [];
+  for (var y = 0; y < FH; y++) out.push('');
+  for (y = 0; y <= 25; y++) out[y + 3] = rows[y];
+  for (y = 29; y <= 31; y++) out[y] = rows[y];
+  return out;
+}
+var CARRY_BOX = ['OOOOOOOOOO', 'OyyyzyyyO.', 'OxxxzxxxOO', 'OxxxzxxxqO', 'OxxxxxxxqO', 'OxxxxxxxqO', 'OOOOOOOOOO'];
+function withBox(canvas, x, y) { canvas.rows(CARRY_BOX, x, y); return canvas; }
+var SIDE_LEGS_SIT = ['.OOOOOOOOOO.....', '.OJJJJJJJJO.....', '.OJJKOOOOOO.....', '.OJJKO..........',
+  'OFFFFO..........', 'OOOOOO..........'];
+// The near arm raised up and forward (side view), sleeve then hand.
+var ARM_UP = {
+  coat: [[7, 'OCcO'], [7, 'OCcO'], [7, 'OCcO'], [7, 'ODDO'], [6, 'OSsO'], [6, 'OSsO'], [6, 'OOOO']],
+  uniform: [[7, 'OCcO'], [7, 'ODDO'], [7, 'OSsO'], [7, 'OSsO'], [6, 'OSsO'], [6, 'OSsO'], [6, 'OOOO']]
+};
+function sideUpFrame(o, outfit, legs) {
+  var c = new Canvas(FW, FH);
+  c.rows(HEAD_SIDE.concat(o.side).map(function (r) { return pad(r, FW); }), 0, 0);
+  c.rows(legs, 0, LEG_TOP);
+  ARM_UP[outfit].forEach(function (a, i) { c.rows([a[1]], a[0], 16 - i); });
+  return c;
+}
+function bobCanvas(cv) { var c = new Canvas(FW, FH); for (var y = 0; y < FH; y++) for (var x = 0; x < FW; x++) c.set(x, y <= 24 ? y : y, cv.get(x, y <= 24 ? y + 1 : y)); return c; }
+
+function buildActions(outfit) {
+  var o = SHAPES[outfit];
+  var F = HEAD_FRONT.concat(o.front, LEGS_F), Bk = HEAD_BACK.concat(o.back, LEGS_F);
+  var both = function (rows) { return reachFrontBack(rows, o.reach); };
+  var fr = function (rows) { return frameFromRows(rows); };
+  var front = function (R, isBack) {
+    var lift = function (side) { return liftLeg(both(R), side); };
+    return [
+      fr(oneHandForward(R, o, 1)), fr(oneHandForward(R, o, 0)),
+      fr(armRaised(R, outfit, 1)), fr(isBack ? armRaised(R, outfit, 0) : shiftEyesRows(armRaised(R, outfit, 1), -1)),
+      fr(isBack ? oneHandForward(R, o, 1) : shiftEyesRows(oneHandForward(R, o, 1), 1)),
+      fr(oneHandForward(R, o, 1)), fr(both(R)),
+      fr(isBack ? R : shiftEyesRows(R, -1)), fr(bobRows(isBack ? R : shiftEyesRows(R, 1))),
+      fr(R), fr(R), fr(R), fr(R), fr(R), fr(R),
+      fr(sitRows(R)),
+      withBox(fr(both(R)), 3, 16), withBox(fr(lift(1)), 3, 16), withBox(fr(bobRows(both(R))), 3, 15),
+      withBox(fr(lift(0)), 3, 16), withBox(fr(bobRows(both(R))), 3, 15)
+    ];
+  };
+  var idle = sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE);
+  var reachS = function (legs) { return sideFrame(o, legs, ARM_NONE, true); };
+  var side = [
+    sideFrame(o, SIDE_LEGS_IDLE, ARM_FWD), idle,
+    sideUpFrame(o, outfit, SIDE_LEGS_IDLE), bobCanvas(sideUpFrame(o, outfit, SIDE_LEGS_IDLE)), reachS(SIDE_LEGS_IDLE),
+    reachS(SIDE_LEGS_IDLE), reachS(SIDE_LEGS_IDLE),
+    idle, bobCanvas(idle),
+    idle, idle, idle, idle, idle, idle,
+    sideFrame(o, SIDE_LEGS_SIT, ARM_NONE),
+    withBox(reachS(SIDE_LEGS_IDLE), 0, 13), withBox(reachS(SIDE_LEGS_STEP), 0, 13), withBox(bobCanvas(reachS(SIDE_LEGS_IDLE)), 0, 12),
+    withBox(reachS(SIDE_LEGS_STEP), 0, 13), withBox(bobCanvas(reachS(SIDE_LEGS_IDLE)), 0, 12)
+  ];
+  var rows = [[front(F, false), false], [side, false], [side, true], [front(Bk, true), false]];
+  var sheet = new Canvas(FW * ACTION_NAMES.length, FH * 4);
+  for (var r = 0; r < 4; r++)
+    for (var f = 0; f < ACTION_NAMES.length; f++) sheet.blit(rows[r][0][f], f * FW, r * FH, rows[r][1]);
+  return sheet;
+}
+
 // ---- portrait (64x64, mirrored halves; hair crown is generated) ------------------------
 var P_HALF = {
   16: '...........OhhHhhjhHhhhhHhhhHhhh',
@@ -406,6 +506,9 @@ function drawTodd() {
     var pal = outfitPalette(outfits[i]), sheet = buildSheet(outfits[i]);
     writePng(OUT + 'todd_' + outfits[i] + '.png', sheet, pal, 1);
     if (PREVIEW) writePng(PREVIEW + 'todd_' + outfits[i] + '_x4.png', sheet, pal, 4);
+    var actions = buildActions(outfits[i]);
+    writePng(OUT + 'todd_' + outfits[i] + '_actions.png', actions, pal, 1);
+    if (PREVIEW) writePng(PREVIEW + 'todd_' + outfits[i] + '_actions_x4.png', actions, pal, 4);
   }
   var moods = ['normal', 'angry', 'tired', 'surprised'];
   for (var m = 0; m < moods.length; m++) {

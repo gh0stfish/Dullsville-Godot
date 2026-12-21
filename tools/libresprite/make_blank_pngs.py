@@ -15,6 +15,7 @@ if __name__ == "__main__":
     out = Path(__file__).resolve().parents[2] / "assets" / "characters" / "todd"
     for outfit in ("coat", "uniform"):  # 6 columns x 8 rows of 16x32 frames
         blank_png(out / f"todd_{outfit}.png", 96, 256)
+        blank_png(out / f"todd_{outfit}_actions.png", 336, 128)  # 21 columns x 4 rows
     for mood in ("normal", "angry", "tired", "surprised"):
         blank_png(out / f"todd_portrait_{mood}.png", 64, 64)
         blank_png(out / f"todd_portrait_uniform_{mood}.png", 64, 64)
@@ -22,5 +23,6 @@ if __name__ == "__main__":
         prev = Path(sys.argv[1])
         for outfit in ("coat", "uniform"):
             blank_png(prev / f"todd_{outfit}_x4.png", 384, 1024)
+            blank_png(prev / f"todd_{outfit}_actions_x4.png", 1344, 512)
         for mood in ("normal", "angry", "tired", "surprised"):
             blank_png(prev / f"todd_portrait_uniform_{mood}_x4.png", 256, 256)

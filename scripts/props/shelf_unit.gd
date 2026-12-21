@@ -11,8 +11,14 @@ extends Node3D
 ## editor and in game, so only the settings are saved in the scene file.
 
 const Palette := preload("res://scripts/props/store_palette.gd")
+const Tiles := preload("res://scripts/props/product_tiles.gd")
 
 enum Stock { SNACKS, CEREAL, CANS, BOTTLES, MAGAZINES }
+
+## Products with drawn art: their fronts show a random tile of the strip, and
+## they're sized to the art (16 px per metre) so it stays crisp. Cereal is
+## still plain coloured boxes.
+const STRIPS := {Stock.SNACKS: "crisps", Stock.CANS: "cans", Stock.BOTTLES: "bottles", Stock.MAGAZINES: "magazines"}
 
 const BASE_HEIGHT := 0.12   # the dark plinth along the floor
 const SPINE := 0.05         # thickness of the central (or back) panel
@@ -115,6 +121,7 @@ func _build() -> void:
 	rng.seed = hash(stock_seed)
 	var boxes := []        # [Transform3D, Color] for box-shaped products
 	var cylinders := []    # [Transform3D, Color] for cans and bottles
+	var faces := {}        # strip name -> [Transform3D] of the art quads on the fronts
 
 	for side in sides:
 		var front_z: float = side[0]
@@ -127,7 +134,7 @@ func _build() -> void:
 			_add_box(Vector3(length, 0.035, shelf_depth), Vector3(0, y + 0.0175, shelf_z), frame)
 			_add_box(Vector3(length, 0.05, 0.012), Vector3(0, y + 0.01, front_z), strip)
 			_stock_level(side[2], y + 0.035, level_gap - 0.08, front_z, facing, shelf_depth - 0.04,
-					half_l, rng, boxes, cylinders)
+					half_l, rng, boxes, cylinders, faces)
 
 	_add_products(boxes, BoxMesh.new())
 	var can := CylinderMesh.new()
@@ -137,6 +144,10 @@ func _build() -> void:
 	can.radial_segments = 8
 	can.rings = 1
 	_add_products(cylinders, can)
+	for strip_name in faces:
+		var art := Tiles.faces(strip_name, faces[strip_name], rng)
+		art.set_meta(GENERATED, true)
+		add_child(art)
 
 	# One solid box for the player to bump into.
 	var body := StaticBody3D.new()
@@ -153,7 +164,8 @@ func _build() -> void:
 ## Fills one shelf level on one side, left to right, in runs of the same
 ## product so it reads like real brands on a shelf.
 func _stock_level(stock: Stock, floor_y: float, max_h: float, front_z: float, facing: float,
-		row_depth: float, half_l: float, rng: RandomNumberGenerator, boxes: Array, cylinders: Array) -> void:
+		row_depth: float, half_l: float, rng: RandomNumberGenerator, boxes: Array, cylinders: Array,
+		faces: Dictionary) -> void:
 	var colours: Array[Color] = Palette.SNACK_COLOURS
 	var width := 0.2
 	var base_h := 0.26
@@ -178,6 +190,15 @@ func _stock_level(stock: Stock, floor_y: float, max_h: float, front_z: float, fa
 			width = 0.22
 			base_h = 0.3
 
+	var strip: String = STRIPS.get(stock, "")
+	var face_list: Array = faces.get_or_add(strip, []) if strip != "" else []
+	if strip != "":
+		var tile := Tiles.tile_size(strip)
+		width = tile.x
+		base_h = tile.y
+	# The art quad turns to face the aisle on this side.
+	var face_basis := Basis(Vector3.UP, PI) if facing < 0.0 else Basis.IDENTITY
+
 	var x := -half_l + EDGE_MARGIN
 	var run_left := 0
 	var colour := colours[0]
@@ -186,7 +207,7 @@ func _stock_level(stock: Stock, floor_y: float, max_h: float, front_z: float, fa
 		if run_left <= 0:
 			run_left = rng.randi_range(2, 6)
 			colour = colours[rng.randi() % colours.size()]
-			item_h = minf(base_h * rng.randf_range(0.85, 1.1), max_h)
+			item_h = minf(base_h * (1.0 if strip != "" else rng.randf_range(0.85, 1.1)), max_h)
 		if rng.randf() <= fill:
 			var cx := x + width / 2.0
 			if round_items:
@@ -196,12 +217,18 @@ func _stock_level(stock: Stock, floor_y: float, max_h: float, front_z: float, fa
 					var z := front_z - facing * (0.03 + width / 2.0 + row * (width + 0.01))
 					var basis := Basis.from_scale(Vector3(width, item_h, width))
 					cylinders.append([Transform3D(basis, Vector3(cx, floor_y + item_h / 2.0, z)), colour])
+				if strip != "":
+					face_list.append(Transform3D(face_basis.scaled(Vector3(width, item_h, 1)),
+							Vector3(cx, floor_y + item_h / 2.0, front_z - facing * 0.025)))
 			else:
 				# Boxes: one long box stands in for a row of the same product.
 				var d := row_depth if stock != Stock.MAGAZINES else 0.04
 				var z := front_z - facing * (0.02 + d / 2.0)
 				var basis := Basis.from_scale(Vector3(width, item_h, d))
 				boxes.append([Transform3D(basis, Vector3(cx, floor_y + item_h / 2.0, z)), colour])
+				if strip != "":
+					face_list.append(Transform3D(face_basis.scaled(Vector3(width, item_h, 1)),
+							Vector3(cx, floor_y + item_h / 2.0, front_z - facing * 0.015)))
 		x += width + 0.02
 		run_left -= 1
 

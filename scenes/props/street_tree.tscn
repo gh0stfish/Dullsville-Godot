@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/street_tree.gd" id="1_tree"]
+
+[sub_resource type="PlaneMesh" id="mesh_pit"]
+size = Vector2(2, 2)
+
+[sub_resource type="StandardMaterial3D" id="mat_pit"]
+resource_local_to_scene = true
+transparency = 2
+alpha_scissor_threshold = 0.5
+roughness = 0.9
+texture_filter = 0
+
+[node name="StreetTree" type="Node3D"]
+script = ExtResource("1_tree")
+
+[node name="Pit" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+cast_shadow = 0
+mesh = SubResource("mesh_pit")
+material_override = SubResource("mat_pit")
+
+[node name="Sprite" type="Sprite3D" parent="."]
+cast_shadow = 0
+pixel_size = 0.0625
+billboard = 2
+alpha_cut = 1
+texture_filter = 0

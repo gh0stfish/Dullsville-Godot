@@ -1,5 +1,16 @@
 {
 	"_note": "Store opening dialogue. Each line is [speaker, text] or [speaker, text, mood]. Speaker 'thought' = Todd thinking. Moods pick the portrait: normal, tired, angry, surprised (Todd's close-ups; other speakers get portraits once assets/characters/portraits/<speaker>_<mood>.png exists). Lines marked from the Phaser version are taken from the old Dullsville store. The refund (kettle, lies, tells) is PLACEHOLDER until decided. Rewrite freely; the scripts only need the keys.",
+	"line_focus": {
+		"Labels forward. Edges lined up. Old habits.": "store_sticker",
+		"Price sticker on the box. Not one of ours.": "kettle_sticker",
+		"Inside the kettle, a thick crust of limescale. That doesn't happen in a week.": "kettle_inside"
+	},
+	"inspect": {
+		"refund_kettle": {
+			"sticker": "Price sticker on the box. Not one of ours.",
+			"limescale": "Inside the kettle, a thick crust of limescale. That doesn't happen in a week."
+		}
+	},
 	"speakers": {
 		"todd": "Todd",
 		"rookie": "Rookie",
@@ -604,13 +615,25 @@
 		]
 	],
 	"objectives": {
-		"serve": "Serve customers at the till",
-		"shelf": "Tidy the cereal shelf in aisle 2",
+		"serve": "Serve customers at the till: press E when someone's at the counter",
+		"shelf": "Pick up the fallen boxes in aisle 2 (%d/%d)",
 		"refund": "Deal with the woman at the counter",
 		"cameras": "Check the cameras in the staff room",
-		"monitors": "Check the CCTV monitors"
+		"monitors": "Check the CCTV monitors",
+		"find_box": "Find what he left on the cereal shelf in aisle 2",
+		"closing_mine": "Closing up. Your half:",
+		"closing_till": "Count the till",
+		"closing_spill": "Mop up the spill by the fridges",
+		"closing_blinds": "Pull the blinds down",
+		"closing_rookie": "Rookie's half:",
+		"closing_customer": "Serve the last customer",
+		"closing_coffee": "Switch off the coffee machine",
+		"lights": "Switch off the lights (by the staff door)",
+		"back_to_till": "Head back to the till",
+		"talk_rookie": "Talk to the rookie at the till",
+		"go_home": "Go home: out the front door",
+		"inspect_kettle": "Look closer: press F (inspect), then inspect the kettle"
 	},
-	"to_be_continued": "Next: the CCTV footage (not built yet)",
 	"examine_break_table": [
 		[
 			[
@@ -813,6 +836,240 @@
 		[
 			"thought",
 			"The pipes knock every hour or so. Like they're trying to tell me something."
+		]
+	],
+	"footage_help": [
+		[
+			"thought",
+			"Find the moment he does it. Pause, and mark it."
+		],
+		[
+			"thought",
+			"Space: play or pause. Left and Right: rewind, fast-forward. C: switch camera. M: mark."
+		]
+	],
+	"footage_mark_wrong": [
+		[
+			"thought",
+			"No... something else. Keep watching.",
+			"tired"
+		]
+	],
+	"footage_mark_wrong_angle": [
+		[
+			"thought",
+			"Something's happening there... but I can't see it from this camera."
+		]
+	],
+	"footage_hint_1": [
+		[
+			"thought",
+			"He spent a while in aisle two. Start there."
+		]
+	],
+	"footage_hint_2": [
+		[
+			"thought",
+			"Camera two. Watch his hands by the cereal."
+		]
+	],
+	"thought_box_swap": [
+		[
+			"thought",
+			"There. Out of the coat, onto the shelf. The real one goes in his pocket.",
+			"surprised"
+		],
+		[
+			"thought",
+			"A box swap... I haven't seen that trick in years."
+		]
+	],
+	"footage_done": [
+		[
+			"thought",
+			"Whatever he left is still on that shelf. Aisle two."
+		]
+	],
+	"examine_swapped_box": [
+		[
+			"thought",
+			"This box is a shade darker than the rest. And the label's crooked."
+		],
+		[
+			"thought",
+			"It wasn't like that when I faced these shelves."
+		],
+		[
+			"thought",
+			"Lighter than it should be."
+		],
+		[
+			"thought",
+			"I'm not a detective anymore.",
+			"tired"
+		],
+		[
+			"thought",
+			"...So why am I taking it home?"
+		]
+	],
+	"closing_card": "That evening. Closing time.",
+	"closing_split": [
+		[
+			"rookie",
+			"That's closing time. Want to split the list?"
+		],
+		[
+			"rookie",
+			"You do the till and the blinds. And somebody dropped a can of orange soda by the fridges. Mop's by the staff door."
+		],
+		[
+			"rookie",
+			"I'll get whoever's still shopping, and the coffee machine."
+		],
+		[
+			"rookie",
+			"Then lights. Lights last. Not first. Last."
+		],
+		[
+			"todd",
+			"Got it."
+		]
+	],
+	"rookie_closing": [
+		[
+			"rookie",
+			"You do your half, I'll do mine."
+		]
+	],
+	"closing_till_wait": [
+		[
+			"thought",
+			"Can't cash up with someone still waiting to pay."
+		]
+	],
+	"closing_till": [
+		[
+			"thought",
+			"Twenties. Tens. Fives. Coins in stacks of ten."
+		],
+		[
+			"thought",
+			"Three hundred and eighty-six forty."
+		],
+		[
+			"thought",
+			"Matches the receipts to the penny. It always does."
+		]
+	],
+	"closing_spill_look": [
+		[
+			"thought",
+			"Orange soda. Sticky. I need the mop. It's by the staff door."
+		]
+	],
+	"closing_mop_take": [
+		[
+			"thought",
+			"Right. The spill's by the fridges."
+		]
+	],
+	"closing_mop_have": [
+		[
+			"thought",
+			"I've already got the mop."
+		]
+	],
+	"closing_spill_done": [
+		[
+			"thought",
+			"Clean enough. Mop back in the bucket."
+		]
+	],
+	"customer_late": [
+		[
+			"customer",
+			"Oh, you're still open. Thank god. Just these batteries."
+		],
+		[
+			"rookie",
+			"Four twenty. We're closing."
+		],
+		[
+			"customer",
+			"I know, I know. Smoke alarm's been chirping all evening. Driving me mad."
+		],
+		[
+			"customer",
+			"You're a lifesaver. Night!"
+		]
+	],
+	"rookie_coffee_done": [
+		[
+			"rookie",
+			"Coffee machine's off. Pot tipped out. Tomorrow's problem."
+		]
+	],
+	"closing_lights_not_yet": [
+		[
+			"thought",
+			"Not yet. Lights go last. There's still stuff on the list."
+		]
+	],
+	"closing_lights_off": [
+		[
+			"thought",
+			"...There. Just the fridges humming now."
+		]
+	],
+	"closing_goodnight": [
+		[
+			"rookie",
+			"Good work. That's us. Go home, get some sleep."
+		],
+		[
+			"rookie",
+			"And Todd? Thanks for today. Seriously."
+		],
+		[
+			"todd",
+			"...Night."
+		]
+	],
+	"examine_coffee_off": [
+		[
+			"thought",
+			"Machine's off. The burnt smell will still be here tomorrow."
+		]
+	],
+	"customer_counter_quick": [
+		[
+			[
+				"customer",
+				"Cheers."
+			]
+		],
+		[
+			[
+				"customer",
+				"Thanks. Have a good one."
+			]
+		],
+		[
+			[
+				"customer",
+				"Just this, thanks."
+			],
+			[
+				"todd",
+				"Have a good evening."
+			]
+		],
+		[
+			[
+				"customer",
+				"Keep the change."
+			]
 		]
 	]
 }

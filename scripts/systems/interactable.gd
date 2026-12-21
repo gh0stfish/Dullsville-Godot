@@ -9,6 +9,9 @@ signal interacted
 
 ## Shown next to the key, e.g. "Talk", "Tidy", "Check the cameras".
 @export var prompt := "Use"
+## What kind of thing it is, for the prompt's icon. "auto" guesses from the
+## prompt word (Talk, Look, Take, Sit, Tidy, doors...).
+@export_enum("auto", "talk", "look", "use", "take", "door", "sit", "shelf") var kind := "auto"
 ## How close Todd must be (metres, ignoring height).
 @export var reach := 1.6
 @export var enabled := true
@@ -34,6 +37,20 @@ var uses := 0
 
 func _enter_tree() -> void:
 	add_to_group("interactables")
+
+
+## The prompt icon to show: `kind`, or a guess from the prompt.
+func icon_kind() -> String:
+	if kind != "auto":
+		return kind
+	var word := prompt.to_lower()
+	for pair in [["talk", "talk"], ["look", "look"], ["read", "look"], ["check", "look"],
+			["take", "take"], ["pick", "take"], ["grab", "take"], ["sit", "sit"],
+			["tidy", "shelf"], ["shelf", "shelf"], ["stack", "shelf"], ["go in", "door"],
+			["door", "door"], ["room", "door"], ["back to", "door"], ["enter", "door"], ["leave", "door"]]:
+		if word.begins_with(pair[0]) or word.contains(pair[0]):
+			return pair[1]
+	return "use"
 
 
 func flat_distance_to(point: Vector3) -> float:

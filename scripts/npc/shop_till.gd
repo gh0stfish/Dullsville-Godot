@@ -5,9 +5,10 @@ extends Node3D
 ##   CashierSpot   where the person serving stands
 ##   ServeSpot     where the customer being served stands
 ##   Queue1, Queue2, ...   the line behind them, in order
-## The till serves the customer at ServeSpot whenever someone is at
-## CashierSpot: the cashier NPC (the rookie), or Todd standing there himself.
-## Todd doesn't have to serve anyone; the rookie does it.
+## The cashier NPC (the rookie) serves the customer at ServeSpot by himself
+## whenever he's at CashierSpot. When Todd is the one behind the till, the
+## customer waits for him: the story script calls serve_now() when the
+## player presses interact (player_can_serve() says when that's possible).
 
 signal customer_served(customer: Node3D)
 
@@ -74,16 +75,42 @@ func facing_for(customer: Node3D) -> Vector3:
 
 
 func is_staffed() -> bool:
-	for person in [cashier, player]:
-		if person and is_instance_valid(person) and _flat_distance(person, cashier_spot.global_position) < 0.9:
-			return true
-	return false
+	return _cashier_at_post() or _player_at_post()
+
+
+func _cashier_at_post() -> bool:
+	return cashier != null and is_instance_valid(cashier) and cashier.visible 			and _flat_distance(cashier, cashier_spot.global_position) < 0.9
+
+
+func _player_at_post() -> bool:
+	return player != null and is_instance_valid(player) and _flat_distance(player, cashier_spot.global_position) < 1.3
+
+
+## True when Todd is behind the till and a customer is waiting at the counter.
+func player_can_serve() -> bool:
+	return _player_at_post() and not _cashier_at_post() and not _queue.is_empty() 			and is_instance_valid(_queue[0]) and _flat_distance(_queue[0], serve_spot.global_position) < 0.45
+
+
+## Rings up the customer at the counter straight away (Todd serving).
+func serve_now() -> void:
+	if _queue.is_empty():
+		return
+	var front: Node3D = _queue.pop_front()
+	_serve_timer = 0.0
+	if front.has_method("on_served"):
+		front.on_served()
+	customer_served.emit(front)
 
 
 func _physics_process(delta: float) -> void:
-	_queue = _queue.filter(func(c: Node3D) -> bool: return is_instance_valid(c))
+	# Drop anyone who has gone (freed shoppers can't go through a typed filter).
+	var still_here: Array[Node3D] = []
+	for c in _queue:
+		if is_instance_valid(c):
+			still_here.append(c)
+	_queue = still_here
 	var serving := false
-	if not _queue.is_empty() and is_staffed():
+	if not _queue.is_empty() and _cashier_at_post():
 		var front := _queue[0]
 		if _flat_distance(front, serve_spot.global_position) < 0.45:
 			serving = true

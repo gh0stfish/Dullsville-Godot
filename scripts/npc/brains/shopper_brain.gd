@@ -46,8 +46,10 @@ func tick(delta: float) -> void:
 			_linger -= delta
 			# Pick something up partway through.
 			npc.is_interacting = _pick_up_at >= 0.0 and _linger <= _pick_up_at and _linger > _pick_up_at - 0.6
+			npc.action = "" if npc.is_interacting else _spot_pose()
 			if _linger <= 0.0:
 				npc.is_interacting = false
+				npc.action = ""
 				_release_spot()
 				_visits_left -= 1
 				_next()
@@ -60,11 +62,22 @@ func tick(delta: float) -> void:
 			else:
 				npc.stop()
 				npc.face(_till.facing_for(npc))
+			# Paying: at the front of the queue, being served.
+			var paying: bool = _till._queue.size() > 0 and _till._queue[0] == npc 					and npc.flat_distance_to(_till.serve_spot.global_position) < 0.45 					and (_till.is_staffed() or npc.held)
+			npc.action = "pay" if paying else ""
 
 
 ## Called by the till once this customer has paid.
 func on_served() -> void:
+	npc.action = ""
 	_leave()
+
+
+## What the shopper does at the current spot ("browse" unless the spot says).
+func _spot_pose() -> String:
+	if _spot and is_instance_valid(_spot) and "pose" in _spot:
+		return _spot.pose
+	return "browse"
 
 
 func _next() -> void:

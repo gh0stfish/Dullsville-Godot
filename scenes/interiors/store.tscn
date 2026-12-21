@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/props/shelf_unit.gd" id="1_shelf"]
 [ext_resource type="Script" path="res://scripts/props/fridge_run.gd" id="2_fridge"]
 [ext_resource type="Script" path="res://scripts/props/bin_fill.gd" id="3_bin"]
+[ext_resource type="Script" path="res://scripts/props/tile_grid.gd" id="art_tile_grid"]
 [ext_resource type="Shader" path="res://assets/materials/floor_tiles.gdshader" id="4_floor"]
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="5_player"]
 [ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
@@ -16,6 +17,23 @@
 [ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="14_use"]
 [ext_resource type="Script" path="res://scripts/story/prologue_store_sequence.gd" id="15_story"]
 [ext_resource type="PackedScene" path="res://scenes/interiors/staff_room.tscn" id="16_staff"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/price_board.png" id="art_price_board"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/sale_poster.png" id="art_sale_poster"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/lotto_poster.png" id="art_lotto_poster"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/drinks_offer.png" id="art_drinks_offer"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/aisle1_sign.png" id="art_aisle1_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/aisle2_sign.png" id="art_aisle2_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/aisle3_sign.png" id="art_aisle3_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/coffee_sign.png" id="art_coffee_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/staff_sign.png" id="art_staff_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/notice_board.png" id="art_notice_board"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/staff_rota_paper.png" id="art_staff_rota_paper"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/wet_floor_sign.png" id="art_wet_floor_sign"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/register_screen.png" id="art_register_screen"]
+[ext_resource type="Texture2D" path="res://assets/environment/store/window_poster.png" id="art_window_poster"]
+[ext_resource type="PackedScene" path="res://scenes/props/refund_kettle.tscn" id="kettle_set"]
+[ext_resource type="Script" path="res://scripts/systems/inspectable.gd" id="inspectable"]
+[ext_resource type="PackedScene" path="res://scenes/props/price_sticker.tscn" id="store_sticker"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.392, 0.388, 0.396, 1)
@@ -99,12 +117,27 @@ height = 1.8
 
 [sub_resource type="NavigationMesh" id="navmesh"]
 geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
 geometry_source_geometry_mode = 1
 geometry_source_group_name = &"navigation_source"
 agent_height = 1.75
 agent_radius = 0.5
 agent_max_climb = 0.25
 filter_baking_aabb = AABB(28, 16.5, -16.5, 45, 4, 39.5)
+
+[sub_resource type="StandardMaterial3D" id="mat_soda"]
+albedo_color = Color(0.85, 0.5, 0.18, 1)
+roughness = 0.15
+
+[sub_resource type="StandardMaterial3D" id="mat_swapped"]
+albedo_color = Color(0.55, 0.22, 0.22, 1)
+roughness = 0.8
+
+[sub_resource type="BoxShape3D" id="gate_entrance"]
+size = Vector3(3.2, 2.5, 1.6)
+
+[sub_resource type="BoxShape3D" id="gate_booth"]
+size = Vector3(2.6, 2.5, 1.0)
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -115,6 +148,146 @@ ambient_light_energy = 0.45
 tonemap_mode = 2
 ssao_enabled = true
 glow_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="artmat_price_board"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_price_board")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_price_board"]
+size = Vector2(4.0, 0.8125)
+
+[sub_resource type="StandardMaterial3D" id="artmat_sale_poster"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_sale_poster")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_sale_poster"]
+size = Vector2(0.625, 0.875)
+
+[sub_resource type="StandardMaterial3D" id="artmat_lotto_poster"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_lotto_poster")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_lotto_poster"]
+size = Vector2(0.625, 0.875)
+
+[sub_resource type="StandardMaterial3D" id="artmat_drinks_offer"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_drinks_offer")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_drinks_offer"]
+size = Vector2(1.1875, 0.375)
+
+[sub_resource type="StandardMaterial3D" id="artmat_aisle1_sign"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_aisle1_sign")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_aisle1_sign"]
+size = Vector2(1.375, 0.625)
+
+[sub_resource type="StandardMaterial3D" id="artmat_aisle2_sign"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_aisle2_sign")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_aisle2_sign"]
+size = Vector2(1.375, 0.625)
+
+[sub_resource type="StandardMaterial3D" id="artmat_aisle3_sign"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_aisle3_sign")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_aisle3_sign"]
+size = Vector2(1.375, 0.625)
+
+[sub_resource type="StandardMaterial3D" id="artmat_coffee_sign"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_coffee_sign")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_coffee_sign"]
+size = Vector2(1.625, 0.4375)
+
+[sub_resource type="StandardMaterial3D" id="artmat_staff_sign"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_staff_sign")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_staff_sign"]
+size = Vector2(1.375, 0.3125)
+
+[sub_resource type="StandardMaterial3D" id="artmat_notice_board"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_notice_board")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_notice_board"]
+size = Vector2(1.1875, 0.8125)
+
+[sub_resource type="StandardMaterial3D" id="artmat_staff_rota_paper"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_staff_rota_paper")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_staff_rota_paper"]
+size = Vector2(0.3125, 0.375)
+
+[sub_resource type="StandardMaterial3D" id="artmat_wet_floor_sign"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_wet_floor_sign")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_wet_floor_sign"]
+size = Vector2(0.3125, 0.625)
+
+[sub_resource type="StandardMaterial3D" id="artmat_register_screen"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_register_screen")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_register_screen"]
+size = Vector2(0.375, 0.25)
+
+[sub_resource type="StandardMaterial3D" id="artmat_window_poster"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+albedo_texture = ExtResource("art_window_poster")
+roughness = 0.8
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="artquad_window_poster"]
+size = Vector2(1.125, 1.0)
 
 [node name="Store" type="Node3D"]
 
@@ -203,42 +376,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.2, 2.36, 17.5)
 size = Vector3(0.05, 0.6, 1.4)
 material = SubResource("mat_blue")
 
-[node name="Label" type="Label3D" parent="Fixtures/Aisles/Sign1"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
-pixel_size = 0.004
-texture_filter = 0
-text = "AISLE 1
-SNACKS"
-font_size = 48
-outline_size = 0
-
 [node name="Sign2" type="CSGBox3D" parent="Fixtures/Aisles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.2, 2.36, 26)
 size = Vector3(0.05, 0.6, 1.4)
 material = SubResource("mat_blue")
 
-[node name="Label" type="Label3D" parent="Fixtures/Aisles/Sign2"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
-pixel_size = 0.004
-texture_filter = 0
-text = "AISLE 2
-CEREAL"
-font_size = 48
-outline_size = 0
-
 [node name="Sign3" type="CSGBox3D" parent="Fixtures/Aisles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.2, 2.36, 34.5)
 size = Vector3(0.05, 0.6, 1.4)
 material = SubResource("mat_blue")
-
-[node name="Label" type="Label3D" parent="Fixtures/Aisles/Sign3"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
-pixel_size = 0.004
-texture_filter = 0
-text = "AISLE 3
-CANS"
-font_size = 48
-outline_size = 0
 
 [node name="Counter" type="Node3D" parent="Fixtures"]
 
@@ -309,7 +455,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.6, 1.12, 15.2)
 script = ExtResource("3_bin")
 size = Vector3(0.45, 0.06, 0.85)
 shape = 1
-item_size = Vector3(0.075, 0.03, 0.12)
+item_size = Vector3(0.125, 0.03, 0.125)
+top_art = "sweets"
 colours = PackedColorArray(0.706, 0.322, 0.322, 1, 0.929, 0.882, 0.62, 1, 0.408, 0.761, 0.827, 1, 0.812, 0.541, 0.796, 1, 0.761, 0.827, 0.408, 1)
 mound = false
 stock_seed = 3
@@ -330,15 +477,6 @@ stock_seed = 44
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.57, 3, 13.3)
 size = Vector3(0.05, 0.8, 4)
 material = SubResource("mat_dark")
-
-[node name="Label" type="Label3D" parent="Fixtures/Counter/PriceBoard"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.035, 0, 0)
-pixel_size = 0.005
-texture_filter = 0
-modulate = Color(0.929, 0.882, 0.62, 1)
-text = "TODAY'S DEALS"
-font_size = 48
-outline_size = 0
 
 [node name="Fridges" type="Node3D" parent="Fixtures"]
 
@@ -398,15 +536,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 2.3, 43.29)
 size = Vector3(1.6, 0.45, 0.04)
 material = SubResource("mat_wood_dark")
 
-[node name="Label" type="Label3D" parent="Fixtures/CoffeeStation/Sign"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.03)
-pixel_size = 0.005
-texture_filter = 0
-modulate = Color(0.929, 0.882, 0.62, 1)
-text = "COFFEE"
-font_size = 48
-outline_size = 0
-
 [node name="BackWall" type="Node3D" parent="Fixtures"]
 
 [node name="StaffDoor" type="CSGBox3D" parent="Fixtures/BackWall"]
@@ -419,14 +548,6 @@ material = SubResource("mat_grey")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.25, 2.3, 43.755)
 size = Vector3(1.4, 0.3, 0.02)
 material = SubResource("mat_red")
-
-[node name="Label" type="Label3D" parent="Fixtures/BackWall/StaffSign"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.015)
-pixel_size = 0.004
-texture_filter = 0
-text = "STAFF ONLY"
-font_size = 48
-outline_size = 0
 
 [node name="DoorHandle" type="CSGBox3D" parent="Fixtures/BackWall"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.2, 1.1, 43.72)
@@ -542,27 +663,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.58, 1.8, 22)
 size = Vector3(0.03, 0.9, 0.65)
 material = SubResource("mat_red")
 
-[node name="Label" type="Label3D" parent="Fixtures/SideWall/SalePoster"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.025, 0.05, 0)
-pixel_size = 0.005
-texture_filter = 0
-text = "SALE"
-font_size = 48
-outline_size = 0
-
 [node name="LottoPoster" type="CSGBox3D" parent="Fixtures/SideWall"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.58, 1.8, 36.5)
 size = Vector3(0.03, 0.9, 0.65)
 material = SubResource("mat_yellow")
-
-[node name="Label" type="Label3D" parent="Fixtures/SideWall/LottoPoster"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.025, 0.05, 0)
-pixel_size = 0.005
-texture_filter = 0
-modulate = Color(0.271, 0.267, 0.31, 1)
-text = "LOTTO"
-font_size = 48
-outline_size = 0
 
 [node name="CCTVFront" type="CSGBox3D" parent="Fixtures/SideWall"]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 58.1, 3.7, 18.5)
@@ -589,14 +693,6 @@ material = SubResource("mat_cork")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 1, 30)
 size = Vector3(1.2, 0.4, 0.8)
 material = SubResource("mat_red")
-
-[node name="Label" type="Label3D" parent="Fixtures/SideWall/DrinksOffer2"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.61, 0, 0)
-pixel_size = 0.004
-texture_filter = 0
-text = "OFFER"
-font_size = 48
-outline_size = 0
 
 [node name="Produce" type="Node3D" parent="Fixtures"]
 
@@ -1110,7 +1206,7 @@ role = "Shopper"
 
 [node name="Todd" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.187646, 17.93, -9.089400)
-collision_mask = 3
+collision_mask = 7
 script = ExtResource("5_player")
 
 [node name="Collision" type="CollisionShape3D" parent="Todd"]
@@ -1148,6 +1244,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 0, 11.0)
 [node name="StaffDoorInside" type="Marker3D" parent="StoryPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.25, 0, 42.2)
 
+[node name="ClosingStart" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.4, 0, 14.6)
+
+[node name="CoffeeSpot" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 41.6)
+
+[node name="FootageBackFrom" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 4.2, 38)
+
+[node name="FootageAisleFrom" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 3.0, 22.2)
+
+[node name="FootageBackLook" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0.8, 30)
+
+[node name="FootageAisleLook" type="Marker3D" parent="StoryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0.9, 25.4)
+
 [node name="SusPath1" type="Marker3D" parent="StoryPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.5, 0, 21.75)
 
@@ -1164,9 +1278,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.489
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.0, 0, 24.9)
 
 [node name="FallenBox" type="CSGBox3D" parent="Mess/Mess1"]
-transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 0.045, 0)
-size = Vector3(0.36, 0.09, 0.26)
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 0.06, 0)
+size = Vector3(0.44, 0.12, 0.3)
 material = SubResource("mat_red")
+
+[node name="FallenBox2" type="CSGBox3D" parent="Mess/Mess1"]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 0.32, 0.06, -0.22)
+size = Vector3(0.36, 0.12, 0.26)
+material = SubResource("mat_yellow")
 
 [node name="Use" type="Node3D" parent="Mess/Mess1"]
 script = ExtResource("14_use")
@@ -1177,9 +1296,14 @@ reach = 1.4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 24.8)
 
 [node name="FallenBox" type="CSGBox3D" parent="Mess/Mess2"]
-transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 0, 0.045, 0)
-size = Vector3(0.36, 0.09, 0.26)
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 0, 0.06, 0)
+size = Vector3(0.44, 0.12, 0.3)
 material = SubResource("mat_yellow")
+
+[node name="FallenBox2" type="CSGBox3D" parent="Mess/Mess2"]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 0.32, 0.06, -0.22)
+size = Vector3(0.36, 0.12, 0.26)
+material = SubResource("mat_blue")
 
 [node name="Use" type="Node3D" parent="Mess/Mess2"]
 script = ExtResource("14_use")
@@ -1190,9 +1314,14 @@ reach = 1.4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.0, 0, 24.9)
 
 [node name="FallenBox" type="CSGBox3D" parent="Mess/Mess3"]
-transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 0.045, 0)
-size = Vector3(0.36, 0.09, 0.26)
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 0.06, 0)
+size = Vector3(0.44, 0.12, 0.3)
 material = SubResource("mat_blue")
+
+[node name="FallenBox2" type="CSGBox3D" parent="Mess/Mess3"]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 0.32, 0.06, -0.22)
+size = Vector3(0.36, 0.12, 0.26)
+material = SubResource("mat_red")
 
 [node name="Use" type="Node3D" parent="Mess/Mess3"]
 script = ExtResource("14_use")
@@ -1450,10 +1579,63 @@ prompt = "Look"
 reach = 0.9
 lines_key = "examine_scratch_cards"
 
+[node name="PlayerWalls" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="EntranceGate" type="StaticBody3D" parent="PlayerWalls"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="PlayerWalls/EntranceGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 1.25, 9.9)
+shape = SubResource("gate_entrance")
+
+[node name="BoothGate" type="StaticBody3D" parent="PlayerWalls"]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="PlayerWalls/BoothGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.33, 1.25, 16.95)
+shape = SubResource("gate_booth")
+
+[node name="ClosingProps" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.287646, 17.879248, -21.4894)
+
+[node name="SwappedBox" type="CSGBox3D" parent="ClosingProps"]
+visible = false
+transform = Transform3D(0.978, 0, 0.208, 0, 1, 0, -0.208, 0, 0.978, 27.0, 0.79, 25.43)
+size = Vector3(0.27, 0.37, 0.1)
+material = SubResource("mat_swapped")
+
+[node name="Use" type="Node3D" parent="ClosingProps/SwappedBox"]
+script = ExtResource("14_use")
+prompt = "Look"
+reach = 1.0
+enabled = false
+priority = 10
+
+[node name="Spill" type="Node3D" parent="ClosingProps"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.0, 0, 41.0)
+
+[node name="Puddle" type="CSGCylinder3D" parent="ClosingProps/Spill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
+radius = 0.55
+height = 0.012
+sides = 12
+material = SubResource("mat_soda")
+
+[node name="Can" type="CSGCylinder3D" parent="ClosingProps/Spill"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.55, 0.05, 0.25)
+radius = 0.05
+height = 0.13
+sides = 8
+material = SubResource("mat_red")
+
 [node name="StaffRoom" parent="." instance=ExtResource("16_staff")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 17.879248, -20)
 
-[node name="StoreSequence" type="Node" parent="." node_paths=PackedStringArray("player", "rookie", "till", "door", "points", "mess", "staff_door", "container", "staff_room")]
+[node name="StoreSequence" type="Node" parent="." node_paths=PackedStringArray("player", "rookie", "till", "door", "points", "mess", "staff_door", "container", "staff_room", "refund_kettle")]
 script = ExtResource("15_story")
 player = NodePath("../Todd")
 rookie = NodePath("../Rookie")
@@ -1465,5 +1647,165 @@ staff_door = NodePath("../StaffDoorUse")
 npc_scene = ExtResource("9_npc")
 container = NodePath("../Shoppers")
 staff_room = NodePath("../StaffRoom")
+refund_kettle = NodePath("../Fixtures/Counter/RefundKettle")
 lady_look = {"hair": "bob", "hair_colour": Color(0.39, 0.26, 0.16, 1), "top": "coat", "top_colour": Color(0.376, 0.251, 0.431, 1), "top2_colour": Color(0.886, 0.839, 0.745, 1), "bottom": "trousers", "bottom_colour": Color(0.18, 0.227, 0.353, 1), "shoes": "boots", "shoes_colour": Color(0.29, 0.196, 0.149, 1), "accent_colour": Color(0.784, 0.627, 0.251, 1), "bag": true, "hat": "", "glasses": ""}
 stranger_look = {"hair": "short", "hair_colour": Color(0.133, 0.11, 0.118, 1), "beard": "", "top": "coat", "top_colour": Color(0.145, 0.137, 0.165, 1), "top2_colour": Color(0.227, 0.22, 0.267, 1), "bottom": "trousers", "bottom_colour": Color(0.145, 0.129, 0.157, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "cap", "accent_colour": Color(0.247, 0.18, 0.267, 1), "glasses": "sunglasses", "bag": false}
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Counter/PriceBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_price_board")
+surface_material_override/0 = SubResource("artmat_price_board")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/SideWall/SalePoster"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0200, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_sale_poster")
+surface_material_override/0 = SubResource("artmat_sale_poster")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/SideWall/LottoPoster"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0200, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_lotto_poster")
+surface_material_override/0 = SubResource("artmat_lotto_poster")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/SideWall/DrinksOffer"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.4050)
+cast_shadow = 0
+mesh = SubResource("artquad_drinks_offer")
+surface_material_override/0 = SubResource("artmat_drinks_offer")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/SideWall/DrinksOffer2"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.4050)
+cast_shadow = 0
+mesh = SubResource("artquad_drinks_offer")
+surface_material_override/0 = SubResource("artmat_drinks_offer")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/SideWall/DrinksOffer3"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.4050)
+cast_shadow = 0
+mesh = SubResource("artquad_drinks_offer")
+surface_material_override/0 = SubResource("artmat_drinks_offer")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Aisles/Sign1"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_aisle1_sign")
+surface_material_override/0 = SubResource("artmat_aisle1_sign")
+
+[node name="ArtBack" type="MeshInstance3D" parent="Fixtures/Aisles/Sign1"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_aisle1_sign")
+surface_material_override/0 = SubResource("artmat_aisle1_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Aisles/Sign2"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_aisle2_sign")
+surface_material_override/0 = SubResource("artmat_aisle2_sign")
+
+[node name="ArtBack" type="MeshInstance3D" parent="Fixtures/Aisles/Sign2"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_aisle2_sign")
+surface_material_override/0 = SubResource("artmat_aisle2_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Aisles/Sign3"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_aisle3_sign")
+surface_material_override/0 = SubResource("artmat_aisle3_sign")
+
+[node name="ArtBack" type="MeshInstance3D" parent="Fixtures/Aisles/Sign3"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.0300, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_aisle3_sign")
+surface_material_override/0 = SubResource("artmat_aisle3_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/CoffeeStation/Sign"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.0250)
+cast_shadow = 0
+mesh = SubResource("artquad_coffee_sign")
+surface_material_override/0 = SubResource("artmat_coffee_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/BackWall/StaffSign"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.0150)
+cast_shadow = 0
+mesh = SubResource("artquad_staff_sign")
+surface_material_override/0 = SubResource("artmat_staff_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/BackWall/NoticeBoard"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.0250)
+cast_shadow = 0
+mesh = SubResource("artquad_notice_board")
+surface_material_override/0 = SubResource("artmat_notice_board")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/BackWall/StaffRota"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.0100)
+cast_shadow = 0
+mesh = SubResource("artquad_staff_rota_paper")
+surface_material_override/0 = SubResource("artmat_staff_rota_paper")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Entrance/WetFloorSignA"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.0200)
+cast_shadow = 0
+mesh = SubResource("artquad_wet_floor_sign")
+surface_material_override/0 = SubResource("artmat_wet_floor_sign")
+
+[node name="ArtBack" type="MeshInstance3D" parent="Fixtures/Entrance/WetFloorSignA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.0000, 0.0200)
+cast_shadow = 0
+mesh = SubResource("artquad_wet_floor_sign")
+surface_material_override/0 = SubResource("artmat_wet_floor_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Entrance/WetFloorSignB"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.0000, 0.0000, -0.0200)
+cast_shadow = 0
+mesh = SubResource("artquad_wet_floor_sign")
+surface_material_override/0 = SubResource("artmat_wet_floor_sign")
+
+[node name="ArtBack" type="MeshInstance3D" parent="Fixtures/Entrance/WetFloorSignB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.0000, 0.0200)
+cast_shadow = 0
+mesh = SubResource("artquad_wet_floor_sign")
+surface_material_override/0 = SubResource("artmat_wet_floor_sign")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/Counter/RegisterScreen"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0250, 0.0000, 0.0000)
+cast_shadow = 0
+mesh = SubResource("artquad_register_screen")
+surface_material_override/0 = SubResource("artmat_register_screen")
+
+[node name="Art" type="MeshInstance3D" parent="Fixtures/SideWall/WindowGlass"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.0250, -0.1000, 2.2000)
+cast_shadow = 0
+mesh = SubResource("artquad_window_poster")
+surface_material_override/0 = SubResource("artmat_window_poster")
+
+[node name="ScratchCards" type="Node3D" parent="Fixtures/Counter/LotteryDisplay"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.045, 0, 0)
+script = ExtResource("art_tile_grid")
+cols = 4
+rows = 2
+gap = 0.03
+stock_seed = 5
+
+[node name="RefundKettle" parent="Fixtures/Counter" instance=ExtResource("kettle_set")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 50.6, 1.06, 11.75)
+visible = false
+
+[node name="Inspect" type="Node3D" parent="Fixtures/Counter/RefundKettle"]
+script = ExtResource("inspectable")
+reach = 2.0
+inspect_scene = ExtResource("kettle_set")
+marker_height = 0.55
+
+[node name="PriceSticker" parent="Mess/Mess1/FallenBox" instance=ExtResource("store_sticker")]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0.13, 0.063, 0.07)
+
+[node name="PriceSticker" parent="Mess/Mess2/FallenBox" instance=ExtResource("store_sticker")]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0.13, 0.063, 0.07)
+
+[node name="PriceSticker" parent="Mess/Mess3/FallenBox" instance=ExtResource("store_sticker")]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0.13, 0.063, 0.07)
