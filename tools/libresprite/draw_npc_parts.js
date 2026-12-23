@@ -18,6 +18,7 @@
 // `libresprite.exe --batch --script file.js`), append one of:
 //   listBlanks();   prints the blank PNGs needed -> feed to tools/libresprite/make_blanks_from_list.py
 //   drawAll();      draws every part (and the previews when PREVIEW is set)
+//   Both take part of a path to do only those parts, e.g. listBlanks('hats/cap'); drawAll('hats/cap');
 //   countLooks();   prints how many different villagers the parts can make
 
 var ROOT = 'C:/Users/obiuw/Documents/dullsville/';
@@ -888,9 +889,17 @@ var HATS = {
     front: [2, ['....OOOOOOOO....', '...OqaaaaaaaO...', '..OqaaaaaaaaAO..', '..OzzzzzzzzzzO..', '...OAAAAAAAAO...']],
     back: [2, ['....OOOOOOOO....', '...OaaaaaaaaO...', '..OaaaaaaaaaAO..', '..OzzzzzzzzzzO..']],
     side: [2, ['....OOOOOOO.....', '...OqaaaaaaOO...', '..OqaaaaaaaaaO..', '..OzzzzzzzzzzO..', '.OAAAzzzzzzzzO..']]
+  },
+  // Over-ear headphones: a band over the hair and a big cup on each ear.
+  headphones: {
+    front: [1, ['....OOOOOOOO....', '...OqaaaaaaAO...', '..OaOOOOOOOOAO..', '..OO........OO..', '.OaO........OAO.',
+      '.OaO........OAO.', 'OOOO........OOOO', 'OqaO........OaAO', 'OqaO........OaAO', 'OaaO........OaAO', 'OOOO........OOOO']],
+    side: [1, ['......OOOO......', '......OqaO......', '......OaaO......', '......OaaO......', '......OaAO......',
+      '......OaAO......', '.....OOOOOO.....', '.....OqaaAO.....', '.....OqaaAO.....', '.....OaaAAO.....', '.....OOOOOO.....']]
   }
 };
 HATS.beanie.back = HATS.beanie.front;
+HATS.headphones.back = HATS.headphones.front;
 function mapFrame(m) { var f = new Frame(); if (m) f.stamp(m[1], m[0]); return f; }
 
 // ---- the parts and their eight directions -----------------------------------------------------
@@ -1064,13 +1073,14 @@ function itemPaths() {
   }); }); });
   return list;
 }
-function listBlanks() {
-  var parts = allParts();
+function matching(parts, match) { return parts.filter(function (p) { return !match || p.path.indexOf(match) >= 0; }); }
+function listBlanks(match) {
+  var parts = matching(allParts(), match);
   for (var i = 0; i < parts.length; i++) {
     console.log('BLANK ' + SHEET_W + ' ' + SHEET_H + ' ' + OUT + parts[i].path);
     console.log('BLANK ' + ACTION_W + ' ' + ACTION_H + ' ' + OUT + actionsPath(parts[i].path));
   }
-  itemPaths().forEach(function (it) { console.log('BLANK ' + ACTION_W + ' ' + ACTION_H + ' ' + OUT + it.path); });
+  matching(itemPaths(), match).forEach(function (it) { console.log('BLANK ' + ACTION_W + ' ' + ACTION_H + ' ' + OUT + it.path); });
   if (PREVIEW) console.log('BLANK ' + (ACTION_W + 4) * 4 + ' ' + (ACTION_H * 3 + 8) * 4 + ' ' + PREVIEW + 'npc_actions.png');
   if (PREVIEW) for (var name in PREVIEWS) {
     var sz = previewSize(PREVIEWS[name]);
@@ -1078,8 +1088,8 @@ function listBlanks() {
   }
 }
 
-function drawAll() {
-  var parts = allParts();
+function drawAll(match) {
+  var parts = matching(allParts(), match);
   for (var i = 0; i < parts.length; i++) {
     var data = new Uint8Array(SHEET_W * SHEET_H * 4);
     for (var r = 0; r < ROWS; r++)
@@ -1090,13 +1100,13 @@ function drawAll() {
       for (c = 0; c < ACTIONS.length; c++) blitFrame(adata, ACTION_W, actionFrame(parts[i], r, c), c * FW, r * FH, 1);
     writePng(OUT + actionsPath(parts[i].path), ACTION_W, ACTION_H, adata);
   }
-  itemPaths().forEach(function (it) {
+  matching(itemPaths(), match).forEach(function (it) {
     var idata = new Uint8Array(ACTION_W * ACTION_H * 4);
     for (var r2 = 0; r2 < 4; r2++)
       for (var c2 = 0; c2 < ACTIONS.length; c2++) blitFrame(idata, ACTION_W, itemFrame(it.item, it.g, it.b, r2, c2), c2 * FW, r2 * FH, 1);
     writePng(OUT + it.path, ACTION_W, ACTION_H, idata);
   });
-  console.log('wrote ' + parts.length + ' actions sheets and ' + itemPaths().length + ' item overlays');
+  console.log('wrote ' + parts.length + ' actions sheets and ' + matching(itemPaths(), match).length + ' item overlays');
   console.log('wrote ' + parts.length + ' parts');
   if (PREVIEW) drawPreviews();
 }

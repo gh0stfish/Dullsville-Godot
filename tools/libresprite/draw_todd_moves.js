@@ -93,9 +93,12 @@ function withMop(frame, hx, hy, mx, my, behind, hands, above) {
   return out;
 }
 
-// Side-view legs for running: a long stride with the back foot pushing off.
-var RUN_STRIDE = ['.....OJJJKO.....', '....OJJKOOKKO...', '...OJJKO..OKKO..', '..OJJKO....OKKO.',
-  '.OFFFGO.....OFFO', '.OOOOOO......OO.'];
+// Side-view legs for running: a long stride, both legs and shoes the same size.
+// RUN_STRIDE: near leg in front. RUN_STRIDE_FAR: far leg (in shade) in front.
+var RUN_STRIDE = ['.....OJJJKKO....', '....OJJKOKKKO...', '..OJJJKO.OKKKO..', '.OFFFGO...OFFFGO',
+  'OFFFFFO..OFFFFFO', 'OOOOOOO..OOOOOOO'];
+var RUN_STRIDE_FAR = ['.....OKKJJKO....', '....OKKKOJJKO...', '..OKKKKO.OJJJKO.', '.OFFFGO...OFFFGO',
+  'OFFFFFO..OFFFFFO', 'OOOOOOO..OOOOOOO'];
 var ARM_FWD2 = [0, 0, -1, -2, -2, -2, -2, -2];
 var ARM_BACK2 = [0, 0, 1, 2, 2, 2, 2, 2];
 
@@ -129,13 +132,13 @@ function buildMoves(outfit) {
   var reachS = function (legs) { return sideFrame(o, legs, ARM_NONE, true); };
   var sideHold = function (c) { return withMop(c, 2, 18, 4, 26, false, false); };
   var side = [
-    leanLeft(sideFrame(o, RUN_STRIDE, ARM_FWD2)), liftAll(sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE)),
+    leanLeft(sideFrame(o, RUN_STRIDE_FAR, ARM_FWD2)), liftAll(sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE)),
     leanLeft(sideFrame(o, RUN_STRIDE, ARM_BACK2)), liftAll(sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE)),
     withMop(squatCanvas(reachS(SIDE_LEGS_IDLE), 2), 2, 20, 4, 26, false, false),
     withMop(reachS(SIDE_LEGS_IDLE), 2, 17, 4, 24, false, false),
     sideHold(reachS(SIDE_LEGS_IDLE)),
     sideHold(reachS(SIDE_LEGS_IDLE)), sideHold(reachS(SIDE_LEGS_STEP)),
-    sideHold(reachS(SIDE_LEGS_IDLE)), sideHold(reachS(SIDE_LEGS_STEP)),
+    sideHold(reachS(SIDE_LEGS_IDLE)), sideHold(reachS(SIDE_LEGS_STEP_FAR)),
     // Mopping: pushed out in front, drawn back under him, out again.
     withMop(reachS(SIDE_LEGS_IDLE), 2, 18, 0, 26, false, false, 3),
     withMop(reachS(SIDE_LEGS_STEP), 2, 18, 5, 26, false, false, 3),

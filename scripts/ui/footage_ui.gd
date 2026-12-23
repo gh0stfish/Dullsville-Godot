@@ -4,8 +4,14 @@ extends CanvasLayer
 ## they took earlier. Todd scrubs the tape and marks the moment something
 ## happens.
 ##
-##   Space play / pause     Left / Right (hold) rewind / fast-forward
-##   C switch camera        M mark the moment
+##   Space play / pause     A / D or Left / Right (hold) rewind / fast-forward
+##   1 / 2 pick a camera    E mark the moment
+## (the cctv_* actions in the Input Map; on touch screens, buttons under the
+## tape press the same actions).
+##
+## Marking freezes the tape and draws a red box round the person on it, for as
+## long as Todd is thinking out loud about it. Nobody in shot: round the whole
+## picture.
 ##
 ## Emits `marked(time, camera_index)`; the story script decides whether that
 ## was the right moment and camera, and calls `finish()` when it's solved.
@@ -13,10 +19,17 @@ extends CanvasLayer
 signal marked(time: float, camera_index: int)
 
 const FEED_SHADER := preload("res://assets/materials/cctv_feed.gdshader")
+const Sound := preload("res://scripts/systems/sound.gd")
 const UI := preload("res://scripts/ui/story_ui.gd")
 const DIR := "res://assets/ui/cctv/"
 const MINT := Color(0.82, 1.0, 0.88)
 const FAST := 6.0
+const MARK_RED := Color(1.0, 0.13, 0.1)
+## The touch notes: what each one says, how wide it is and the action it presses.
+## (Rewind and fast-forward have a picture instead.)
+const TOUCH_BUTTONS := [["<<", 34, "cctv_rewind"], ["Play", 46, "cctv_play"], [">>", 34, "cctv_forward"],
+	["Camera 1", 62, "cctv_camera_1"], ["Camera 2", 62, "cctv_camera_2"], ["Mark", 48, "cctv_mark"]]
+const TouchNote := preload("res://scripts/ui/touch_note.gd")
 ## The feed is shown at 1x UI pixels (so 2x or 3x on screen, like the rest of the UI).
 const FEED_SIZE := Vector2(320, 240)
 
@@ -59,6 +72,11 @@ var _head: TextureRect
 var _help: Label
 var _time := 0.0
 var _mark_shown_until := -1.0
+var _mark_box: Panel
+var _marking := false
+var _story_ui: Node
+var _touch_row: HBoxContainer   # only on touch screens
+var _fingers := {}   # finger index -> the action it's holding
 
 
 ## world: the World3D the store lives in (the game view's).
@@ -79,8 +97,15 @@ func finish() -> void:
 	queue_free()
 
 
+func _exit_tree() -> void:
+	for finger in _fingers:
+		Input.action_release(_fingers[finger])
+
+
 func _ready() -> void:
 	layer = 5   # under the dialogue box (layer 10)
+	add_to_group("cctv")
+	_story_ui = get_tree().get_first_node_in_group("story_ui")
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i(320, 240)
 	_viewport.world_3d = _world
@@ -104,9 +129,12 @@ func _process(delta: float) -> void:
 	_time += delta
 	var speed := 0.0
 	if not paused_by_story:
-		if Input.is_key_pressed(KEY_RIGHT):
+		_marking = false
+		_read_buttons()
+	if not paused_by_story and not _marking:
+		if Input.is_action_pressed("cctv_forward"):
 			speed = FAST
-		elif Input.is_key_pressed(KEY_LEFT):
+		elif Input.is_action_pressed("cctv_rewind"):
 			speed = -FAST
 		elif _playing:
 			speed = 1.0
@@ -114,6 +142,7 @@ func _process(delta: float) -> void:
 	if _t >= duration():
 		_playing = false
 	_show_frame()
+	_show_mark_box()
 	var secs := clock_start.x * 3600 + clock_start.y * 60 + clock_start.z + int(_t)
 	_time_label.text = "%02d:%02d:%02d" % [secs / 3600, (secs / 60) % 60, secs % 60]
 	# REC blinks while the tape runs.
@@ -130,6 +159,8 @@ func _process(delta: float) -> void:
 	elif _t >= duration():
 		icon = 4
 	_state_icon.texture = _icon_frames[icon]
+	if _touch_row:
+		_touch_row.get_child(1).word = "Pause" if _playing else "Play"
 	# The timeline.
 	var played := _t / maxf(duration(), 0.01)
 	_fill.size.x = maxf(roundf(_bar.size.x * played), 4.0)
@@ -137,20 +168,141 @@ func _process(delta: float) -> void:
 	_head.position.x = roundf(_bar.position.x + _bar.size.x * played - _head.size.x / 2.0)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or paused_by_story:
+## Is there a keyboard to talk about? (Not on phones and tablets.)
+func shows_keys() -> bool:
+	return _help.visible
+
+
+func _read_buttons() -> void:
+	if Input.is_action_just_pressed("cctv_play"):
+		if _t >= duration():
+			_t = 0.0
+		_playing = not _playing
+		Sound.play("cctv_click")
+	if Input.is_action_just_pressed("cctv_forward") or Input.is_action_just_pressed("cctv_rewind"):
+		Sound.play("cctv_rewind")   # the tape's motor
+	for i in cameras.size():
+		var action := "cctv_camera_%d" % (i + 1)
+		if InputMap.has_action(action) and Input.is_action_just_pressed(action):
+			_use_camera(i)
+			Sound.play("cctv_click")
+			Sound.play("cctv_static")
+	# (The press that closed Todd's last line isn't a mark.)
+	var pressed := Input.is_action_just_pressed("cctv_mark")
+	if pressed and not (_story_ui and _story_ui.recently_closed()):
+		_playing = false
+		_marking = true
+		_mark_time = _time
+		Sound.play("cctv_mark")
+		marked.emit(_t, _camera_index)
+
+
+## Paused with a finger on a button: let go of it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		for finger in _fingers.keys():
+			_let_go(finger)
+
+
+func _let_go(finger: int) -> void:
+	Input.action_release(_fingers[finger])
+	_fingers.erase(finger)
+	for i in _touch_row.get_child_count():
+		_touch_row.get_child(i).pressed = TOUCH_BUTTONS[i][2] in _fingers.values()
+
+
+## Touch screens: the notes under the tape hold down their action. (While Todd's
+## thinking, his card is over them.)
+func _input(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	if touch == null or _touch_row == null:
 		return
-	match key.keycode:
-		KEY_SPACE:
-			if _t >= duration():
-				_t = 0.0
-			_playing = not _playing
-		KEY_C:
-			_use_camera((_camera_index + 1) % cameras.size())
-		KEY_M:
-			_playing = false
-			marked.emit(_t, _camera_index)
+	if touch.pressed:
+		if paused_by_story:
+			return
+		for i in _touch_row.get_child_count():
+			var note: TouchNote = _touch_row.get_child(i)
+			var area := Rect2(_touch_row.position + note.position, note.size).grow(3.0)
+			if area.has_point(touch.position / _root.scale.x):
+				_fingers[touch.index] = TOUCH_BUTTONS[i][2]
+				note.pressed = true
+				Input.action_press(_fingers[touch.index])
+				return
+	elif _fingers.has(touch.index):
+		_let_go(touch.index)
+
+
+# ---- the red box -------------------------------------------------------------
+
+var _mark_time := 0.0
+var _frame_bounds := {}   # [texture, frame] -> the drawn part of that sprite frame
+
+
+## The red box while a mark is being looked at: pulses a few times, then stays
+## until the tape is Todd's again.
+func _show_mark_box() -> void:
+	_mark_box.visible = _marking
+	if not _marking:
+		return
+	var box := _marked_area()
+	_mark_box.position = _screen.position + box.position
+	_mark_box.size = box.size
+	var t := _time - _mark_time
+	_mark_box.modulate.a = 1.0 if t > 2.2 else lerpf(0.3, 1.0, absf(cos(t * PI / 0.44)))
+
+
+## What's being marked, in feed pixels: the person on the tape (with the box
+## he's swapping, while he's at it), or the whole picture if he isn't in shot.
+func _marked_area() -> Rect2:
+	var feed := Rect2(Vector2.ZERO, FEED_SIZE)
+	var whole := feed.grow(-3.0)
+	if ghost == null or not ghost.visible or not ghost.has_node("Sprite") or not _in_sight():
+		return whole
+	var points: Array[Vector3] = _sprite_corners(ghost.get_node("Sprite"))
+	if prop and prop.visible and ghost.is_interacting and prop.has_method("get_aabb"):
+		var box: AABB = prop.get_aabb()
+		for i in 8:
+			points.append(prop.global_transform * box.get_endpoint(i))
+	var area := Rect2()
+	for i in points.size():
+		if _camera.is_position_behind(points[i]):
+			return whole
+		var at := _camera.unproject_position(points[i])
+		area = Rect2(at, Vector2.ZERO) if i == 0 else area.expand(at)
+	area = Rect2(area.position.floor(), area.size.ceil()).grow(2.0)
+	if not feed.intersects(area):
+		return whole
+	return area.intersection(feed.grow(-1.0))
+
+
+## Can the camera see him, or is a shelf in the way?
+func _in_sight() -> bool:
+	for height in [1.6, 1.1]:
+		var query := PhysicsRayQueryParameters3D.create(_camera.global_position,
+				ghost.global_position + Vector3.UP * height, 1)
+		if _world.direct_space_state.intersect_ray(query).is_empty():
+			return true
+	return false
+
+
+## The corners, in the world, of what's drawn of a standing sprite's frame.
+func _sprite_corners(sprite: Sprite3D) -> Array[Vector3]:
+	var key := [sprite.texture, sprite.frame]
+	var w := sprite.texture.get_width() / sprite.hframes
+	var h := sprite.texture.get_height() / sprite.vframes
+	if not _frame_bounds.has(key):
+		var image := sprite.texture.get_image()
+		_frame_bounds[key] = image.get_region(Rect2i(sprite.frame % sprite.hframes * w,
+				sprite.frame / sprite.hframes * h, w, h)).get_used_rect()
+	var drawn: Rect2i = _frame_bounds[key]
+	var right := _camera.global_basis.x
+	right.y = 0.0
+	right = right.normalized() * sprite.pixel_size
+	var up := Vector3.UP * sprite.pixel_size
+	var corners: Array[Vector3] = []
+	for corner in [drawn.position, Vector2i(drawn.end.x, drawn.position.y), drawn.end, Vector2i(drawn.position.x, drawn.end.y)]:
+		corners.append(sprite.global_position + right * (corner.x - w / 2.0) + up * (h - corner.y))
+	return corners
 
 
 func _use_camera(index: int) -> void:
@@ -228,6 +380,9 @@ func _layout() -> void:
 	_head.position.y = _bar.position.y - 3
 	_help.position = Vector2(0, below + 16)
 	_help.size.x = w
+	if _touch_row:
+		_touch_row.reset_size()
+		_touch_row.position = Vector2(roundf((w - _touch_row.size.x) / 2.0), below + (34 if shows_keys() else 12))
 
 
 func _build_ui() -> void:
@@ -247,6 +402,18 @@ func _build_ui() -> void:
 	material.shader = FEED_SHADER
 	_screen.material = material
 	_root.add_child(_screen)
+
+	# The red box round what's been marked.
+	_mark_box = Panel.new()
+	var red := StyleBoxFlat.new()
+	red.draw_center = false
+	red.border_color = MARK_RED
+	red.set_border_width_all(1)
+	red.anti_aliasing = false
+	_mark_box.add_theme_stylebox_override("panel", red)
+	_mark_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark_box.visible = false
+	_root.add_child(_mark_box)
 
 	# Viewfinder corners over the feed.
 	_brackets = Panel.new()
@@ -303,10 +470,23 @@ func _build_ui() -> void:
 	_head.texture = load(DIR + "playhead.png")
 	_root.add_child(_head)
 
-	_help = UI.make_label("Space  play / pause    Left / Right  rewind / fast-forward    C  switch camera    M  mark the moment",
+	_help = UI.make_label("Space  play / pause    A / D  rewind / fast-forward    1 / 2  switch camera    E  mark the moment",
 			UI.font_regular, UI.FONT_SIZE, MINT)
 	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_help)
+	if DisplayServer.is_touchscreen_available() or OS.has_feature("mobile"):
+		_help.visible = not (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"))
+		_touch_row = HBoxContainer.new()
+		_touch_row.add_theme_constant_override("separation", 6)
+		_root.add_child(_touch_row)
+		for entry in TOUCH_BUTTONS:
+			# (Shorter with a keyboard, to fit under the line about the keys.)
+			var note := TouchNote.new(entry[0], Vector2(entry[1], 19 if shows_keys() else 30),
+					UI.INK_RED if entry[0] == "Mark" else UI.INK)
+			if entry[0] in ["<<", ">>"]:
+				note.picture = load("res://assets/ui/touch/rewind.png")
+				note.flip_picture = entry[0] == ">>"
+			_touch_row.add_child(note)
 	get_viewport().size_changed.connect(_layout)
 	_layout.call_deferred()
 

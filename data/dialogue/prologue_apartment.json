@@ -1,0 +1,222 @@
+{
+	"_note": "Todd's flat, the end of the prologue. Look-at lines (apt_*) and the box lines are from the Phaser version's ApartmentScene / TicketScene. The letter is new (the old game had a card with the initials): what it says isn't decided yet. The prologue ends on thought_letter.",
+	"speakers": {
+		"todd": "Todd"
+	},
+	"objectives": {
+		"table": "Put the cereal box down on the kitchen table",
+		"box": "Look closer at the box",
+		"papers": "Look at what fell out of the box"
+	},
+	"thought_home_arrive": [
+		[
+			"thought",
+			"Home."
+		],
+		[
+			"thought",
+			"There. Now it's just a box of cereal on a kitchen table.",
+			"tired"
+		]
+	],
+	"thought_box_m9": [
+		[
+			"thought",
+			"Lighter than it should be. Something slides around inside when I tilt it."
+		]
+	],
+	"thought_box_open": [
+		[
+			"thought",
+			"No cereal. Just... paper."
+		]
+	],
+	"thought_hair": [
+		[
+			"thought",
+			"A strand of hair? Ginger, could mean something."
+		]
+	],
+	"thought_ticket": [
+		[
+			"thought",
+			"A train ticket. One way."
+		],
+		[
+			"thought",
+			"Dullsville? Never heard of it."
+		],
+		[
+			"thought",
+			"Tomorrow morning, ten past six. Someone wants me on that train."
+		]
+	],
+	"thought_letter": [
+		[
+			"thought",
+			"A letter from J.R. It's been a while."
+		]
+	],
+	"hair_collected": "Hair strand collected",
+	"to_be_continued": "Next: Chapter 1 (not built yet)",
+	"apt_sink": [
+		[
+			"thought",
+			"One plate. One bowl. One spoon. Washed and put away."
+		]
+	],
+	"apt_stove": [
+		[
+			"thought",
+			"I should cook more. I say that every night."
+		]
+	],
+	"apt_clipping": [
+		[
+			"thought",
+			"An old clipping, held on by a magnet."
+		],
+		[
+			"thought",
+			"\"CONVICTION OVERTURNED. QUESTIONS FOR CITY DETECTIVES.\""
+		],
+		[
+			"thought",
+			"I don't know why I keep it where I see it every morning."
+		]
+	],
+	"apt_bathroom": [
+		[
+			"thought",
+			"Bathroom. Nothing to investigate in there."
+		]
+	],
+	"apt_table": [
+		[
+			"thought",
+			"Two chairs. I only ever use the one."
+		]
+	],
+	"apt_window": [
+		[
+			"thought",
+			"The city never quite goes dark."
+		]
+	],
+	"apt_tv": [
+		[
+			"thought",
+			"Nothing on. There's never anything on."
+		]
+	],
+	"apt_trainee_photo": [
+		[
+			"thought",
+			"Me and J.R. First case together."
+		],
+		[
+			"thought",
+			"The sun caught the lens right over that face. Never did get a better one."
+		]
+	],
+	"apt_crossword": [
+		[
+			"thought",
+			"Yesterday's crossword. Seven across: \"Gone, but not forgotten.\""
+		],
+		[
+			"thought",
+			"I left that one blank."
+		]
+	],
+	"apt_sofa": [
+		[
+			"thought",
+			"I've fallen asleep on there in my clothes more nights than I'd admit."
+		]
+	],
+	"apt_coat": [
+		[
+			"thought",
+			"My good coat. I haven't had anywhere good to wear it."
+		]
+	],
+	"apt_badge": [
+		[
+			"thought",
+			"Keys. Wallet. Badge."
+		],
+		[
+			"thought",
+			"It doesn't open any doors now. I carry it anyway."
+		]
+	],
+	"apt_front_door": [
+		[
+			"thought",
+			"I'm not going back out there tonight."
+		]
+	],
+	"apt_bed": [
+		[
+			"thought",
+			"Soon."
+		],
+		[
+			"thought",
+			"...After I look at that box."
+		]
+	],
+	"apt_frame": [
+		[
+			"thought",
+			"Face down."
+		],
+		[
+			"thought",
+			"...I keep meaning to put it away."
+		]
+	],
+	"apt_print": [
+		[
+			"thought",
+			"It came with the flat. I never took it down."
+		],
+		[
+			"thought",
+			"Never put anything up, either."
+		]
+	],
+	"apt_wardrobe": [
+		[
+			"thought",
+			"Shirts. All the same shade of grey."
+		]
+	],
+	"apt_case_file": [
+		[
+			"thought",
+			"The file. Taped shut. CLOSED, in my own handwriting."
+		],
+		[
+			"thought",
+			"Not tonight."
+		]
+	],
+	"apt_award": [
+		[
+			"thought",
+			"A drawer of things I don't use."
+		],
+		[
+			"thought",
+			"\"Detective of the Year.\" It lives in here now."
+		]
+	],
+	"apt_window_bedroom": [
+		[
+			"thought",
+			"The city never quite goes dark."
+		]
+	]
+}

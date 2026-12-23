@@ -14,10 +14,11 @@
 [ext_resource type="Script" path="res://scripts/story/prologue_street_sequence.gd" id="12_story"]
 [ext_resource type="Script" path="res://scripts/exteriors/street_details.gd" id="13_details"]
 [ext_resource type="Script" path="res://scripts/npc/activity_spot.gd" id="14_spot"]
+[ext_resource type="Script" path="res://scripts/exteriors/city_scenery.gd" id="15_scenery"]
 
 [sub_resource type="Environment" id="night"]
 background_mode = 1
-background_color = Color(0.043, 0.051, 0.086, 1)
+background_color = Color(0, 0, 0, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.36, 0.42, 0.62, 1)
 ambient_light_energy = 0.32
@@ -47,11 +48,15 @@ size = Vector3(2.6, 3, 0.4)
 
 [node name="Cars" parent="." instance=ExtResource("3_cars")]
 
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("15_scenery")
+
 [node name="Setup" type="Node" parent="." node_paths=PackedStringArray("street", "buildings", "cars")]
 script = ExtResource("4_setup")
 street = NodePath("../StreetModel")
 buildings = NodePath("../Buildings")
 cars = NodePath("../Cars")
+street_half_length = 72.0
 
 [node name="Details" type="Node3D" parent="." node_paths=PackedStringArray("street_model")]
 script = ExtResource("13_details")
@@ -86,8 +91,9 @@ directional_shadow_max_distance = 60.0
 script = ExtResource("5_walkers")
 npc_scene = ExtResource("6_npc")
 container = NodePath("../People")
-west_x = -39.0
-east_x = 39.0
+max_walkers = 5
+west_x = -42.0
+east_x = 42.0
 lanes = PackedFloat32Array(5.35, 5.65)
 
 [node name="Todd" type="CharacterBody3D" parent="."]

@@ -36,7 +36,9 @@
 [ext_resource type="PackedScene" path="res://scenes/props/price_sticker.tscn" id="store_sticker"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
-albedo_color = Color(0.392, 0.388, 0.396, 1)
+albedo_color = Color(0, 0, 0, 1)
+specular_mode = 2
+metallic_specular = 0.0
 roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="mat_wall"]
@@ -141,7 +143,7 @@ size = Vector3(2.6, 2.5, 1.0)
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
-background_color = Color(0.392, 0.388, 0.396, 1)
+background_color = Color(0, 0, 0, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.75, 0.78, 0.85, 1)
 ambient_light_energy = 0.45
@@ -854,6 +856,7 @@ size = Vector3(2.8, 0.02, 1.6)
 material = SubResource("mat_doormat")
 
 [node name="MatOutside" type="CSGBox3D" parent="Fixtures/Entrance"]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0.01, 8.5)
 size = Vector3(2.8, 0.02, 1.6)
 material = SubResource("mat_doormat")
@@ -1175,8 +1178,8 @@ container = NodePath("../Shoppers")
 [node name="Inside" type="Marker3D" parent="ShopDoor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0, 12.6)
 
-[node name="Outside" type="Marker3D" parent="ShopDoor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0, 5.5)
+[node name="Doorway" type="Marker3D" parent="ShopDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.85, 0, 10.1)
 
 [node name="Rookie" parent="." instance=ExtResource("9_npc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.787646, 17.93, 2.810600)

@@ -1,6 +1,7 @@
 extends Node
 ## A pedestrian: walks from where it appeared to `npc.get_meta("destination")`
-## (the other end of the street) and is gone there. Stops while Todd talks
+## (the other end of the street) and is gone there, or along the points of
+## `npc.get_meta("route")` if it has one (round the corners). Stops while Todd talks
 ## to it (npc.held), then carries on. Now and then one stops on the way to
 ## sit on a free bench (an activity spot with pose "sit") for a while.
 
@@ -9,15 +10,20 @@ const SIT_CHANCE := 0.3
 
 var npc: CharacterBody3D
 
+var _route: Array = []
 var _seat: Node3D
 var _sitting := 0.0
 
 
 func start(owner_npc: CharacterBody3D) -> void:
 	npc = owner_npc
+	if npc.has_meta("route"):
+		_route = (npc.get_meta("route") as Array).duplicate()
+	elif npc.has_meta("destination"):
+		_route = [npc.get_meta("destination")]
 	npc.arrived.connect(_on_arrived)
 	npc.blocked.connect(_carry_on)
-	if randf() < SIT_CHANCE:
+	if randf() < SIT_CHANCE and not npc.has_meta("jogger"):
 		_seat = _free_seat_on_the_way()
 		if _seat:
 			_seat.occupied_by = npc
@@ -39,8 +45,8 @@ func _carry_on() -> void:
 		return
 	if _seat:
 		npc.walk_to(_seat.global_position)
-	elif npc.has_meta("destination"):
-		npc.walk_to(npc.get_meta("destination"))
+	elif not _route.is_empty():
+		npc.walk_to(_route[0])
 
 
 func _on_arrived() -> void:
@@ -51,7 +57,11 @@ func _on_arrived() -> void:
 		_sitting = randf_range(_seat.min_time, _seat.max_time)
 		return
 	if _seat == null:
-		npc.queue_free()
+		_route.pop_front()
+		if _route.is_empty():
+			npc.queue_free()
+		else:
+			_carry_on()
 
 
 func _stand_up() -> void:

@@ -3,8 +3,11 @@ extends Node
 ## freezer...), queues at the till, pays and walks out.
 ##
 ## People already in the shop when the scene starts carry on browsing and
-## then pay; nobody just walks out. `straight_to_counter` skips the browsing
-## (for someone coming in with a refund, say).
+## then pay; nobody just walks out. `straight_to_counter` skips the browsing.
+##
+## The "Browsing" role only looks round, spot after spot, and never queues:
+## someone the story will want later. They keep out of the cereal aisle,
+## where Todd is tidying.
 
 enum State { ENTERING, BROWSING, LINGERING, QUEUEING, LEAVING, GONE }
 
@@ -27,7 +30,9 @@ func start(owner_npc: CharacterBody3D) -> void:
 	_door = npc.get_tree().get_first_node_in_group("shop_door")
 	npc.arrived.connect(_on_arrived)
 	npc.blocked.connect(_on_blocked)
-	if npc.straight_to_counter:
+	if npc.role == "Browsing":
+		_visits_left = 1000
+	elif npc.straight_to_counter:
 		_visits_left = 0
 	elif npc.came_from_outside:
 		_visits_left = randi_range(1, 3)
@@ -83,7 +88,11 @@ func _spot_pose() -> String:
 func _next() -> void:
 	if _visits_left > 0 and _go_browse():
 		return
-	if _till:
+	if npc.role == "Browsing":
+		state = State.LINGERING   # nowhere free: stand about and try again
+		_linger = 3.0
+		_pick_up_at = -1.0
+	elif _till:
 		state = State.QUEUEING
 		_till.join(npc)
 		npc.walk_to(_till.place_for(npc))
@@ -106,7 +115,7 @@ func _pick_spot() -> Node3D:
 	var options: Array = []
 	var total := 0.0
 	for s in npc.get_tree().get_nodes_in_group("activity_spots"):
-		if s != _last_spot and s.is_free_for(npc):
+		if s != _last_spot and s.is_free_for(npc) and not (npc.role == "Browsing" and s.label == "cereal"):
 			options.append(s)
 			total += s.weight
 	if options.is_empty():
@@ -131,10 +140,10 @@ func _on_arrived() -> void:
 		State.LEAVING:
 			if _exit_stage == 0 and _door:
 				_exit_stage = 1
-				npc.walk_to(_door.outside_point())
+				npc.walk_to(_door.door_point())
 			else:
 				state = State.GONE
-				npc.queue_free()
+				npc.fade_away()
 
 
 func _on_blocked() -> void:
@@ -148,6 +157,22 @@ func _on_blocked() -> void:
 			npc.walk_to(npc._destination)
 
 
+## What this shopper is up to, for lines that only suit some moments
+## (npc.gd `traits`).
+func traits() -> Array[String]:
+	var list: Array[String] = []
+	match state:
+		State.LINGERING:
+			list.append("browsing")
+		State.QUEUEING:
+			list.append("queueing")
+		State.LEAVING:
+			list.append("leaving")
+	if _spot and is_instance_valid(_spot) and npc.flat_distance_to(_spot.global_position) < 3.0:
+		list.append("at_" + String(_spot.label))
+	return list
+
+
 func _leave() -> void:
 	_release_spot()
 	if _till:
@@ -158,6 +183,10 @@ func _leave() -> void:
 		npc.walk_to(_door.inside_point())
 	else:
 		npc.queue_free()
+
+
+func _exit_tree() -> void:
+	_release_spot()
 
 
 func _release_spot() -> void:

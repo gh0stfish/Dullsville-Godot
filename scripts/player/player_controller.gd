@@ -8,10 +8,15 @@ extends CharacterBody3D
 ## Interact: the closest enabled Interactable (interactable.gd) within its
 ## reach shows a prompt; the interact key uses it.
 ##
-## Needs input actions move_left, move_right, move_up, move_down, sprint,
-## interact and inspect. If the project doesn't define them yet (Project Settings > Input
-## Map), defaults are added at startup: WASD / arrow keys, Shift, E,
-## left stick, A button.
+## The keys are in Project Settings > Input Map: move_left, move_right,
+## move_up, move_down (WASD / arrow keys / left stick), sprint (Shift) and
+## interact (E / A button).
+
+const Sound := preload("res://scripts/systems/sound.gd")
+## Seconds between footsteps: two for each go through the sprite's walk cycle
+## (four frames at 8 a second, 12 when he runs).
+const STEP_WALKING := 0.25
+const STEP_RUNNING := 0.167
 
 @export var walk_speed := 4.0        ## metres per second
 @export var sprint_speed := 7.0
@@ -31,6 +36,8 @@ var is_running := false
 ## Off while dialogue or a cutscene is running: no walking, no interacting.
 var controls_enabled := true
 
+var _step_time := 0.0
+
 var _target: Node3D   # the interactable whose prompt is showing
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -42,7 +49,6 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	add_to_group("player")
-	_add_default_input_actions()
 
 
 func _physics_process(delta: float) -> void:
@@ -68,7 +74,20 @@ func _physics_process(delta: float) -> void:
 		facing = direction.normalized()
 		if _visual:
 			_visual.look_at(_visual.global_position + facing, Vector3.UP)
+	_make_steps(delta)
 	_update_interaction()
+
+
+## Footsteps, while he's really getting somewhere (not walking into a wall).
+func _make_steps(delta: float) -> void:
+	if not is_moving or Vector2(velocity.x, velocity.z).length() < 1.0:
+		_step_time = STEP_WALKING / 2.0   # the next one comes soon after he sets off
+		return
+	_step_time += delta
+	var gap := STEP_RUNNING if is_running else STEP_WALKING
+	if _step_time >= gap:
+		_step_time -= gap
+		Sound.step()
 
 
 ## Shows the prompt for the closest thing in reach and uses it on interact.
@@ -118,43 +137,3 @@ func _camera_relative(input: Vector2) -> Vector3:
 	var forward := -cam.global_basis.z
 	forward.y = 0.0
 	return right.normalized() * input.x + forward.normalized() * -input.y
-
-
-const _DEFAULT_KEYS := {
-	"move_left": [KEY_A, KEY_LEFT],
-	"move_right": [KEY_D, KEY_RIGHT],
-	"move_up": [KEY_W, KEY_UP],
-	"move_down": [KEY_S, KEY_DOWN],
-	"sprint": [KEY_SHIFT],
-	"interact": [KEY_E],
-	"inspect": [KEY_F],
-	"pause": [KEY_ESCAPE],
-}
-const _DEFAULT_STICK := {
-	"move_left": [JOY_AXIS_LEFT_X, -1.0],
-	"move_right": [JOY_AXIS_LEFT_X, 1.0],
-	"move_up": [JOY_AXIS_LEFT_Y, -1.0],
-	"move_down": [JOY_AXIS_LEFT_Y, 1.0],
-}
-
-
-## Adds any of the movement actions the project hasn't defined yet.
-## Actions already set up in the Input Map are left alone.
-static func _add_default_input_actions() -> void:
-	for action: String in _DEFAULT_KEYS:
-		if InputMap.has_action(action):
-			continue
-		InputMap.add_action(action, 0.2)
-		for key: int in _DEFAULT_KEYS[action]:
-			var event := InputEventKey.new()
-			event.physical_keycode = key as Key
-			InputMap.action_add_event(action, event)
-		if _DEFAULT_STICK.has(action):
-			var motion := InputEventJoypadMotion.new()
-			motion.axis = _DEFAULT_STICK[action][0]
-			motion.axis_value = _DEFAULT_STICK[action][1]
-			InputMap.action_add_event(action, motion)
-		if action == "interact" or action == "inspect":
-			var button := InputEventJoypadButton.new()
-			button.button_index = JOY_BUTTON_A if action == "interact" else JOY_BUTTON_Y
-			InputMap.action_add_event(action, button)

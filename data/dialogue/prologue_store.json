@@ -177,6 +177,7 @@
 				},
 				{
 					"text": "That price sticker isn't ours. You bought it somewhere else.",
+					"needs": "sticker",
 					"correct": true,
 					"reply": [
 						[
@@ -237,6 +238,7 @@
 				},
 				{
 					"text": "There's months of limescale in here. You've used it every day.",
+					"needs": "limescale",
 					"correct": true,
 					"reply": [
 						[
@@ -247,6 +249,13 @@
 				}
 			]
 		}
+	],
+	"refund_look_again": "Give me a second. I want another look at it.",
+	"refund_looking": [
+		[
+			"lady",
+			"It's a kettle. What is there to look at?"
+		]
 	],
 	"refund_win": [
 		[
@@ -281,6 +290,35 @@
 		[
 			"thought",
 			"Cap pulled low. A heavy coat, in this weather."
+		]
+	],
+	"rookie_after_refund_won": [
+		[
+			"rookie",
+			"How did you know? About the kettle. I'd have just given her the money."
+		],
+		[
+			"todd",
+			"Look first. Talk second."
+		],
+		[
+			"rookie",
+			"You should teach people."
+		],
+		[
+			"thought",
+			"I used to.",
+			"tired"
+		]
+	],
+	"rookie_after_refund_lost": [
+		[
+			"rookie",
+			"Sorry about the refund. She was looking at me and I just... gave it to her."
+		],
+		[
+			"todd",
+			"That one's on me. I didn't look hard enough."
 		]
 	],
 	"rookie_suspicious": [
@@ -423,22 +461,28 @@
 		]
 	],
 	"shopper_chatter": [
-		[
-			[
-				"customer",
-				"Do you know where the cereal aisle is?"
-			],
-			[
-				"todd",
-				"Aisle two."
+		{
+			"unless": ["at_cereal", "queueing", "leaving"],
+			"lines": [
+				[
+					"customer",
+					"Do you know where the cereal aisle is?"
+				],
+				[
+					"todd",
+					"Aisle two."
+				]
 			]
-		],
-		[
-			[
-				"customer",
-				"Excuse me, coming through."
+		},
+		{
+			"if": ["walking"],
+			"lines": [
+				[
+					"customer",
+					"Excuse me, coming through."
+				]
 			]
-		],
+		},
 		[
 			[
 				"customer",
@@ -471,28 +515,34 @@
 				"It's hot."
 			]
 		],
-		[
-			[
-				"customer",
-				"Wasn't there a different brand of milk here last week?"
-			],
-			[
-				"todd",
-				"There was. Then there wasn't."
+		{
+			"unless": ["queueing", "leaving"],
+			"lines": [
+				[
+					"customer",
+					"Wasn't there a different brand of milk here last week?"
+				],
+				[
+					"todd",
+					"There was. Then there wasn't."
+				]
 			]
-		],
+		},
 		[
 			[
 				"customer",
 				"They're saying rain later. My knee's saying it too."
 			]
 		],
-		[
-			[
-				"customer",
-				"Don't mind me. Just looking."
+		{
+			"unless": ["queueing", "leaving"],
+			"lines": [
+				[
+					"customer",
+					"Don't mind me. Just looking."
+				]
 			]
-		],
+		},
 		[
 			[
 				"customer",
@@ -504,22 +554,28 @@
 				"tired"
 			]
 		],
-		[
-			[
-				"customer",
-				"Do you have the lime crisps? My husband's obsessed."
-			],
-			[
-				"todd",
-				"We have forty boxes."
+		{
+			"unless": ["queueing", "leaving"],
+			"lines": [
+				[
+					"customer",
+					"Do you have the lime crisps? My husband's obsessed."
+				],
+				[
+					"todd",
+					"We have forty boxes."
+				]
 			]
-		],
-		[
-			[
-				"customer",
-				"Sorry, I always forget what I came in for."
+		},
+		{
+			"unless": ["queueing", "leaving"],
+			"lines": [
+				[
+					"customer",
+					"Sorry, I always forget what I came in for."
+				]
 			]
-		]
+		}
 	],
 	"examine_register": [
 		[
@@ -668,24 +724,30 @@
 		]
 	],
 	"shopper_chatter_again": [
-		[
-			[
-				"customer",
-				"Still just looking, thanks."
+		{
+			"unless": ["queueing", "leaving"],
+			"lines": [
+				[
+					"customer",
+					"Still just looking, thanks."
+				]
 			]
-		],
+		},
 		[
 			[
 				"customer",
 				"I'm fine, really."
 			]
 		],
-		[
-			[
-				"customer",
-				"Sorry, bit of a hurry."
+		{
+			"if": ["walking"],
+			"lines": [
+				[
+					"customer",
+					"Sorry, bit of a hurry."
+				]
 			]
-		],
+		},
 		[
 			[
 				"customer",
@@ -845,7 +907,7 @@
 		],
 		[
 			"thought",
-			"Space: play or pause. Left and Right: rewind, fast-forward. C: switch camera. M: mark."
+			"Space: play or pause. A and D: rewind, fast-forward. 1 and 2: switch camera. E: mark."
 		]
 	],
 	"footage_mark_wrong": [
@@ -933,7 +995,16 @@
 		],
 		[
 			"todd",
-			"Got it."
+			"Got it, J.R."
+		],
+		[
+			"rookie",
+			"Who's J.R.?"
+		],
+		[
+			"todd",
+			"...Nobody. Someone I used to train.",
+			"tired"
 		]
 	],
 	"rookie_closing": [
@@ -1020,6 +1091,20 @@
 		[
 			"thought",
 			"...There. Just the fridges humming now."
+		]
+	],
+	"closing_goodnight_lost": [
+		[
+			"rookie",
+			"Good work. That's us. Go home, get some sleep."
+		],
+		[
+			"rookie",
+			"And Todd? Don't lose any over that refund. It's only a kettle."
+		],
+		[
+			"todd",
+			"...Night."
 		]
 	],
 	"closing_goodnight": [

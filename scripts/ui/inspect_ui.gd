@@ -3,10 +3,11 @@ extends CanvasLayer
 ## turns it over, zooms in and clicks its parts, to find what's wrong with it.
 ##
 ##   drag (mouse / finger), move keys, left stick   turn it
-##   mouse wheel, + / -                             closer / further
+##   mouse wheel, + / - (inspect_zoom_in / _out)    closer / further
 ##   click / tap a part, or interact (E)            use it (open a lid...),
 ##                                                  and turn the view to it
 ##   Esc, back, or the Done button                  put it down
+##   (`show_done` off: no Done button, for something the story ends on)
 ##
 ## Clue spots glow faintly until they're found, in any order. Clicking one
 ## zooms in with the clue framed; the story plays its line, then the view
@@ -15,7 +16,9 @@ extends CanvasLayer
 ## The object is a copy in its own little 3D world, so the real one in the
 ## level isn't touched. Its script provides make_inspectable(), use_part(part)
 ## (returns a clue name or ""), part_centre(part), glow_targets(found clues),
-## clue_shot(clue, eye) and PART_NAMES for the hover label: see refund_kettle.gd.
+## clue_shot(clue, eye) and PART_NAMES (or part_name(part)) for the hover
+## label; optionally view_distance(), clue_delay(clue) and after_clue(clue):
+## see refund_kettle.gd, cereal_box.gd, paper_stack.gd.
 ##
 ## Mouse cursors (the Cursor autoload): a magnifier over clue spots (greyed
 ## out while a clue is being shown), an open hand over the rest of the object
@@ -29,12 +32,15 @@ extends CanvasLayer
 signal found(clue: String)
 signal closed
 
+const Sound := preload("res://scripts/systems/sound.gd")
 const UI := preload("res://scripts/ui/story_ui.gd")
+const PaperLabel := preload("res://scripts/ui/paper_label.gd")
 const TURN_PER_PIXEL := 0.5     # degrees per 1x pixel dragged
 const TURN_SPEED := 120.0       # degrees per second with keys / stick
 const DRAG_THRESHOLD := 3.0     # 1x pixels: less than this is a click
 const ZOOM_SECONDS := 0.45      # into a clue and back out
-const VIEW_OFFSET := -0.06      # the object sits a little high, clear of the dialogue box
+const VIEW_OFFSET := -0.075     # per metre of distance: the object sits a little high, clear of the dialogue box
+const CLUE_HOLD := 1.4          # seconds on a clue that has no line
 const HIGHLIGHT := preload("res://assets/materials/inspect_highlight.gdshader")
 
 ## The object to inspect (a scene whose root has the inspect functions).
@@ -43,6 +49,15 @@ var object_scene: PackedScene
 var object: Node3D
 ## Clues found so far.
 var clues: Array[String] = []
+## The Done button. Off for views that end by themselves.
+var show_done := true
+## While true the view stays on the clue it's showing, with no key hints: the
+## story ends there.
+var hold_on_clue := false:
+	set(value):
+		hold_on_clue = value
+		if _help:
+			_help.visible = not value
 ## Distance limits for the camera (metres).
 var near_distance := 0.28
 var far_distance := 1.4
@@ -51,10 +66,12 @@ var _root: Control
 var _viewport: SubViewport
 var _screen: TextureRect
 var _camera: Camera3D
-var _label: Label
-var _help: Label
-var _band: ColorRect
-var _done: Control   # the Done button
+var _backdrop: ShaderMaterial
+# Paper labels: the part under the cursor, the key hints, and the Done button.
+var _label: PaperLabel
+var _help: PaperLabel
+var _done: PaperLabel
+var _on_touch := false
 var _scale := 2
 var _yaw := -35.0
 var _pitch := -25.0
@@ -84,6 +101,7 @@ var _glowing: Array = []
 
 func _ready() -> void:
 	layer = 6   # over the game and the CCTV view, under the dialogue box
+	add_to_group("inspect_view")
 	_opened_frame = Engine.get_process_frames()
 	_story_ui = get_tree().get_first_node_in_group("story_ui")
 	_build()
@@ -95,11 +113,19 @@ func _ready() -> void:
 	_glow_material.set_shader_parameter("colour", Color(1.0, 0.86, 0.45))
 	_glow_material.set_shader_parameter("strength", 0.3)
 	_refresh_glow()
-	_pivot = _centre_of_object()
+	if object.has_method("view_distance"):
+		_distance = object.view_distance()
+		near_distance = minf(near_distance, _distance * 0.4)
+	_pivot = object.view_centre() if object.has_method("view_centre") else _centre_of_object()
 	_pivot_goal = _pivot
 	get_viewport().size_changed.connect(_layout)
 	_layout()
-	_layout.call_deferred()   # again, once the Done button has its size
+
+
+## Is Esc for putting this down right now? If not (a clue is being looked at),
+## it opens the pause screen (pause_menu.gd).
+func takes_esc() -> bool:
+	return _finished or not _busy()
 
 
 ## Puts it down: emits `closed` and goes away.
@@ -115,7 +141,11 @@ func finish() -> void:
 func _process(delta: float) -> void:
 	_update_shot(delta)
 	_place_camera()
-	if _busy():
+	if _busy() or _finished:
+		return
+	# (Asked here rather than in _input, so the touch buttons count too.)
+	if Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("pause"):
+		finish()
 		return
 	var turn := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_yaw -= turn.x * TURN_SPEED * delta
@@ -130,8 +160,8 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	# Ray casts into the object's world, once its physics has the latest pose.
 	# What's under the mouse is checked every frame, as the object turns too.
-	_hover_part = "" if _mouse_at.x < 0.0 or _hit(_done, _mouse_at) else _part_at(_to_view(_mouse_at))
-	_label.text = object.PART_NAMES.get(_hover_part, "") if _hover_part != "" and _shot_state == "" else ""
+	_hover_part = "" if _mouse_at.x < 0.0 or (show_done and _hit(_done, _mouse_at)) else _part_at(_to_view(_mouse_at))
+	_show_part(_hover_part if _shot_state == "" else "")
 	_update_cursor()
 	if _click_at.x >= 0.0:
 		var part := _part_at(_click_at)
@@ -153,7 +183,7 @@ func _input(event: InputEvent) -> void:
 	if button:
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			if button.pressed:
-				if _hit(_done, button.position):
+				if show_done and _hit(_done, button.position):
 					finish()
 					return
 				_dragging = true
@@ -164,9 +194,9 @@ func _input(event: InputEvent) -> void:
 				_press_part = ""
 				if _drag_moved < DRAG_THRESHOLD:
 					_click_at = _to_view(button.position)
-		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
+		elif button.is_action_pressed("inspect_zoom_in"):
 			_distance = maxf(near_distance, _distance - 0.06)
-		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif button.is_action_pressed("inspect_zoom_out"):
 			_distance = minf(far_distance, _distance + 0.06)
 		get_viewport().set_input_as_handled()
 		return
@@ -178,16 +208,10 @@ func _input(event: InputEvent) -> void:
 			_yaw -= d.x * TURN_PER_PIXEL
 			_pitch = clampf(_pitch - d.y * TURN_PER_PIXEL, -85.0, 60.0)
 		return
-	var key := event as InputEventKey
-	if key and key.pressed and not key.echo:
-		match key.keycode:
-			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
-				_distance = maxf(near_distance, _distance - 0.08)
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				_distance = minf(far_distance, _distance + 0.08)
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-		finish()
-		get_viewport().set_input_as_handled()
+	if event.is_action_pressed("inspect_zoom_in"):
+		_distance = maxf(near_distance, _distance - 0.08)
+	elif event.is_action_pressed("inspect_zoom_out"):
+		_distance = minf(far_distance, _distance + 0.08)
 
 
 ## Clicks a part: it does its thing (the lid opens) and the view turns to it;
@@ -195,6 +219,7 @@ func _input(event: InputEvent) -> void:
 func _use(part: String) -> void:
 	_pivot_goal = object.part_centre(part)
 	_distance = minf(_distance, 0.5)
+	Sound.play("advance")
 	var clue: String = object.use_part(part)
 	if clue != "":
 		_look_at_clue(clue)
@@ -207,14 +232,20 @@ func _look_at_clue(clue: String) -> void:
 	if _shot.is_empty():
 		return
 	_shot_clue = clue
-	_shot_state = "in"
-	_label.text = ""
+	# Something may happen to it first (a letter unfolding): wait for that.
+	_shot_wait = object.clue_delay(clue) if object.has_method("clue_delay") else 0.0
+	_shot_state = "wait" if _shot_wait > 0.0 else "in"
+	_label.visible = false
 
 
 ## Runs the zoom: in, wait for the line, back out.
 func _update_shot(delta: float) -> void:
 	var step := delta / ZOOM_SECONDS
 	match _shot_state:
+		"wait":
+			_shot_wait -= delta
+			if _shot_wait <= 0.0:
+				_shot_state = "in"
 		"in":
 			_shot_blend = minf(1.0, _shot_blend + step)
 			if _shot_blend >= 1.0:
@@ -225,11 +256,15 @@ func _update_shot(delta: float) -> void:
 				_refresh_glow()
 				found.emit(_shot_clue)
 		"talking":
-			# Hold until the line has come up and been read (or none comes).
+			# Hold until the line has come up and been read (or, with no line,
+			# long enough to see it).
 			_shot_wait += delta
 			var talking: bool = _story_ui != null and (_story_ui.busy or _story_ui.recently_closed())
-			if not talking and (_shot_wait > 0.6 or _story_ui == null):
+			if not talking and not hold_on_clue and (_shot_wait > CLUE_HOLD or _story_ui == null):
 				_shot_state = "out"
+				if object.has_method("after_clue"):
+					object.after_clue(_shot_clue)
+				_refresh_glow()
 		"out":
 			_shot_blend = maxf(0.0, _shot_blend - step)
 			if _shot_blend <= 0.0:
@@ -259,6 +294,26 @@ func _refresh_glow() -> void:
 			glowing.next_pass = _glow_material
 			_glowing.append([mesh, surface, before])
 			mesh.set_surface_override_material(surface, glowing)
+
+
+## Names the part under the cursor ("" = none), with the key if using it does something.
+func _show_part(part: String) -> void:
+	var words := _part_name(part) if part != "" else ""
+	_label.visible = words != ""
+	if words == "":
+		return
+	var cap: Variant = ""
+	if object.part_cursor(part) == "inspect":
+		cap = load(UI.UI_DIR + "prompts/icon_look.png") if _on_touch else "E"
+	if _label.hints != [[cap, words]]:
+		_label.write([[cap, words]])
+		_label.position = Vector2(floorf((_root.size.x - _label.size.x) / 2.0), _root.size.y - 58.0)
+
+
+func _part_name(part: String) -> String:
+	if object.has_method("part_name"):
+		return object.part_name(part)
+	return object.PART_NAMES.get(part, "")
 
 
 func _part_at(at: Vector2) -> String:
@@ -310,14 +365,14 @@ func _place_camera() -> void:
 	var target := _pivot
 	# Up close the clue is centred: the offset that keeps the object clear of
 	# the dialogue box would push it half out of frame.
-	_camera.v_offset = VIEW_OFFSET
+	_camera.v_offset = VIEW_OFFSET * _distance
 	if not _shot.is_empty():
 		var t := smoothstep(0.0, 1.0, _shot_blend)
 		eye = eye.lerp(_shot[0], t)
 		target = target.lerp(_shot[1], t)
 		# Lifted just enough to sit above the dialogue box.
 		var lift: float = -0.1 * _shot[0].distance_to(_shot[1])
-		_camera.v_offset = lerpf(VIEW_OFFSET, lift, t)
+		_camera.v_offset = lerpf(VIEW_OFFSET * _distance, lift, t)
 	_camera.global_position = eye
 	if not eye.is_equal_approx(target):
 		_camera.look_at(target, Vector3.UP)
@@ -351,15 +406,13 @@ func _layout() -> void:
 	_viewport.size = Vector2i(_root.size)
 	_screen.position = Vector2.ZERO
 	_screen.size = _root.size
-	# Along the bottom, above where the dialogue box goes: the help, the name
-	# of what's under the cursor, and Done (the objective has the top right).
-	_help.position = Vector2(0, _root.size.y - 104)
-	_help.size.x = _root.size.x
-	_band.position = Vector2(0, _root.size.y - 106)
-	_band.size = Vector2(_root.size.x, 10)
-	_label.position = Vector2(0, _root.size.y - 120)
-	_label.size.x = _root.size.x
-	_done.position = Vector2(_root.size.x - _done.size.x - 12, _root.size.y - 124)
+	_backdrop.set_shader_parameter("size", _root.size)
+	# The key hints and Done go along the bottom, where the dialogue box covers
+	# them while Todd's talking. On touch the action button is down there, so
+	# Done sits above it.
+	_label.hints = []   # placed again when it's next shown
+	_help.position = Vector2(floorf((_root.size.x - _help.size.x) / 2.0), _root.size.y - 36.0)
+	_done.position = _root.size - _done.size - (Vector2(12.0, 107.0) if _on_touch else Vector2(20.0, 17.0))
 
 
 func _build() -> void:
@@ -367,8 +420,11 @@ func _build() -> void:
 	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_on_touch = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+	_backdrop = ShaderMaterial.new()
+	_backdrop.shader = load("res://assets/materials/ui_lamp.gdshader")
 	var dim := ColorRect.new()
-	dim.color = Color(0.04, 0.04, 0.06, 0.82)
+	dim.material = _backdrop
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
@@ -397,7 +453,6 @@ func _build() -> void:
 	_camera.near = 0.01
 	_camera.far = 20.0
 	_camera.current = true
-	_camera.v_offset = VIEW_OFFSET
 	_viewport.add_child(_camera)
 
 	_screen = TextureRect.new()
@@ -405,19 +460,15 @@ func _build() -> void:
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_screen)
 
-	_label = UI.make_label("", UI.font_regular_outline, UI.FONT_SIZE, UI.NAME)
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label = PaperLabel.new()
+	_label.visible = false
 	_root.add_child(_label)
-	_band = ColorRect.new()   # keeps the help readable over the object
-	_band.color = Color(0.04, 0.04, 0.06, 0.7)
-	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_band)
-	_help = UI.make_label("Drag or move keys: turn it    Wheel or + / -: closer    Click: use or look closer    Esc: put it down",
-			UI.font_small_outline, UI.SMALL_SIZE, UI.TEXT)
-	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_help = PaperLabel.new(true)
+	_help.write([["DRAG", "turn"], ["TAP", "look"]] if _on_touch else
+			[["DRAG", "turn"], ["WHEEL", "closer"], ["CLICK", "look"], ["ESC", "put it down"]])
+	_help.visible = not hold_on_clue
 	_root.add_child(_help)
-	_done = PanelContainer.new()
-	_done.add_theme_stylebox_override("panel", UI.nine_slice("prompts/prompt_panel.png", 4, 3))
-	_done.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_done = PaperLabel.new()
+	_done.write([["", "Done"]])
+	_done.visible = show_done
 	_root.add_child(_done)
-	_done.add_child(UI.make_label(" Done ", UI.font_regular_outline, UI.FONT_SIZE, UI.TEXT))

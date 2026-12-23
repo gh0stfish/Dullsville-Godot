@@ -7,11 +7,13 @@ extends "res://scripts/story/story_director.gd"
 ##   3. About halfway he feels watched: a figure in a coat and cap at the far
 ##      end, by the store. The camera looks back; the streetlight over him
 ##      flickers, and when it comes back he's gone.
-##   4. Todd reaches his door at the end of the street and goes in.
+##   4. Todd reaches his door at the end of the street and goes in
+##      (scenes/interiors/apartment.tscn).
 ##
 ## All the words come from data/dialogue/prologue_street.json.
 
 const DIALOGUE := "res://data/dialogue/prologue_street.json"
+const APARTMENT := "res://scenes/interiors/apartment.tscn"
 
 ## Markers: Spawn, GlanceTrigger (crossing its x starts the glance back),
 ## FigureSpot (where the figure stands).
@@ -29,11 +31,15 @@ const DIALOGUE := "res://data/dialogue/prologue_street.json"
 
 
 func _ready() -> void:
+	Sound.surface = "pavement"
+	Sound.hush(1.0, 0.05)
+	Sound.music("")
+	Sound.ambience("amb_street", 2.5)
 	dialogue_path = DIALOGUE
 	await _setup_story()
 	_interactable(home_door).enabled = false
 	for i in 3:
-		await get_tree().physics_frame
+		await _tick()
 	_run()
 
 
@@ -49,7 +55,7 @@ func _run() -> void:
 	# 2-3. Halfway along, someone's watching.
 	var glance_x: float = points.get_node("GlanceTrigger").global_position.x
 	while player.global_position.x < glance_x or _ui.busy or not player.controls_enabled:
-		await get_tree().physics_frame
+		await _tick()
 	await _glance_back()
 
 	# 4. Home.
@@ -59,11 +65,12 @@ func _run() -> void:
 	_mark([])
 	_ui.set_objective("")
 	player.face(home_door.global_position - player.global_position)
-	await _talk(_lines.thought_home_arrive)
 	set_flag("home")
 	_lock(true)
-	await _ui.fade(1.0, 1.2)
-	_ui.show_card(_lines.to_be_continued)
+	Sound.play("door_open")
+	Sound.ambience("", 1.0)
+	await _ui.fade(1.0, 1.0)
+	_change_level(APARTMENT)
 
 
 ## "Is someone following me?"
@@ -73,6 +80,7 @@ func _glance_back() -> void:
 	player.velocity = Vector3.ZERO
 	var spot: Node3D = points.get_node("FigureSpot")
 	var figure := _spawn_figure(spot)
+	Sound.hush(0.2, 1.2)   # the street goes quiet
 	await _wait(0.3)
 	await _say(_lines.thought_glance_1)
 	_ui.close()
@@ -81,6 +89,7 @@ func _glance_back() -> void:
 
 	# The camera looks back down the street at him.
 	var cam := player.get_viewport().get_camera_3d()
+	Sound.play("low_tone")
 	var look := Node3D.new()
 	add_child(look)
 	look.global_position = player.global_position
@@ -93,6 +102,7 @@ func _glance_back() -> void:
 
 	# The streetlight above him flickers... and when it comes back, he's gone.
 	var lamp: OmniLight3D = setup.nearest_lamp(spot.global_position.x)
+	Sound.play("lamp_flicker")
 	for seconds in [0.12, 0.09, 0.16, 0.07]:
 		lamp.visible = false
 		await _wait(seconds)
@@ -110,6 +120,7 @@ func _glance_back() -> void:
 	cam.target = player
 	look.queue_free()
 	player.face(Vector3(1, 0, 0))
+	Sound.hush(1.0, 2.5)
 	await _talk(_lines.thought_glance_3)
 
 
@@ -132,4 +143,4 @@ func _spawn_figure(spot: Node3D) -> CharacterBody3D:
 
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout

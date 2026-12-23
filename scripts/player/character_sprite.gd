@@ -56,6 +56,9 @@ const RUN := [0, 1, 2, 3]
 @export var run_fps := 12.0
 ## Rows of the 4-row sheets, for the 8 walk-sheet rows.
 const ACTION_ROW := [0, 1, 2, 3, 1, 2, 1, 2]
+## Carrying shows his back on the diagonals away from the camera too, so the
+## box he's holding never shows when he faces away.
+const CARRY_ROW := [0, 1, 2, 3, 1, 2, 3, 3]
 enum Row { DOWN, LEFT, RIGHT, UP, DOWN_LEFT, DOWN_RIGHT, UP_LEFT, UP_RIGHT }
 ## Screen direction in 45° steps (0 = right, counter-clockwise) -> sheet row.
 const OCTANT_ROWS: Array[Row] = [Row.RIGHT, Row.UP_RIGHT, Row.UP, Row.UP_LEFT,
@@ -219,7 +222,7 @@ func _pick_frame(cam: Camera3D, delta: float) -> void:
 	if wanted != "" and (not moving or info.has("walk")):
 		var which: String = info.get("sheet", "actions")
 		_use_sheet(which)
-		var row: int = ACTION_ROW[_row]
+		var row: int = (CARRY_ROW if wanted == "carry" else ACTION_ROW)[_row]
 		var columns: int = SHEET_COLUMNS[which]
 		if moving:
 			_walk_time += delta

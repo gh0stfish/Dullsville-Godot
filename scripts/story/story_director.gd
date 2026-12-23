@@ -16,6 +16,7 @@ const StoryUI := preload("res://scripts/ui/story_ui.gd")
 const Marker := preload("res://scripts/systems/objective_marker.gd")
 const Interactable := preload("res://scripts/systems/interactable.gd")
 const InspectMode := preload("res://scripts/systems/inspect_mode.gd")
+const Sound := preload("res://scripts/systems/sound.gd")
 const TODD_PORTRAITS := "res://assets/characters/todd/todd_portrait_%s%s.png"
 const PORTRAITS := "res://assets/characters/portraits/%s_%s.png"
 ## How close Todd must be for someone to talk to him (metres).
@@ -57,6 +58,25 @@ func _setup_story() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	# The inspect button works in every level.
 	add_child(InspectMode.new())
+
+
+## Swaps this level for the next one (the game keeps the dialogue box and the
+## pixel view). A level run on its own just changes scene.
+func _change_level(path: String) -> void:
+	var game := get_tree().get_first_node_in_group("game")
+	if game:
+		game.change_level(load(path))
+	else:
+		get_tree().change_scene_to_file(path)
+
+
+## The next physics frame, not counting any while the game is paused. For
+## loops that wait for something.
+func _tick() -> void:
+	var tree := get_tree()
+	await tree.physics_frame
+	while tree.paused:
+		await tree.physics_frame
 
 
 func set_flag(flag: String, value: Variant = true) -> void:
@@ -117,9 +137,10 @@ func _end_focus(_focus: String) -> void:
 
 ## The character saying a speaker's lines, or null.
 func _speaker_node(speaker: String) -> Node3D:
-	var who: Node3D = player if speaker == "todd" else speakers.get(speaker)
-	if who == null and speaker != "todd":
-		who = _talker
+	var known: Variant = player if speaker == "todd" else speakers.get(speaker)
+	if not is_instance_valid(known) and speaker != "todd":
+		known = _talker   # nobody by that name, or they've left (a served customer)
+	var who: Node3D = known if is_instance_valid(known) else null
 	if who == null or not is_instance_valid(who) or not "action" in who:
 		return null
 	return who
@@ -160,7 +181,7 @@ func _lock(on: bool) -> void:
 ## Waits until Todd is within `distance` of someone.
 func _wait_until_near(who: Node3D, distance: float) -> void:
 	while is_instance_valid(who) and who.global_position.distance_to(player.global_position) > distance:
-		await get_tree().physics_frame
+		await _tick()
 
 
 ## Puts objective markers over these [node, height] pairs (and removes the old ones).
@@ -244,7 +265,11 @@ func _lines_key(it: Node3D) -> String:
 ##   plain: the same lines every time
 ##   cycle: the next entry each visit, then the last one again and again
 ##   pick_one: a random entry; for people, one "personality" they keep, and
-##     after the first chat a brush-off from "<key>_again" if there is one
+##     after the first chat a brush-off from "<key>_again" if there is one.
+##     An entry can say who or when it suits (see _suits):
+##       {"who": "headphones", "lines": [...]}   only someone wearing them
+##       {"if": ["walking"], "lines": [...]}     only while they're walking
+##       {"unless": ["queueing"], "lines": [...]}  not in the queue
 func _lines_for(it: Node3D) -> Array:
 	var key := _lines_key(it)
 	if not _lines.has(key):
@@ -253,9 +278,34 @@ func _lines_for(it: Node3D) -> Array:
 	if it.cycle:
 		return entry[mini(it.uses, entry.size() - 1)]
 	if it.pick_one:
-		if it.uses > 0 and _lines.has(key + "_again"):
-			return _lines[key + "_again"].pick_random()
-		if not it.has_meta("persona"):
-			it.set_meta("persona", randi() % entry.size())
-		return entry[it.get_meta("persona")]
+		var again: bool = it.uses > 0 and _lines.has(key + "_again")
+		var options := _suiting(_lines[key + "_again"] if again else entry, it.get_parent())
+		if options.is_empty():
+			return []
+		if again:
+			return options.pick_random()
+		# The one they said before, as long as it still suits.
+		if not it.has_meta("persona") or it.get_meta("persona") not in options:
+			it.set_meta("persona", options.pick_random())
+		return it.get_meta("persona")
 	return entry
+
+
+## The entries that suit whoever is talking, as plain lists of lines. Lines
+## written for the way they look ("who") come before the ones anyone can say.
+func _suiting(entries: Array, speaker: Node) -> Array:
+	var traits: Array = speaker.traits() if speaker and speaker.has_method("traits") else []
+	var theirs: Array = []
+	var anyones: Array = []
+	for entry in entries:
+		if entry is Array:
+			anyones.append(entry)
+			continue
+		if entry.get("if", []).any(func(t: String) -> bool: return t not in traits) \
+				or entry.get("unless", []).any(func(t: String) -> bool: return t in traits):
+			continue
+		if not entry.has("who"):
+			anyones.append(entry.lines)
+		elif entry.who in traits:
+			theirs.append(entry.lines)
+	return theirs if not theirs.is_empty() else anyones

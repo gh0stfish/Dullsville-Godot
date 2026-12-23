@@ -51,6 +51,17 @@ const TOPS := [
 ]
 const BOTTOMS := [["trousers", "trousers", "trousers", "shorts"], ["trousers", "trousers", "skirt", "long_skirt"]]
 const HATS: Array[String] = ["cap", "beanie", "flat_cap"]
+## People you can tell apart at a glance, because some lines only suit them
+## (npc.gd `traits`): outfit pieces laid over a random recipe.
+##   headphones  over-ear headphones, for "Back to the music."
+##   jogger      t-shirt, shorts and trainers, moving fast
+##   delivery    a courier's cap, jacket and shoulder bag in matching colours
+const LOOKS := {
+	"headphones": {"hat": "headphones"},
+	"jogger": {"hat": "", "top": "tshirt", "bottom": "shorts", "shoes": "sneakers", "bag": false, "glasses": ""},
+	"delivery": {"hat": "cap", "top": "jacket", "bottom": "trousers", "bag": true},
+}
+const HEADPHONE_COLOURS: Array[Color] = [Color("e8e4dc"), Color("b03e3a"), Color("6ea0c8"), Color("c8a040")]
 ## Glasses are uncommon; sunglasses rarer still.
 const GLASSES: Array[String] = ["glasses", "glasses", "glasses", "sunglasses"]
 
@@ -95,6 +106,18 @@ static func random_recipe(rng: RandomNumberGenerator, gender := -1, build := -1)
 	r.glasses = _pick(rng, GLASSES) if rng.randf() < 0.2 else ""
 	r.hat = _pick(rng, HATS) if rng.randf() < 0.12 else ""
 	r.bag = rng.randf() < 0.15
+	return r
+
+
+## The outfit pieces for one of LOOKS, ready for npc.gd `outfit_overrides`.
+static func look(kind: String, rng: RandomNumberGenerator) -> Dictionary:
+	var r: Dictionary = LOOKS[kind].duplicate()
+	match kind:
+		"headphones":
+			r.accent_colour = _pick(rng, HEADPHONE_COLOURS)
+		"delivery":
+			r.top_colour = Color("2e3a5a")
+			r.accent_colour = Color("d0783c")
 	return r
 
 

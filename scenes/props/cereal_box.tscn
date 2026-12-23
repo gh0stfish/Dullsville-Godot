@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/cereal_box.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/props/cereal_box/cereal_box_swapped.glb" id="2_box"]
+
+[node name="CerealBox" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Set" parent="." instance=ExtResource("2_box")]

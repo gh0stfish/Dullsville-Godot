@@ -9,6 +9,7 @@
 
 	"thought_street_enter": [
 		["thought", "Dark already.", "tired"],
+		["thought", "J.R... I haven't said that name out loud in a long time.", "tired"],
 		["thought", "Home's at the end of the street. Bed. Sleep. Forget about cereal.", "tired"]
 	],
 
@@ -24,10 +25,6 @@
 		["thought", "Just get home.", "tired"]
 	],
 
-	"thought_home_arrive": [
-		["thought", "Home."],
-		["thought", "There. Now it's just a box of cereal on a kitchen table.", "tired"]
-	],
 
 	"street_store_door": [["thought", "My shift's over. I'm not going back in there.", "tired"]],
 	"street_alley": [["thought", "Nothing down there I want to find tonight."]],
@@ -53,16 +50,14 @@
 
 	"passerby_chatter": [
 		[["passerby", "Evening."]],
-		[["passerby", "Sorry, can't stop. Late for the late shift."]],
+		{"if": ["walking"], "lines": [["passerby", "Sorry, can't stop. Late for the late shift."]]},
 		[["passerby", "Cold one tonight, huh?"]],
-		[["passerby", "Hm? Oh. Night."], ["thought", "Back to the music. Fair enough."]],
-		[["passerby", "Number 40? No? Wrong street. Again."]],
-		[["passerby", "(puff) ...Evening! (puff)"]]
+		{"who": "headphones", "lines": [["passerby", "Hm? Oh. Night."], ["thought", "Back to the music. Fair enough."]]},
+		{"who": "delivery", "lines": [["passerby", "Number 40? No? Wrong street. Again."]]},
+		{"who": "jogger", "lines": [["passerby", "(puff) ...Evening! (puff)"]]}
 	],
 	"passerby_chatter_again": [
 		[["passerby", "Night."]],
 		[["passerby", "...Yes?"]]
-	],
-
-	"to_be_continued": "Next: Todd's flat (not built yet)"
+	]
 }

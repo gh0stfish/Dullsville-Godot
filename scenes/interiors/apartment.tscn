@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/apartment/apartment.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/interiors/apartment_setup.gd" id="2_setup"]
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="4_sprite"]
+[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_coat.png" id="5_todd"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
+[ext_resource type="PackedScene" path="res://scenes/props/cereal_box.tscn" id="7_box"]
+[ext_resource type="PackedScene" path="res://scenes/props/paper_stack.tscn" id="8_papers"]
+[ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="10_use"]
+[ext_resource type="Script" path="res://scripts/systems/inspectable.gd" id="11_inspect"]
+[ext_resource type="Script" path="res://scripts/story/prologue_apartment_sequence.gd" id="12_story"]
+
+[sub_resource type="Environment" id="night"]
+background_mode = 1
+background_color = Color(0.043, 0.051, 0.086, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.54, 0.7, 1)
+ambient_light_energy = 0.4
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.5
+
+[sub_resource type="CapsuleShape3D" id="shape_todd"]
+radius = 0.3
+height = 1.8
+
+[node name="Apartment" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Setup" type="Node" parent="." node_paths=PackedStringArray("model")]
+script = ExtResource("2_setup")
+model = NodePath("../Model")
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Lighting"]
+environment = SubResource("night")
+
+[node name="CityGlow" type="DirectionalLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.86603, 0, -0.86603, 0.5, 0, 6, 0)
+light_color = Color(0.55, 0.62, 0.9, 1)
+light_energy = 0.25
+
+[node name="Todd" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.05, -2.8)
+collision_mask = 7
+script = ExtResource("3_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Todd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_todd")
+
+[node name="Sprite" type="Sprite3D" parent="Todd"]
+texture_filter = 0
+billboard = 2
+texture = ExtResource("5_todd")
+offset = Vector2(0, 16)
+pixel_size = 0.0625
+hframes = 6
+vframes = 8
+script = ExtResource("4_sprite")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, -30, 31, -33)
+projection = 1
+current = true
+size = 16.0
+far = 500.0
+script = ExtResource("6_camera")
+target = NodePath("../Todd")
+
+[node name="Table" type="Node3D" parent="."]
+
+[node name="Spot" type="Node3D" parent="Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 0.76, -0.35)
+
+[node name="Use" type="Node3D" parent="Table/Spot"]
+script = ExtResource("10_use")
+prompt = "Put the box down"
+kind = "use"
+reach = 1.5
+enabled = false
+priority = 10
+
+[node name="BoxSetDown" type="Marker3D" parent="Table"]
+transform = Transform3D(-0.86603, 0, -0.50000, 0, 1, 0, 0.50000, 0, -0.86603, -5.38, 0.9454, -0.18)
+
+[node name="CerealBox" parent="Table" instance=ExtResource("7_box")]
+transform = Transform3D(-0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, -0.70711, -5.0, 0.9454, -0.35)
+
+[node name="Inspect" type="Node3D" parent="Table/CerealBox"]
+script = ExtResource("11_inspect")
+reach = 1.6
+enabled = false
+inspect_scene = ExtResource("7_box")
+needs_inspect_mode = false
+
+[node name="Papers" parent="Table" instance=ExtResource("8_papers")]
+transform = Transform3D(0.96593, -0.25882, 0, 0, 0, 1, -0.25882, -0.96593, 0, -4.92, 0.763, -0.52)
+
+[node name="Inspect" type="Node3D" parent="Table/Papers"]
+script = ExtResource("11_inspect")
+prompt = "Look at the papers"
+reach = 1.6
+enabled = false
+inspect_scene = ExtResource("8_papers")
+needs_inspect_mode = false
+show_done = false
+
+[node name="ApartmentSequence" type="Node" parent="." node_paths=PackedStringArray("player", "model", "cereal_box", "table_spot", "box_set_down", "papers")]
+script = ExtResource("12_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+model = NodePath("../Model")
+cereal_box = NodePath("../Table/CerealBox")
+table_spot = NodePath("../Table/Spot")
+box_set_down = NodePath("../Table/BoxSetDown")
+papers = [NodePath("../Table/Papers")]

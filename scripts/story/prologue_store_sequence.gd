@@ -4,8 +4,9 @@ extends "res://scripts/story/story_director.gd"
 ##      struggling with the cereal shelf.
 ##   2. The rookie gives up and comes over (or Todd goes to him first), asks
 ##      Todd to sort the shelf and takes over the till.
-##   3. Todd tidies three messy spots.
-##   4. A woman comes in and goes straight to the counter for a refund. Todd
+##   3. Todd tidies three messy spots. As he picks up the first box a woman
+##      comes in; she browses, then waits at the counter.
+##   4. Back at the till the rookie asks for help: she wants a refund. Todd
 ##      questions her: pick the reply that exposes each lie.
 ##   5. Meanwhile a suspicious man walks in, lingers by the cereal, and leaves
 ##      without buying anything.
@@ -16,7 +17,7 @@ extends "res://scripts/story/story_director.gd"
 ##   8. Closing time. The rookie splits the list: Todd counts the till, mops
 ##      up a spill and pulls the blinds; the rookie serves the last customer
 ##      and switches off the coffee machine. Then the lights.
-##   9. Todd walks out of the front door into the street (street.tscn).
+##   9. Todd goes out of the front door into the street (street.tscn).
 ## Between beats Todd can look at things around the store and chat to
 ## shoppers (lines from the Phaser version of the store).
 ##
@@ -57,6 +58,8 @@ var _rookie_requested := false
 var _rookie_line := 0
 var _fumble_time := 0.0
 var _stranger: CharacterBody3D
+var _lady: CharacterBody3D
+var _lady_waiting := false   # she's at the counter
 
 # The CCTV tape of the suspicious man's visit.
 var _recording: Array = []
@@ -72,6 +75,7 @@ var _closing := false
 var _jobs := {"till": false, "spill": false, "blinds": false, "customer": false, "coffee": false}
 var _has_mop := false
 var _late_customer: Node3D
+var _goodnight := false   # the rookie's saying goodnight: his own jobs stop
 
 var _serve_use: Node3D
 var _serves := 0
@@ -84,6 +88,10 @@ var _tidy_spot: Node3D
 
 
 func _ready() -> void:
+	Sound.surface = "tile"
+	Sound.hush(1.0, 0.05)
+	Sound.ambience("amb_store")
+	Sound.music("mus_store_radio")   # the shop's own radio, up in the ceiling
 	dialogue_path = DIALOGUE
 	speakers.rookie = rookie
 	await _setup_story()
@@ -91,7 +99,7 @@ func _ready() -> void:
 	_setup_interactables()
 	# Let the navigation bake and the NPCs settle first.
 	for i in 5:
-		await get_tree().physics_frame
+		await _tick()
 	_run()
 
 
@@ -120,7 +128,7 @@ func _run() -> void:
 	await _talk(_lines.start)
 	var waited := 0.0
 	while not _rookie_requested and _served < 2 and waited < 35.0:
-		await get_tree().physics_frame
+		await _tick()
 		waited += get_physics_process_delta_time()
 
 	# 2. He gives up and comes over, unless Todd went to him first.
@@ -131,7 +139,7 @@ func _run() -> void:
 		rookie.walk_speed = 1.9   # flustered
 		rookie.walk_to(greet)
 		while not _rookie_requested and rookie.flat_distance_to(greet) > 0.3:
-			await get_tree().physics_frame
+			await _tick()
 			if not rookie.is_walking() and rookie.flat_distance_to(greet) > 0.3:
 				rookie.walk_to(greet)
 	_rookie_phase = "asking"
@@ -153,25 +161,22 @@ func _run() -> void:
 	for spot in mess.get_children():
 		_interactable(spot).enabled = true
 	while _tidied < mess.get_child_count():
-		await get_tree().physics_frame
+		await _tick()
 	_mark([])
 	await _talk(_lines.mess_done)
 	set_flag("shelf_tidied")
 	_rookie_phase = "done"
 
-	# 4. The refund. The suspicious man comes in as she reaches the counter.
-	var lady := _spawn(lady_look, 5150, 1, 1)
-	speakers.lady = lady
-	await _walk(lady, door.inside_point())
-	await _walk(lady, _point("RefundSpot"))
-	lady.face(till.cashier_spot.global_position - lady.global_position)
-	refund_kettle.visible = true   # she puts it down on the counter
-	set_flag("suspicious_man_arrived")
-	_suspicious_visit()
-	# The rookie doesn't shout across the shop: he waits for Todd to come back.
+	# 4. The refund. She came in with the first box (_tidy) and is at the
+	# counter by now, or nearly. The rookie doesn't shout across the shop: he
+	# waits for Todd to come back.
+	var lady := _lady
+	_refund_on_the_counter()
 	_ui.set_objective(_lines.objectives.back_to_till)
 	_mark([[rookie, 2.3]])
 	await _wait_until_near(rookie, EARSHOT)
+	while not refund_kettle.visible:
+		await _tick()
 	_mark([])
 	rookie.face(player.global_position - rookie.global_position)
 	await _talk(_lines.refund_call)
@@ -197,16 +202,18 @@ func _run() -> void:
 	# 5-6. The rookie mentions the man; to the cameras.
 	var wait_for_him := 0.0
 	while is_instance_valid(_stranger) and wait_for_him < 60.0:
-		await get_tree().physics_frame
+		await _tick()
 		wait_for_him += get_physics_process_delta_time()
 	_rookie_phase = "suspicious"
 	_ui.set_objective(_lines.objectives.talk_rookie)
 	_mark([[rookie, 2.3]])
 	while not _rookie_told_about_him:
-		await get_tree().physics_frame
+		await _tick()
 	_mark([])
 	rookie.face(player.global_position - rookie.global_position)
-	await _talk(_lines.rookie_suspicious)
+	# How the refund went is still on his mind.
+	var refund_news: Array = _lines.rookie_after_refund_won if won else _lines.rookie_after_refund_lost
+	await _talk(refund_news + _lines.rookie_suspicious)
 	_rookie_phase = "after"
 	set_flag("cameras_open")
 	_ui.set_objective(_lines.objectives.cameras)
@@ -227,6 +234,7 @@ func _run() -> void:
 	_mark([[monitors, 1.9]])
 	await monitors.interacted
 	_mark([])
+	_ui.set_objective("")   # it would cover the tape's clock
 	monitors.enabled = false
 	await _talk(_lines.monitors)
 	set_flag("check_cameras")
@@ -242,35 +250,31 @@ func _run() -> void:
 	_mark([])
 	box_use.enabled = false
 	await _talk(_lines.examine_swapped_box)
+	Sound.play("box_pickup")
 	_swapped_box().visible = false
 	set_flag("took_box")
 
 	# 8. Closing time.
 	await _closing_time()
 
-	# 9. Out the front door and into the street.
-	get_node("../PlayerWalls/EntranceGate/Shape").set_deferred("disabled", true)
+	# 9. Out the front door and into the street: the level ends in the
+	# doorway (there's nothing outside, and the gate keeps Todd in).
+	get_node("../LookAt/FrontDoor").enabled = false   # "my shift isn't over yet"
 	_ui.set_objective(_lines.objectives.go_home)
-	var outside: Node3D = door.get_node("Outside")
-	_mark([[outside, 1.2]])
-	while player.global_position.distance_to(outside.global_position) > 2.5:
-		await get_tree().physics_frame
+	var way_out: Node3D = door.doorway()
+	_mark([[way_out, 1.2]])
+	while player.global_position.distance_to(way_out.global_position) > 1.4:
+		await _tick()
 	_mark([])
 	_lock(true)
 	_ui.set_objective("")
+	Sound.play("door_chime")
+	Sound.ambience("", 0.8)
 	await _ui.fade(1.0, 0.8)
 	set_flag("left_store")
 	_change_level(STREET)
 
 
-## Swaps this level for the next one (the game keeps the dialogue box and the
-## pixel view). Run on its own, the store just changes scene.
-func _change_level(path: String) -> void:
-	var game := get_tree().get_first_node_in_group("game")
-	if game:
-		game.change_level(load(path))
-	else:
-		get_tree().change_scene_to_file(path)
 
 
 ## Closing time: evening, the list split between Todd and the rookie, then
@@ -280,6 +284,7 @@ func _closing_time() -> void:
 	await _ui.fade(1.0, 0.8)
 	_ui.set_objective("")
 	_ui.show_card(_lines.closing_card)
+	Sound.ambience("amb_fridges")   # nobody left to murmur
 	_closing = true
 	door.enabled = false
 	refund_kettle.visible = false   # put away by the evening
@@ -296,7 +301,7 @@ func _closing_time() -> void:
 	var cam := player.get_viewport().get_camera_3d()
 	if cam and cam.has_method("snap"):
 		cam.snap()
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	_ui.show_card("")
 	await _ui.fade(0.0, 0.8)
 	_lock(false)
@@ -309,29 +314,31 @@ func _closing_time() -> void:
 	_update_closing_objective()
 	_rookie_closing_half()   # he gets on with his half meanwhile
 	while not _all_jobs_done():
-		await get_tree().physics_frame
+		await _tick()
 	_ui.set_objective(_lines.objectives.lights)
 	_mark([[get_node("../ClosingProps/Lights"), 1.6]])
 	while not flags.has("lights_off"):
-		await get_tree().physics_frame
+		await _tick()
 	_mark([])
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	while _ui.busy:
-		await get_tree().physics_frame
-	# The rookie comes over to say goodnight.
+		await _tick()
+	# The rookie comes over to say goodnight (dropping whatever he was doing:
+	# his half of the jobs is done by now).
+	_goodnight = true
 	rookie.set_role("Idle")
 	var near_todd := player.global_position + (rookie.global_position - player.global_position).normalized() * 1.4
 	var walked := 0.0
 	rookie.walk_to(near_todd)
 	while rookie.flat_distance_to(near_todd) > 0.4 and walked < 20.0:
-		await get_tree().physics_frame
+		await _tick()
 		walked += get_physics_process_delta_time()
 		if not rookie.is_walking():
 			rookie.walk_to(near_todd)
 	rookie.stop()
 	rookie.face(player.global_position - rookie.global_position)
 	player.face(rookie.global_position - player.global_position)
-	await _talk(_lines.closing_goodnight)
+	await _talk(_lines.closing_goodnight if flags.get("refund_won", true) else _lines.closing_goodnight_lost)
 	set_flag("shift_ended")
 
 
@@ -389,8 +396,7 @@ func _update_closing_objective() -> void:
 	rows.append(o.closing_rookie)
 	for job in ["customer", "coffee"]:
 		rows.append(("[x] " if _jobs[job] else "[ ] ") + o["closing_" + job])
-	_ui.set_objective("
-".join(rows))
+	_ui.set_objective("\n".join(rows))
 
 
 func _count_till(it: Node3D) -> void:
@@ -400,6 +406,7 @@ func _count_till(it: Node3D) -> void:
 		await _talk(_lines.closing_till_wait)
 		return
 	player.is_interacting = true
+	Sound.play("coins")
 	await _talk(_lines.closing_till)
 	player.is_interacting = false
 	_job_done("till", it)
@@ -416,9 +423,9 @@ func _take_mop(_it: Node3D) -> void:
 	_lock(true)
 	player.face(_it.global_position - player.global_position)
 	player.action = "mop_pickup"
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	get_node("../Fixtures/BackWall/Mop").visible = false
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	player.action = "mop_hold"   # and carries it over to the spill
 	_lock(false)
 	_update_closing_objective()
@@ -435,7 +442,9 @@ func _mop_spill(it: Node3D) -> void:
 	_lock(true)
 	player.face(it.global_position - player.global_position)
 	player.action = "mop"
-	await get_tree().create_timer(2.0).timeout
+	for i in 3:
+		Sound.play("mop", 1.0, 0.1)
+		await get_tree().create_timer(0.68, false).timeout
 	await _talk(_lines.closing_spill_done)
 	get_node("../ClosingProps/Spill").visible = false
 	player.action = ""   # puts it back
@@ -451,6 +460,8 @@ func _lights(it: Node3D) -> void:
 		await _talk(_lines.closing_lights_not_yet)
 		return
 	it.enabled = false
+	Sound.play("light_switch")
+	Sound.music("", 0.15)   # the radio goes off with the lights: just the fridges now
 	_lights_off()
 	await _talk(_lines.closing_lights_off)
 	set_flag("lights_off")
@@ -458,7 +469,7 @@ func _lights(it: Node3D) -> void:
 
 ## The rookie's half: serve the last customer, then the coffee machine.
 func _rookie_closing_half() -> void:
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	_late_customer = door.spawn(true)   # straight to the counter
 	speakers.customer = _late_customer
 	var served := [false]
@@ -468,28 +479,32 @@ func _rookie_closing_half() -> void:
 			c.held = true
 	till.customer_served.connect(on_served)
 	while not served[0] and is_instance_valid(_late_customer):
-		await get_tree().physics_frame
+		await _tick()
 	till.customer_served.disconnect(on_served)
 	await _bark(_lines.customer_late, _late_customer)
 	if is_instance_valid(_late_customer):
 		_late_customer.held = false
 	_job_done("customer")
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	rookie.set_role("Idle")
 	rookie.walk_speed = 2.0   # it's closing time; he wants to go home too
 	await _walk(rookie, _point("CoffeeSpot"))
 	rookie.face(Vector3(0, 0, 1))
 	rookie.is_interacting = true
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	rookie.is_interacting = false
 	get_node("../Fixtures/CoffeeStation/Machine1Light").visible = false
+	Sound.play_at("coffee_off", rookie.global_position)
 	var coffee := get_node("../LookAt/Coffee")
 	coffee.lines_key = "examine_coffee_off"
 	coffee.cycle = false
 	coffee.prompt = "Look"
 	_job_done("coffee")
 	await _bark(_lines.rookie_coffee_done)
-	await _walk(rookie, till.cashier_spot.global_position)
+	# Back to the till, unless it's time to say goodnight first.
+	await _walk(rookie, till.cashier_spot.global_position, func() -> bool: return not _goodnight)
+	if _goodnight or not is_inside_tree():
+		return
 	rookie.walk_speed = 1.4
 	rookie.set_role("Cashier")
 
@@ -497,8 +512,10 @@ func _rookie_closing_half() -> void:
 ## Someone speaking up when there's a gap in the conversation, but only if
 ## Todd is close enough to hear (nobody talks to an empty room).
 func _bark(lines: Array, speaker: Node3D = null) -> void:
-	while _ui.busy or not player.controls_enabled:
-		await get_tree().physics_frame
+	while is_inside_tree() and (_ui.busy or not player.controls_enabled):
+		await _tick()
+	if not is_inside_tree():
+		return
 	var who := speaker if speaker else rookie
 	if is_instance_valid(who) and who.global_position.distance_to(player.global_position) <= EARSHOT * 1.5:
 		await _talk(lines)
@@ -519,7 +536,6 @@ func _evening() -> void:
 	sun.light_color = Color(0.5, 0.58, 0.85)
 	var env: Environment = get_node("../Lighting/WorldEnvironment").environment
 	env.ambient_light_energy = 0.28
-	env.background_color = Color(0.1, 0.11, 0.15)
 
 
 func _lights_off() -> void:
@@ -550,8 +566,10 @@ func _watch_footage() -> void:
 			"to": view.get_node("FootageAisleLook").global_position},
 	]
 	get_tree().root.add_child(footage)
+	Sound.hush(0.15)   # just him and the tape
 	footage.paused_by_story = true
-	await _say(_lines.footage_help)
+	# (On touch screens the keys are buttons under the tape.)
+	await _say(_lines.footage_help if footage.shows_keys() else _lines.footage_help.slice(0, 1))
 	_ui.close()
 	footage.paused_by_story = false
 	var wrong := 0
@@ -577,6 +595,7 @@ func _watch_footage() -> void:
 		_ui.close()
 		footage.paused_by_story = false
 	footage.finish()
+	Sound.hush(1.0)
 	ghost.queue_free()
 	_show_people(people)
 	_swapped_box().visible = true
@@ -610,23 +629,31 @@ func _interrogation(lady: CharacterBody3D) -> bool:
 	_lock(true)
 	player.face(lady.global_position - player.global_position)
 	# "Look first. Talk second." Todd looks for himself: the clue lines play
-	# when he finds them in the inspect view, and any he misses play after,
-	# with the close-ups.
+	# when he finds them in the inspect view. What he misses he can't use: an
+	# answer that "needs" a clue is only there once it's been found. Until then
+	# he can ask for another look instead, which costs nothing.
 	var clue_lines: Dictionary = _lines.inspect.refund_kettle   # clue -> line text
 	var intro: Array = _lines.refund_intro
 	await _say(intro.filter(func(l: Array) -> bool: return not clue_lines.values().has(l[1])))
 	_ui.close()
 	var found: Array = await _look_for_yourself(refund_kettle.get_node("Inspect"), intro, clue_lines)
-	var missed := intro.filter(func(l: Array) -> bool:
-		return clue_lines.values().has(l[1]) and clue_lines.find_key(l[1]) not in found)
-	await _say(missed)
 	var mistakes := 0
 	for claim in _lines.refund_claims:
 		var solved := false
 		while not solved and mistakes < 2:
 			await _say(claim.claim)
 			var options: Array = claim.options
-			var pick: int = await _ui.choose(options.map(func(o: Dictionary) -> String: return o.text))
+			options = options.map(func(o: Dictionary) -> Dictionary:
+				if not o.has("needs") or o.needs in found:
+					return o
+				return {"text": _lines.refund_look_again, "look": true})
+			var pick: int = await _ui.choose(options.map(func(o: Dictionary) -> String: return o.text),
+					_names.get("todd", "Todd"), _portrait("todd", "normal"))
+			if options[pick].has("look"):
+				await _say(_lines.refund_looking)
+				_ui.close()
+				found = await _look_for_yourself(refund_kettle.get_node("Inspect"), intro, clue_lines)
+				continue
 			await _say(options[pick].reply)
 			if options[pick].correct:
 				solved = true
@@ -645,7 +672,7 @@ func _interrogation(lady: CharacterBody3D) -> bool:
 ## interact) and put it down. Each clue found plays its line from `lines`.
 ## Returns the clues found.
 func _look_for_yourself(thing: Node3D, lines: Array, clue_lines: Dictionary) -> Array:
-	var before: String = _ui._objective.text
+	var before: String = _ui.objective
 	_ui.set_objective(_lines.objectives.inspect_kettle)
 	_mark([[thing, 0.6]])
 	var play_clue := func(clue: String) -> void:
@@ -658,7 +685,7 @@ func _look_for_yourself(thing: Node3D, lines: Array, clue_lines: Dictionary) -> 
 	var found: Array = await thing.inspected
 	# A clue line might still be up as the view is put down.
 	while _ui.busy:
-		await get_tree().physics_frame
+		await _tick()
 	thing.found.disconnect(play_clue)
 	_lock(true)
 	_mark([])
@@ -669,6 +696,7 @@ func _look_for_yourself(thing: Node3D, lines: Array, clue_lines: Dictionary) -> 
 ## Walks in, wanders the aisles, lingers by the cereal, leaves.
 func _suspicious_visit() -> void:
 	_stranger = _spawn(stranger_look, 6060, 0, 1)
+	Sound.play_at("door_chime", _stranger.global_position)
 	speakers.stranger = _stranger
 	_stranger.walk_speed = 1.5
 	var look := Interactable.new()
@@ -687,34 +715,60 @@ func _suspicious_visit() -> void:
 				# glance, the real box tucked into the coat. 3.2 seconds.
 				var shelf: Vector3 = -marker.global_basis.z
 				_stranger.face(shelf)
-				await get_tree().create_timer(0.6).timeout
+				await get_tree().create_timer(0.6, false).timeout
 				if not is_instance_valid(_stranger):
 					return
 				_swap_window.x = _rec_time
 				_swapped_box_at = _rec_time + SWAP_PLACED
 				_stranger.is_interacting = true
 				_stranger.action = "swap"
-				await get_tree().create_timer(SWAP_PLACED).timeout
+				await get_tree().create_timer(SWAP_PLACED, false).timeout
 				_swapped_box().visible = true   # it's on the shelf now
-				await get_tree().create_timer(SWAP_LENGTH - SWAP_PLACED).timeout
+				await get_tree().create_timer(SWAP_LENGTH - SWAP_PLACED, false).timeout
 				if not is_instance_valid(_stranger):
 					return
 				_stranger.is_interacting = false
 				_stranger.action = ""
 				_swap_window.y = _rec_time
 				set_flag("box_swapped")
-				await get_tree().create_timer(1.5).timeout
-	await _walk(_stranger, door.inside_point())
-	await _walk(_stranger, door.outside_point())
-	if is_instance_valid(_stranger):
-		_stranger.queue_free()
+				await get_tree().create_timer(1.5, false).timeout
+	await _send_out(_stranger)
 
 
 func _send_out(npc: CharacterBody3D) -> void:
 	await _walk(npc, door.inside_point())
-	await _walk(npc, door.outside_point())
 	if is_instance_valid(npc):
-		npc.queue_free()
+		await _walk(npc, door.door_point())
+	if is_instance_valid(npc):
+		npc.fade_away()
+
+
+## The woman with the refund comes in as Todd picks up the first box, and has
+## a look round like anyone else.
+func _lady_comes_in() -> void:
+	_lady = _spawn(lady_look, 5150, 1, 1)
+	Sound.play_at("door_chime", _lady.global_position)
+	speakers.lady = _lady
+	_lady.came_from_outside = true
+	_lady.set_role("Browsing")
+
+
+## She's seen enough: over to the counter, where she waits.
+func _lady_to_counter() -> void:
+	_lady.set_role("Idle")
+	await _walk(_lady, _point("RefundSpot"))
+	_lady.face(till.cashier_spot.global_position - _lady.global_position)
+	_lady_waiting = true
+
+
+## Once she's at the counter and the shelf is tidy, the kettle goes on the
+## counter, and the suspicious man comes in.
+func _refund_on_the_counter() -> void:
+	while not _lady_waiting:
+		await _tick()
+	refund_kettle.visible = true
+	set_flag("suspicious_man_arrived")
+	_suspicious_visit()
 
 
 # ---- interactions -------------------------------------------------------------
@@ -760,6 +814,7 @@ func _lines_key(it: Node3D) -> String:
 func _do_action(action: String) -> void:
 	match action:
 		"blinds":
+			Sound.play("blinds")
 			_set_blinds(not _blinds_down)
 
 
@@ -802,6 +857,7 @@ func _on_rookie() -> void:
 
 func _on_served(_customer: Node3D) -> void:
 	_served += 1
+	Sound.play_at("register", till.serve_spot.global_position)
 
 
 ## Todd rings up the customer at the counter (before the rookie takes over).
@@ -842,11 +898,13 @@ func _start_focus(focus: String) -> void:
 	_closeup.global_position = shot[0]
 	_closeup.look_at(shot[1], Vector3.UP)
 	_closeup.current = true
+	_ui.close_up = true
 
 
 func _end_focus(_focus: String) -> void:
 	if _closeup == null:
 		return
+	_ui.close_up = false
 	if is_instance_valid(_closeup_from):
 		_closeup_from.current = true
 		if _closeup_from.has_method("snap"):
@@ -885,13 +943,14 @@ func _focus_shot(focus: String) -> Array:
 ## Through a door: fade out, move Todd, put the camera on him, fade in.
 func _go_to(where: Vector3) -> void:
 	_lock(true)
+	Sound.play("door_open")
 	await _ui.fade(1.0, 0.35)
 	player.global_position = where + Vector3(0, 0.05, 0)
 	player.velocity = Vector3.ZERO
 	var cam := player.get_viewport().get_camera_3d()
 	if cam and cam.has_method("snap"):
 		cam.snap()
-	await get_tree().physics_frame
+	await _tick()
 	await _ui.fade(0.0, 0.35)
 	_lock(false)
 
@@ -911,13 +970,18 @@ func _tidy(spot: Node3D) -> void:
 	if not it.enabled:
 		return
 	it.enabled = false
+	if _lady == null:
+		_lady_comes_in()   # with the first box
 	player.action = ""
 	player.is_interacting = true
 	_tidy_spot = spot
+	Sound.play("shelf")
 	await _talk([_lines.mess[_tidied % _lines.mess.size()]])
 	player.is_interacting = false
 	spot.visible = false
 	_tidied += 1
+	if _tidied == mess.get_child_count() - 1:
+		_lady_to_counter()   # one to go: she's there before Todd is
 	# He carries what he's picked up until the shelf is done.
 	player.action = "carry" if _tidied < mess.get_child_count() else ""
 	if _tidied < mess.get_child_count():
@@ -928,13 +992,14 @@ func _tidy(spot: Node3D) -> void:
 
 # ---- NPC helpers -----------------------------------------------------------------
 
-## Walks an NPC to a point; keeps trying if it gets pushed off course.
-func _walk(npc: CharacterBody3D, point: Vector3) -> void:
+## Walks an NPC to a point; keeps trying if it gets pushed off course. Gives
+## up if `keep_going` (optional) says to stop, or the level has been left.
+func _walk(npc: CharacterBody3D, point: Vector3, keep_going := Callable()) -> void:
 	if not is_instance_valid(npc):
 		return
 	npc.walk_to(point)
-	while is_instance_valid(npc) and npc.flat_distance_to(point) > 0.25:
-		await get_tree().physics_frame
+	while is_inside_tree() and is_instance_valid(npc) and npc.flat_distance_to(point) > 0.25 			and (not keep_going.is_valid() or keep_going.call()):
+		await _tick()
 		if is_instance_valid(npc) and not npc.is_walking() and not npc.held and npc.flat_distance_to(point) > 0.25:
 			npc.walk_to(point)
 
@@ -950,6 +1015,7 @@ func _spawn(look: Dictionary, look_seed: int, gender: int, build: int) -> Charac
 	npc.gender = gender
 	npc.build = build
 	npc.outfit_overrides = look
-	npc.position = container.to_local(door.outside_point())
+	npc.position = container.to_local(door.door_point())
 	container.add_child(npc)
+	npc.fade_in()
 	return npc

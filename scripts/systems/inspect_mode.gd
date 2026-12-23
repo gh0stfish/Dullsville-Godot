@@ -86,7 +86,7 @@ func _can_toggle() -> bool:
 func _light_up() -> void:
 	var player: Node3D = get_tree().get_first_node_in_group("player")
 	for it in get_tree().get_nodes_in_group("inspectables"):
-		if not it.is_visible_in_tree() or it.inspect_scene == null:
+		if not it.is_visible_in_tree() or it.inspect_scene == null or not it.needs_inspect_mode:
 			continue
 		if player and it.global_position.distance_to(player.global_position) > radius:
 			continue

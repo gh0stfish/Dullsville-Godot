@@ -30,9 +30,11 @@ const EDGE_SHADER := preload("res://assets/materials/pixel_edges.gdshader")
 ## Hide Label3D text (sign lettering). At 16 px/m it's too small to read and
 ## breaks up into white specks; signs need pixel-font art instead.
 @export var hide_3d_text := true
-@export var show_info := true
+## The size, scale and test keys, top left. For testing, not for players.
+@export var show_info := false
 
 var _index := 0
+var _scale_mode_before := Window.CONTENT_SCALE_MODE_DISABLED
 var _edges: MeshInstance3D
 var _camera: Camera3D
 
@@ -51,6 +53,7 @@ func _ready() -> void:
 
 	# Lay the view out in real window pixels, not the project's stretch units.
 	var window := get_window()
+	_scale_mode_before = window.content_scale_mode
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	if not OS.has_feature("mobile") and window.mode == Window.MODE_WINDOWED:
 		var want := Vector2i(1280, 720)
@@ -62,6 +65,11 @@ func _ready() -> void:
 	add_to_group("game")
 	_layout()
 	_bind_level()
+
+
+## Back to the opening screen: it's laid out the way it was before the game.
+func _exit_tree() -> void:
+	get_window().content_scale_mode = _scale_mode_before
 
 
 ## Swaps the level in the view for a new one (the store for the street...).

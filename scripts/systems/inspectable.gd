@@ -20,6 +20,12 @@ const InspectUI := preload("res://scripts/ui/inspect_ui.gd")
 @export var highlight: Node3D
 ## Marker height above this node.
 @export var marker_height := 0.6
+## Hidden until inspect mode is on (things to spot). Off: an ordinary
+## "Inspect" anyone can use, like papers on a table.
+@export var needs_inspect_mode := true
+
+## The view's Done button. Off when the story ends the view itself.
+@export var show_done := true
 
 ## Every clue found in it so far (over all looks).
 var clues: Array[String] = []
@@ -38,7 +44,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	enabled = false   # inspect mode turns it on
+	if needs_inspect_mode:
+		enabled = false   # inspect mode turns it on
 	interacted.connect(open_view)
 
 
@@ -57,6 +64,7 @@ func open_view() -> void:
 	_view = InspectUI.new()
 	_view.object_scene = inspect_scene
 	_view.clues = clues.duplicate()
+	_view.show_done = show_done
 	_view.found.connect(func(clue: String) -> void:
 		if clue not in clues:
 			clues.append(clue)
@@ -74,6 +82,18 @@ func open_view() -> void:
 	var mode := get_tree().get_first_node_in_group("inspect_mode")
 	if mode:
 		mode.set_active(false)
+
+
+## Puts the inspect view down from the story (e.g. once the last clue is found).
+func close_view() -> void:
+	if _view:
+		_view.finish()
+
+
+## Keeps the view on the clue it's showing, until close_view().
+func hold_view() -> void:
+	if _view:
+		_view.hold_on_clue = true
 
 
 func is_open() -> bool:

@@ -126,8 +126,12 @@ var LEGS_DIAG = ['...OJJKOJJKO....', '...OJJKOJJKO....', '...OJJKOJJKO....',
   '..OFGFFOFGFFO...', '..OFFFFOFFFFO...', '..OOOOO.OOOOO...'];
 var SIDE_LEGS_IDLE = ['......OJJKO.....', '......OJJKO.....', '......OJJKO.....',
   '.....OFFFGO.....', '....OFFFFFO.....', '....OOOOOOO.....'];
-var SIDE_LEGS_STEP = ['.....OJJJKO.....', '....OJJKOKKO....', '...OJJKO.OKKO...',
-  '..OFFFGO..OKKO..', '.OFFFFFO..OFFFO.', '.OOOOOOO..OOOOO.'];
+// Mid-stride, both legs the same thickness with the same shoe (the far one in shade).
+// STEP: near leg in front. STEP_FAR: the other half of the walk, far leg in front.
+var SIDE_LEGS_STEP = ['.....OJJJKKO....', '....OJJKOKKKO...', '...OJJKOOKKKO...',
+  '..OFFFGO.OFFFGO.', '.OFFFFFOOFFFFFO.', '.OOOOOOOOOOOOOO.'];
+var SIDE_LEGS_STEP_FAR = ['.....OKKJJKO....', '....OKKKOJJKO...', '...OKKKOOJJKO...',
+  '..OFFFGO.OFFFGO.', '.OFFFFFOOFFFFFO.', '.OOOOOOOOOOOOOO.'];
 
 // Bodies, rows 15-25, per outfit. `reach` lifts the hands for the interact frame
 // (columns 0-2, mirrored); `arm`/`armReach` are the near arm in the side view.
@@ -222,7 +226,7 @@ function buildSheet(outfit) {
   var dl = walkRow(HEAD_DL.concat(o.dl, LEGS_DIAG), null, 7);
   var ul = walkRow(HEAD_UL.concat(o.ul, LEGS_DIAG), null, 7);
   var left = [
-    sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE), sideFrame(o, SIDE_LEGS_STEP, ARM_FWD), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE),
+    sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE), sideFrame(o, SIDE_LEGS_STEP_FAR, ARM_FWD), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE),
     sideFrame(o, SIDE_LEGS_STEP, ARM_BACK), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE), sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE, true)
   ];
   // [frames, mirrored] per sheet row: down, left, right, up, down-left, down-right, up-left, up-right
@@ -301,6 +305,8 @@ function buildActions(outfit) {
   var fr = function (rows) { return frameFromRows(rows); };
   var front = function (R, isBack) {
     var lift = function (side) { return liftLeg(both(R), side); };
+    // From behind, his back hides the box completely.
+    var boxed = function (rows, y) { return isBack ? fr(rows) : withBox(fr(rows), 3, y); };
     return [
       fr(oneHandForward(R, o, 1)), fr(oneHandForward(R, o, 0)),
       fr(armRaised(R, outfit, 1)), fr(isBack ? armRaised(R, outfit, 0) : shiftEyesRows(armRaised(R, outfit, 1), -1)),
@@ -309,8 +315,8 @@ function buildActions(outfit) {
       fr(isBack ? R : shiftEyesRows(R, -1)), fr(bobRows(isBack ? R : shiftEyesRows(R, 1))),
       fr(R), fr(R), fr(R), fr(R), fr(R), fr(R),
       fr(sitRows(R)),
-      withBox(fr(both(R)), 3, 16), withBox(fr(lift(1)), 3, 16), withBox(fr(bobRows(both(R))), 3, 15),
-      withBox(fr(lift(0)), 3, 16), withBox(fr(bobRows(both(R))), 3, 15)
+      boxed(both(R), 16), boxed(lift(1), 16), boxed(bobRows(both(R)), 15),
+      boxed(lift(0), 16), boxed(bobRows(both(R)), 15)
     ];
   };
   var idle = sideFrame(o, SIDE_LEGS_IDLE, ARM_NONE);
@@ -323,7 +329,7 @@ function buildActions(outfit) {
     idle, idle, idle, idle, idle, idle,
     sideFrame(o, SIDE_LEGS_SIT, ARM_NONE),
     withBox(reachS(SIDE_LEGS_IDLE), 0, 13), withBox(reachS(SIDE_LEGS_STEP), 0, 13), withBox(bobCanvas(reachS(SIDE_LEGS_IDLE)), 0, 12),
-    withBox(reachS(SIDE_LEGS_STEP), 0, 13), withBox(bobCanvas(reachS(SIDE_LEGS_IDLE)), 0, 12)
+    withBox(reachS(SIDE_LEGS_STEP_FAR), 0, 13), withBox(bobCanvas(reachS(SIDE_LEGS_IDLE)), 0, 12)
   ];
   var rows = [[front(F, false), false], [side, false], [side, true], [front(Bk, true), false]];
   var sheet = new Canvas(FW * ACTION_NAMES.length, FH * 4);
@@ -500,7 +506,8 @@ function outfitPalette(name) {
   return pal;
 }
 
-function drawTodd() {
+// Todd's walk and actions sheets only (no portraits).
+function drawToddSheets() {
   var outfits = ['coat', 'uniform'];
   for (var i = 0; i < outfits.length; i++) {
     var pal = outfitPalette(outfits[i]), sheet = buildSheet(outfits[i]);
@@ -510,6 +517,10 @@ function drawTodd() {
     writePng(OUT + 'todd_' + outfits[i] + '_actions.png', actions, pal, 1);
     if (PREVIEW) writePng(PREVIEW + 'todd_' + outfits[i] + '_actions_x4.png', actions, pal, 4);
   }
+}
+
+function drawTodd() {
+  drawToddSheets();
   var moods = ['normal', 'angry', 'tired', 'surprised'];
   for (var m = 0; m < moods.length; m++) {
     writePng(OUT + 'todd_portrait_' + moods[m] + '.png', buildPortrait(moods[m], 'coat'), outfitPalette('coat'), 1);

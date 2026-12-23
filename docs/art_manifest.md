@@ -15,12 +15,14 @@ Redraw any group with `tools/libresprite/run_pixel_script.sh <script> [preview_f
 |---|---|---|
 | `dullsville_regular.fnt` | dialogue, choices, menus. Caps 7 px, x-height 5, descenders 2, line 11 | 9, 18, 27 |
 | `dullsville_regular_outline.fnt` | the same with a baked 1 px dark outline, for text straight over the game (prompt, objective, cards) | 9, 18, 27 |
+| `dullsville_type.fnt` | typewriter, for writing on paper: speech, answers, names. Same metrics as regular | 9, 18, 27 |
+| `dullsville_type_italic.fnt` | the same, slanted: what Todd is thinking | 9, 18, 27 |
 | `dullsville_small.fnt` | labels, signs, prices, CCTV readout. 5 px capitals (lower case shows as capitals) | 5, 10, 15 |
 | `dullsville_small_outline.fnt` | small with outline | 5, 10, 15 |
 
 Glyphs are white, so `font_color` tints them; the baked outline stays dark. Bitmap fonts ignore `outline_size`, so use the
 `_outline` fonts instead. Imports use `scaling_mode = 2` (integer only). ASCII plus … — ‘ ’ “ ” °.
-Script: `tools/libresprite/draw_fonts.js`.
+Scripts: `tools/libresprite/draw_fonts.js`; the typewriter pair is `draw_type_font.js`.
 
 ## 2. Dialogue UI — `assets/ui/dialogue/`
 
@@ -34,6 +36,21 @@ Script: `tools/libresprite/draw_fonts.js`.
 | `choice_cursor.png` | 16x7 | 2 frames of 8x7: the choice pointer, nudges right |
 | `choice_highlight.png` | 8x8 | nine-slice, margins 2: bar behind the picked choice |
 
+**Paper dialogue (in use, `scripts/ui/story_ui.gd`)** — script `tools/libresprite/draw_paper_ui.js`. The middles of the
+nine-slices repeat (axis stretch = Tile), so the paper grain and torn edge keep their shape.
+
+| File | Size | How to use |
+|---|---|---|
+| `card.png` | 116x84 | nine-slice, margins left 4, top 16, right 16, bottom 4: index card for speech and answers |
+| `scrap.png` | 104x76 | nine-slice, margins left 4, top 8, right 4, bottom 4: torn scrap for Todd's thoughts |
+| `photo.png` | 72x78 | the print; the 64x64 portrait sits at (4, 4) over its dusk sky |
+| `photo_corners.png` | 76x82 | album corners, over the portrait, at (-2, -2) from the photo |
+| `cup_ring.png`, `next_mark.png`, `pick_mark.png` | 35x35, 7x4, 4x7 | white, tinted in code |
+
+Shaders in `assets/materials/`: `ui_paper` (ruled lines, lamplight, light on the picked answer), `ui_photo` (faded
+portraits), `ui_dim` (the game behind goes dim and pale). `panel_thought`, `name_tab`, `portrait_frame`, `next_arrow`,
+`panel`, `choice_cursor` and `choice_highlight` above are the old look and no longer used by the game.
+
 ## 3. Interaction UI — `assets/ui/prompts/`, `assets/ui/touch/`, `assets/ui/objective/`
 
 - **Key caps** (`prompts/key_*.png`, 12 px tall): `e c m q f r` (11 wide), `left right up down` (11), `esc tab` (17),
@@ -45,6 +62,39 @@ Script: `tools/libresprite/draw_fonts.js`.
 - **Objective** (`objective/`): `marker.png` 36x12 = 4 frames of 9x12, a turning diamond: use as a billboard Sprite3D
   (pixel_size 1/16) in place of the BoxMesh in `objective_marker.gd`. `arrow.png` 9x9 points right: rotate it at the
   screen edge when the target is off screen. `panel.png` 12x12 nine-slice margins 4 + `icon.png` 7x9 for the objective text.
+
+**Paper list, prompts and evidence tag (in use, `scripts/ui/story_ui.gd`)** — same script as the paper dialogue,
+`draw_paper_ui.js`. The nine-slice middles repeat (Tile), and the game draws each one's shadow.
+
+| File | Size | How to use |
+|---|---|---|
+| `objective/list.png` | 104x60 | nine-slice, margins left 4, top 4, right 4, bottom 8: the torn-off to-do list |
+| `objective/tick_box.png`, `tick.png` | 8x8 | white, tinted in code; the tick goes at (1, -1) from its box |
+| `objective/evidence_tag.png` | 89x24 | nine-slice, margins left 37, right 4, always 24 tall; the tag starts at x 17, after its string |
+| `prompts/label.png` | 16x17 | nine-slice margins 3: every small label (`scripts/ui/paper_label.gd`): prompts, the inspect view's part names, key hints and Done |
+| `prompts/key_cap.png` | 9x11 | nine-slice margins 2: dark cap for the key's letter (small font), or on touch an `icon_*` |
+| `pause/folder.png` | 120x40 | nine-slice, margins left 98, top 18, right 6, bottom 6: the pause menu's case folder; the tab is the top 13 px. The page in it is `dialogue/card.png` |
+| `story/slip.png` | 104x34 | nine-slice, margins left 4, top 8, right 4, bottom 8: the slip between scenes, torn top and bottom (`show_card()` in `story_ui.gd`) |
+| `touch/stick_ring.png`, `touch/stick_well.png` | 60x60 | the touch stick: the ring a cup left, and the dark inside it. White, tinted in `touch_controls.gd` |
+| `touch/stick_knob.png` | 28x28 | the disc of paper that moves |
+| `touch/rewind.png` | 8x7 | rewind on the CCTV's touch notes, white, tinted; flipped for fast-forward |
+
+The other touch buttons are typed notes (`scripts/ui/touch_note.gd`), torn from `objective/list.png`. No longer used by the
+game: `objective/panel`, `objective/icon`, `key_e`, `prompt_panel`, and the old `touch/joystick_*` and `touch/button_*`. Shader `ui_lamp` (in `assets/materials/`) is the dark and the warm light behind an inspected object.
+
+**The opening screen (in use, `scripts/ui/title_screen.gd`)** — `assets/ui/title/`, same script. The folder's back and tab are
+`pause/folder.png`, its page `dialogue/card.png`. Shader `ui_lamplight` is the one lamp over the desk.
+
+| File | Size | How to use |
+|---|---|---|
+| `desk.png` | 384x174 | three planks, tiles both ways |
+| `cover.png` | 104x72 | nine-slice margins 4: the front of the folder, and its other side |
+| `casefiles.png`, `casefiles_page.png` | 30 and 20 tall | the series name in slab letters: for the label on the folder, and for the page. White, tinted in the game |
+| `dullsville_page.png`, `dullsville_stamp.png` | 26 tall, and with its frame | this game's name: for the page, and as a rubber stamp. White, tinted |
+| `clip.png`, `pencil.png` | 10x19, 84x18 | paper clip, pencil |
+| `photo.png`, `splash.png` | 180x149, 576x324 | taken from the game by `tools/title_pictures.gd` (run it again if the shop or this screen changes): the shop as an old print, and the shut folder that Godot shows while it starts |
+
+The lettering is worked out by `glyph()` in `draw_paper_ui.js` for any height; it only has the letters of CASEFILES and DULLSVILLE.
 
 ## 4. CCTV footage overlay — `assets/ui/cctv/`
 

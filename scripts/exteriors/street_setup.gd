@@ -9,6 +9,10 @@ extends Node
 ## Put it before the navigation region in the scene tree, so the collision
 ## exists when the walkable area is baked.
 
+const Sound := preload("res://scripts/systems/sound.gd")
+## How far off (metres along the street) a car's sound starts: it takes three
+## seconds, and is loudest halfway, as the car goes by.
+const CAR_HEARD := 13.5
 const TREE := preload("res://scenes/props/street_tree.tscn")
 
 ## The instanced .glb scenes.
@@ -59,7 +63,10 @@ func _physics_process(delta: float) -> void:
 		if entry[2] > 0.0:
 			entry[2] -= delta
 			continue
+		var before := _still_to_come(car, entry[1])
 		car.position.x += entry[1] * car_speed * delta
+		if before > CAR_HEARD and _still_to_come(car, entry[1]) <= CAR_HEARD:
+			Sound.play("car_pass", 1.0, 0.08)
 		if absf(car.position.x) > street_half_length + 8.0:
 			# Off the end of the street: come back the other way after a while.
 			entry[1] = -entry[1]
@@ -67,6 +74,13 @@ func _physics_process(delta: float) -> void:
 			car.position.z = -car.position.z
 			car.rotate_y(PI)
 			entry[2] = randf_range(2.0, 7.0)
+
+
+## How far a car still has to go before it's level with Todd (less than 0 once
+## it's gone by).
+func _still_to_come(car: Node3D, direction: float) -> float:
+	var todd := get_tree().get_first_node_in_group("player") as Node3D
+	return (todd.global_position.x - car.global_position.x) * direction if todd else 0.0
 
 
 func _light(node: Node) -> void:
