@@ -57,6 +57,8 @@ func _ready() -> void:
 	Sound.hush(1.0, 0.05)
 	Sound.music("")
 	Sound.ambience("")
+	# The game's pixel view turns the window's stretching off (pixel_renderer.gd).
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	_build()
 	_write_menu()
 	get_viewport().size_changed.connect(_layout)

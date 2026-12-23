@@ -74,6 +74,8 @@ func _ready() -> void:
 
 
 func _layout() -> void:
+	if not is_inside_tree():
+		return   # on its way out (quitting to the menu)
 	var window := get_viewport().get_visible_rect().size
 	_scale = UI.ui_scale(window.y)
 	_root.scale = Vector2(_scale, _scale)

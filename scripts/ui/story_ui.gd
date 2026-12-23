@@ -588,6 +588,8 @@ func _update_dim(delta: float) -> void:
 
 ## Lays the 1x UI out over the window at the whole-number scale.
 func _layout() -> void:
+	if not is_inside_tree():
+		return   # on its way out (quitting to the menu)
 	var window := get_viewport().get_visible_rect().size
 	var s := ui_scale(window.y)
 	_root.scale = Vector2(s, s)

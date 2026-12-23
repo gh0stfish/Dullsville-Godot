@@ -34,7 +34,6 @@ const EDGE_SHADER := preload("res://assets/materials/pixel_edges.gdshader")
 @export var show_info := false
 
 var _index := 0
-var _scale_mode_before := Window.CONTENT_SCALE_MODE_DISABLED
 var _edges: MeshInstance3D
 var _camera: Camera3D
 
@@ -53,7 +52,6 @@ func _ready() -> void:
 
 	# Lay the view out in real window pixels, not the project's stretch units.
 	var window := get_window()
-	_scale_mode_before = window.content_scale_mode
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	if not OS.has_feature("mobile") and window.mode == Window.MODE_WINDOWED:
 		var want := Vector2i(1280, 720)
@@ -65,11 +63,6 @@ func _ready() -> void:
 	add_to_group("game")
 	_layout()
 	_bind_level()
-
-
-## Back to the opening screen: it's laid out the way it was before the game.
-func _exit_tree() -> void:
-	get_window().content_scale_mode = _scale_mode_before
 
 
 ## Swaps the level in the view for a new one (the store for the street...).
@@ -152,9 +145,11 @@ func _layout() -> void:
 	_container.position = ((window - Vector2(res) * s) / 2.0).floor()
 
 
-## A screen-covering quad on the camera that draws the edge lines.
+## A screen-covering quad on the camera that draws the edge lines. Phones do
+## without: their renderers can't give it the surface directions it needs, and
+## it would be a grey square over Todd.
 func _add_edges() -> void:
-	if _camera == null:
+	if _camera == null or RenderingServer.get_current_rendering_method() != "forward_plus":
 		return
 	var material := ShaderMaterial.new()
 	material.shader = EDGE_SHADER

@@ -14,9 +14,8 @@ config/name="Casefiles Dullsville"
 run/main_scene="res://scenes/main/title.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.047, 0.047, 0.063, 1)
-boot_splash/stretch_mode=1
-boot_splash/image="res://assets/ui/title/splash.png"
 boot_splash/use_filter=false
+boot_splash/image="res://assets/ui/title/splash.png"
 config/icon="res://icon.svg"
 
 [autoload]
