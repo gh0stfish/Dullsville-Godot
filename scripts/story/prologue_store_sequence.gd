@@ -284,7 +284,7 @@ func _closing_time() -> void:
 	await _ui.fade(1.0, 0.8)
 	_ui.set_objective("")
 	_ui.show_card(_lines.closing_card)
-	Sound.ambience("amb_fridges")   # nobody left to murmur
+	Sound.ambience("amb_fridges")   # the vents are off, and there's nobody left to browse
 	_closing = true
 	door.enabled = false
 	refund_kettle.visible = false   # put away by the evening

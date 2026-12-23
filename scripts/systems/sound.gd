@@ -11,21 +11,34 @@ extends Node
 ##
 ## It lives in the root, so a sound carries on from one level to the next. The
 ## files are in assets/audio: any of them can be swapped for a recording with
-## the same name. How loud each one plays is in LOUDNESS (1 = as recorded).
+## the same name. How loud each one plays is in LOUDNESS (1 = as recorded), and
+## TAKES lists the ones with several recordings (ui_select_0, _1...): ask for
+## "ui_select" and you get one of them, never the same one twice running.
 
 const DIR := "res://assets/audio/"
 const LOUDNESS := {
-	"amb_store": 0.5, "amb_street": 0.65, "amb_apartment": 0.22, "amb_fridges": 0.45,
-	"mus_store_radio": 0.16, "mus_apartment": 0.55,
+	"amb_store": 0.25, "amb_street": 0.65, "amb_apartment": 0.22, "amb_fridges": 0.32,
+	"mus_menu": 0.5, "mus_store_radio": 0.16, "mus_apartment": 0.55,
 	"advance": 0.2, "blip": 0.2, "blip_thought": 0.16,
-	"ui_move": 0.25, "ui_select": 0.4, "toast": 0.4, "page_turn": 0.5,
+	"ui_move": 0.22, "ui_select": 0.65, "ui_back": 0.5, "ui_open": 0.5, "ui_tap": 0.55, "ui_stamp": 0.7,
+	"toast": 0.4, "page_turn": 0.5,
 	"door_chime": 0.35, "door_open": 0.5, "door_close": 0.5, "register": 0.4,
 	"shelf": 0.55, "box_pickup": 0.65, "box_open": 0.7, "ticket": 0.6, "paper": 0.55,
 	"coins": 0.5, "mop": 0.6, "blinds": 0.6, "coffee_off": 0.5, "light_switch": 0.75,
 	"cctv_click": 0.5, "cctv_rewind": 0.35, "cctv_static": 0.28, "cctv_mark": 0.45,
 	"car_pass": 0.45, "lamp_flicker": 0.5, "low_tone": 0.6,
 	"step_tile": 0.2, "step_pavement": 0.26, "step_wood": 0.24,
+	"pick_packet": 0.3, "pick_box": 0.3, "pick_tin": 0.3, "pick_bottle": 0.3,
+	"pick_fridge": 0.3, "pick_freezer": 0.3, "pick_bag": 0.25,
 }
+const TAKES := {
+	"ui_select": 3, "ui_tap": 2, "step_tile": 3, "step_pavement": 3, "step_wood": 3,
+	"pick_packet": 2, "pick_box": 2, "pick_tin": 2, "pick_bottle": 2,
+	"pick_fridge": 2, "pick_freezer": 2, "pick_bag": 2,
+}
+## Where a track goes back to when it gets to the end, in seconds (the rest go
+## back to the start). See tools/audio/make_menu_theme.py.
+const LOOP_FROM := {"mus_menu": 8.0}
 ## How far off (metres) play_at() can still be heard.
 const EARSHOT := 45.0   # right across the shop
 const SILENT := -60.0
@@ -38,7 +51,7 @@ static var _instance: Node
 var _playing := {"Ambience": null, "Music": null}   # bus -> its AudioStreamPlayer
 var _names := {"Ambience": "", "Music": ""}
 var _hush_tween: Tween
-var _last_step := -1
+var _last_take := {}   # sound -> which of its TAKES was played last
 
 
 static func play(sound: String, loudness := 1.0, wobble := 0.0) -> void:
@@ -84,13 +97,13 @@ func _init() -> void:
 
 
 func _play(sound: String, loudness: float, wobble: float) -> void:
-	var stream := _load(sound)
+	var stream := _load(_take(sound))
 	if stream == null or loudness < 0.01:
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.bus = "Effects"
-	player.volume_db = linear_to_db(LOUDNESS.get(sound, LOUDNESS.get(sound.left(-2), 0.5)) * loudness)
+	player.volume_db = linear_to_db(LOUDNESS.get(sound, 0.5) * loudness)
 	player.pitch_scale = 1.0 + randf_range(-wobble, wobble)
 	player.finished.connect(player.queue_free)
 	add_child(player)
@@ -105,11 +118,18 @@ func _play_at(sound: String, point: Vector3, loudness: float) -> void:
 
 
 func _step() -> void:
-	var pick := randi() % 3
-	if pick == _last_step:
-		pick = (pick + 1) % 3
-	_last_step = pick
-	_play("step_%s_%d" % [surface, pick], randf_range(0.8, 1.0), 0.05)
+	_play("step_" + surface, randf_range(0.8, 1.0), 0.05)
+
+
+## The file to play for a sound: itself, or one of its TAKES.
+func _take(sound: String) -> String:
+	if not TAKES.has(sound):
+		return sound
+	var pick: int = randi() % TAKES[sound]
+	if pick == _last_take.get(sound, -1):
+		pick = (pick + 1) % TAKES[sound]
+	_last_take[sound] = pick
+	return "%s_%d" % [sound, pick]
 
 
 func _change(bus: String, track: String, seconds: float) -> void:
@@ -129,6 +149,7 @@ func _change(bus: String, track: String, seconds: float) -> void:
 		return
 	if stream is AudioStreamOggVorbis:
 		stream.loop = true
+		stream.loop_offset = LOOP_FROM.get(track, 0.0)
 	elif stream is AudioStreamWAV:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)

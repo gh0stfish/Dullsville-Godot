@@ -15,6 +15,7 @@ extends CanvasLayer
 ## get_tree().create_timer(seconds, false).
 
 const UI := preload("res://scripts/ui/story_ui.gd")
+const Sound := preload("res://scripts/systems/sound.gd")
 const CasePage := preload("res://scripts/ui/case_page.gd")
 const Curtain := preload("res://scripts/ui/curtain.gd")
 # The folder and the page in it, in 1x pixels.
@@ -57,6 +58,7 @@ func open() -> void:
 		_cursor_before = cursor.current
 		cursor.set_cursor("pointer")
 	visible = true
+	Sound.play("ui_open")
 	_show_main()
 
 
@@ -92,6 +94,7 @@ func _process(_delta: float) -> void:
 			open()
 		return
 	if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("ui_cancel"):
+		Sound.play("ui_back")
 		if _back_to == "":
 			resume()
 		else:
@@ -123,7 +126,7 @@ func _show_main() -> void:
 	_page = "main"
 	_back_to = ""
 	_paper.start(ProjectSettings.get_setting("application/config/name"))
-	_paper.add_row("Resume", resume)
+	_paper.add_row("Resume", resume, "ui_back")
 	_paper.add_row("Controls", _show_controls)
 	_paper.add_row("Quit to menu", _show_quit)
 	_end_page()
@@ -133,7 +136,7 @@ func _show_controls() -> void:
 	_page = "controls"
 	_back_to = "main"
 	_paper.write_controls()
-	_paper.add_row("Back", _show_main)
+	_paper.add_row("Back", _show_main, "ui_back")
 	_end_page()
 
 
@@ -147,7 +150,7 @@ func _show_quit() -> void:
 	# In this order "Keep playing" is where "Quit to menu" was on the page before,
 	# so a double-click there doesn't quit.
 	_paper.add_row("Quit", _leave)
-	_paper.add_row("Keep playing", _show_main)
+	_paper.add_row("Keep playing", _show_main, "ui_back")
 	_end_page(1)
 
 

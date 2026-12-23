@@ -9,6 +9,14 @@ extends Node
 ## someone the story will want later. They keep out of the cereal aisle,
 ## where Todd is tidying.
 
+const Sound := preload("res://scripts/systems/sound.gd")
+## What it sounds like to pick something up at each kind of spot (their labels).
+const PICK_UP := {
+	"snacks": "pick_packet", "cereal": "pick_box", "offer": "pick_box", "cans": "pick_tin",
+	"bottles": "pick_bottle", "fridge": "pick_fridge", "dairy": "pick_fridge",
+	"freezer": "pick_freezer", "produce": "pick_bag",
+}
+
 enum State { ENTERING, BROWSING, LINGERING, QUEUEING, LEAVING, GONE }
 
 var npc: CharacterBody3D
@@ -50,7 +58,10 @@ func tick(delta: float) -> void:
 		State.LINGERING:
 			_linger -= delta
 			# Pick something up partway through.
-			npc.is_interacting = _pick_up_at >= 0.0 and _linger <= _pick_up_at and _linger > _pick_up_at - 0.6
+			var picking := _pick_up_at >= 0.0 and _linger <= _pick_up_at and _linger > _pick_up_at - 0.6
+			if picking and not npc.is_interacting:
+				_pick_up_sound()
+			npc.is_interacting = picking
 			npc.action = "" if npc.is_interacting else _spot_pose()
 			if _linger <= 0.0:
 				npc.is_interacting = false
@@ -70,6 +81,12 @@ func tick(delta: float) -> void:
 			# Paying: at the front of the queue, being served.
 			var paying: bool = _till._queue.size() > 0 and _till._queue[0] == npc 					and npc.flat_distance_to(_till.serve_spot.global_position) < 0.45 					and (_till.is_staffed() or npc.held)
 			npc.action = "pay" if paying else ""
+
+
+## (Not while they're out of the way for the CCTV.)
+func _pick_up_sound() -> void:
+	if npc.visible and _spot and is_instance_valid(_spot) and PICK_UP.has(_spot.label):
+		Sound.play_at(PICK_UP[_spot.label], npc.global_position)
 
 
 ## Called by the till once this customer has paid.

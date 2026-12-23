@@ -145,6 +145,7 @@ func _process(delta: float) -> void:
 		return
 	# (Asked here rather than in _input, so the touch buttons count too.)
 	if Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("pause"):
+		Sound.play("ui_back")
 		finish()
 		return
 	var turn := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -184,6 +185,7 @@ func _input(event: InputEvent) -> void:
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			if button.pressed:
 				if show_done and _hit(_done, button.position):
+					Sound.play("ui_back")
 					finish()
 					return
 				_dragging = true

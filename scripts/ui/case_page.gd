@@ -6,7 +6,7 @@ extends Control
 ##   page.start("Controls")
 ##   page.write("Walk", page.LEFT, UI.INK)
 ##   page.y += page.LINE
-##   page.add_row("Back", go_back)
+##   page.add_row("Back", go_back, "ui_back")   # what it sounds like, picked
 ##   page.finish()      # sizes the paper to what's on it
 ##
 ## Rows are picked with up / down and interact (or Enter), or with the mouse or
@@ -31,6 +31,7 @@ var _time := 0.0
 var _rows: Array[Control] = []
 var _labels: Array[Label] = []
 var _actions: Array[Callable] = []
+var _sounds: Array[String] = []
 var _light: ShaderMaterial
 var _red_line: ColorRect
 var _pick_mark: TextureRect
@@ -75,6 +76,7 @@ func start(heading: String, line_at := 24.0) -> void:
 	_rows.clear()
 	_labels.clear()
 	_actions.clear()
+	_sounds.clear()
 	_wide = LEAST_WIDTH
 	y = 11.0
 	if heading != "":
@@ -91,7 +93,7 @@ func write(text: String, x: float, ink: Color) -> void:
 	_wide = maxf(_wide, x + UI.text_width(text) + LEFT)
 
 
-func add_row(text: String, action: Callable) -> void:
+func add_row(text: String, action: Callable, sound := "ui_select") -> void:
 	var row := Control.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.position = Vector2(0.0, y)
@@ -103,6 +105,7 @@ func add_row(text: String, action: Callable) -> void:
 	_rows.append(row)
 	_labels.append(label)
 	_actions.append(action)
+	_sounds.append(sound)
 
 
 ## Sizes the paper to what's on it, but no smaller than `least`. `picked` is
@@ -133,8 +136,7 @@ func read_keys() -> void:
 	elif Input.is_action_just_pressed("move_down") or Input.is_action_just_pressed("ui_down"):
 		select(posmod(_index + 1, _rows.size()))
 	elif Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept"):
-		Sound.play("ui_select")
-		_actions[_index].call()
+		_pick(_index)
 		return   # it may be another page now
 	if _index != before:
 		Sound.play("ui_move")
@@ -144,14 +146,19 @@ func read_keys() -> void:
 func point(mouse: InputEventMouse) -> void:
 	for i in _rows.size():
 		if _rows[i].get_global_rect().has_point(mouse.position):
-			if i != _index:
+			var click := mouse as InputEventMouseButton
+			var picked := click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
+			if i != _index and not picked:
 				Sound.play("ui_move")
 			select(i)
-			var click := mouse as InputEventMouseButton
-			if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-				Sound.play("ui_select")
-				_actions[i].call()
+			if picked:
+				_pick(i)
 			break
+
+
+func _pick(index: int) -> void:
+	Sound.play(_sounds[index])
+	_actions[index].call()
 
 
 # ---- the controls ---------------------------------------------------------------

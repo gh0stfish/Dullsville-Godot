@@ -14,6 +14,7 @@ extends CanvasLayer
 ## scale, like the rest of the 1x UI art.
 
 const UI := preload("res://scripts/ui/story_ui.gd")
+const Sound := preload("res://scripts/systems/sound.gd")
 const TouchNote := preload("res://scripts/ui/touch_note.gd")
 const DIR := "res://assets/ui/touch/"
 ## How far the knob can move from the centre (1x pixels).
@@ -165,6 +166,7 @@ func _press(finger: int, action: String, note: TouchNote = null) -> void:
 		_button_fingers[finger] = [action, note]
 		if note:
 			note.pressed = true
+			Sound.play("ui_tap")
 
 
 func _move_stick(at: Vector2) -> void:

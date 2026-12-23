@@ -8,6 +8,9 @@ extends CanvasLayer
 ## the picture Godot shows while it starts up (splash.png). Both that and the
 ## photo are taken from the game by tools/title_pictures.gd: run it again if the
 ## street or this screen changes.
+##
+## The theme (mus_menu) starts with the folder still shut and plays on as it
+## opens: it's all one scene, so there's nothing to carry over.
 
 const UI := preload("res://scripts/ui/story_ui.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
@@ -53,9 +56,9 @@ var _loading: Label
 
 
 func _ready() -> void:
-	# Back from the game: whatever was still playing stops.
+	# Back from the game, whatever was still playing makes way for the theme.
 	Sound.hush(1.0, 0.05)
-	Sound.music("")
+	Sound.music("mus_menu", 0.4)
 	Sound.ambience("")
 	# The game's pixel view turns the window's stretching off (pixel_renderer.gd).
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -78,6 +81,7 @@ func _process(delta: float) -> void:
 			_page.read_keys()
 		"controls":
 			if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("ui_cancel"):
+				Sound.play("ui_back")
 				_close_controls()
 			else:
 				_controls.read_keys()
@@ -111,18 +115,27 @@ func _write_menu() -> void:
 	_picture("dullsville_page", Vector2(16.0, 50.0), UI.INK, _page.writing)
 	_red_line(Vector2(1.0, 92.0), PAGE_SIZE.x - 2.0, 0.25, _page.writing)
 	_page.y += 4.0
-	_page.add_row("New game", _start_game)
+	_page.add_row("New game", _start_game, "ui_stamp")
 	_page.add_row("Controls", _open_controls)
 	# (Phone apps on iOS and web pages don't close themselves.)
 	if not (OS.has_feature("web") or OS.has_feature("ios")):
-		_page.add_row("Quit", func() -> void: get_tree().quit())
+		_page.add_row("Quit", _quit)
 	_page.finish(0, PAGE_SIZE)
 
 
 func _start_game() -> void:
 	state = "leaving"
+	Sound.music("", 1.4)   # gone by the time the shop's radio comes on
 	var level: PackedScene = ResourceLoader.load_threaded_get(first_level)
 	Curtain.go_to(get_tree(), level)
+
+
+## (Just long enough to hear the key go down.)
+func _quit() -> void:
+	state = "leaving"
+	Sound.music("", 0.25)
+	await get_tree().create_timer(0.3).timeout
+	get_tree().quit()
 
 
 func _open_controls() -> void:
@@ -225,7 +238,7 @@ func _build() -> void:
 	_root.add_child(_shade)
 	_controls = CasePage.new()
 	_controls.write_controls()
-	_controls.add_row("Back", _close_controls)
+	_controls.add_row("Back", _close_controls, "ui_back")
 	_controls.finish()
 	_controls.visible = false
 	_root.add_child(_controls)
