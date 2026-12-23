@@ -9,8 +9,8 @@ extends CharacterBody3D
 ## reach shows a prompt; the interact key uses it.
 ##
 ## The keys are in Project Settings > Input Map: move_left, move_right,
-## move_up, move_down (WASD / arrow keys / left stick), sprint (Shift) and
-## interact (E / A button).
+## move_up, move_down (WASD / arrow keys / left stick), sprint (Shift / right
+## trigger) and interact (E / A button).
 
 const Sound := preload("res://scripts/systems/sound.gd")
 ## Seconds between footsteps: two for each go through the sprite's walk cycle

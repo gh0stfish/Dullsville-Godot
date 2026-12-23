@@ -53,7 +53,7 @@ const STREET := "res://scenes/exteriors/street.tscn"
 var _served := 0
 var _tidied := 0
 var _rookie_talk: Node3D
-var _rookie_phase := "aisle"   # aisle, walking, asking, cashier, done, after
+var _rookie_phase := "aisle"   # aisle, walking, asking, cashier, done, suspicious, after, closing
 var _rookie_requested := false
 var _rookie_line := 0
 var _fumble_time := 0.0
@@ -79,7 +79,7 @@ var _goodnight := false   # the rookie's saying goodnight: his own jobs stop
 
 var _serve_use: Node3D
 var _serves := 0
-var _rookie_told_about_him := false
+var _rookie_asked := false   # Todd has come over to hear what he has to say
 ## The close-up camera while a line has a focus, and the camera it took over from.
 var _closeup: Camera3D
 var _closeup_from: Camera3D
@@ -175,7 +175,7 @@ func _run() -> void:
 	_ui.set_objective(_lines.objectives.back_to_till)
 	_mark([[rookie, 2.3]])
 	await _wait_until_near(rookie, EARSHOT)
-	while not refund_kettle.visible:
+	while not refund_kettle.visible or _ui.busy:
 		await _tick()
 	_mark([])
 	rookie.face(player.global_position - rookie.global_position)
@@ -192,27 +192,34 @@ func _run() -> void:
 	talk.enabled = false
 	var won: bool = await _interrogation(lady)
 	set_flag("refund_won", won)
-	_ui.set_objective("")
 	# Refunded: the rookie takes the kettle behind the counter. Caught out
 	# ("Keep your stupid kettle."): she leaves it there.
 	if not won:
 		refund_kettle.visible = false
 	_send_out(lady)
 
-	# 5-6. The rookie mentions the man; to the cameras.
-	var wait_for_him := 0.0
-	while is_instance_valid(_stranger) and wait_for_him < 60.0:
-		await _tick()
-		wait_for_him += get_physics_process_delta_time()
+	# 5-6. The rookie: how the refund went is still on his mind, and then the
+	# man. He only brings him up once he's gone, so if Todd is over there before
+	# that it's the refund first, and small talk until then.
 	_rookie_phase = "suspicious"
 	_ui.set_objective(_lines.objectives.talk_rookie)
 	_mark([[rookie, 2.3]])
-	while not _rookie_told_about_him:
-		await _tick()
-	_mark([])
-	rookie.face(player.global_position - rookie.global_position)
-	# How the refund went is still on his mind.
 	var refund_news: Array = _lines.rookie_after_refund_won if won else _lines.rookie_after_refund_lost
+	var wait_for_him := 0.0
+	while true:
+		_rookie_asked = false
+		while not _rookie_asked:
+			await _tick()
+			wait_for_him += get_physics_process_delta_time()
+		rookie.face(player.global_position - rookie.global_position)
+		if not is_instance_valid(_stranger) or wait_for_him > 60.0:
+			break
+		if refund_news.is_empty():
+			await _rookie_small_talk()
+		else:
+			await _talk(refund_news)
+			refund_news = []
+	_mark([])
 	await _talk(refund_news + _lines.rookie_suspicious)
 	_rookie_phase = "after"
 	set_flag("cameras_open")
@@ -463,6 +470,7 @@ func _lights(it: Node3D) -> void:
 	Sound.play("light_switch")
 	Sound.music("", 0.15)   # the radio goes off with the lights: just the fridges now
 	_lights_off()
+	_ui.set_objective("To do:\n[x] " + _lines.objectives.lights)
 	await _talk(_lines.closing_lights_off)
 	set_flag("lights_off")
 
@@ -822,7 +830,8 @@ func _do_action(action: String) -> void:
 func _set_blinds(down: bool) -> void:
 	_blinds_down = down
 	if _closing and down and not _jobs.blinds:
-		_job_done.call_deferred("blinds")
+		# They stay down for the night, like the other jobs once they're done.
+		_job_done.call_deferred("blinds", get_node("../LookAt/Window"))
 	var wall := get_node_or_null("../Fixtures/SideWall")
 	if wall == null:
 		return
@@ -840,11 +849,9 @@ func _on_rookie() -> void:
 	match _rookie_phase:
 		"aisle", "walking":
 			_rookie_requested = true   # Todd went to him: same conversation
-		"cashier":
+		"cashier", "done":
 			if not _ui.busy:
-				var options: Array = _lines.rookie_idle
-				await _talk(options[_rookie_line % options.size()])
-				_rookie_line += 1
+				await _rookie_small_talk()
 		"after":
 			if not _ui.busy:
 				await _talk(_lines.rookie_after[0])
@@ -852,7 +859,17 @@ func _on_rookie() -> void:
 			if not _ui.busy:
 				await _talk(_lines.rookie_closing)
 		"suspicious":
-			_rookie_told_about_him = true
+			_rookie_asked = true
+
+
+## A word with the rookie while he minds the till. The first of his lines sends
+## Todd to aisle 2, so it's left out once the shelf is tidy.
+func _rookie_small_talk() -> void:
+	var options: Array = _lines.rookie_idle
+	if flags.has("shelf_tidied"):
+		options = options.slice(1)
+	await _talk(options[_rookie_line % options.size()])
+	_rookie_line += 1
 
 
 func _on_served(_customer: Node3D) -> void:

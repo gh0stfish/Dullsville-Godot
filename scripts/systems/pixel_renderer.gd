@@ -12,8 +12,8 @@ extends Node
 ##
 ## `change_level()` swaps the level (in group "game", so levels can find it).
 ##
-## Test keys: F9 cycles the target height, F10 toggles edge lines,
-## F11 toggles whole-number scaling.
+## Test keys, only while `show_info` is on: F9 cycles the target height, F10
+## toggles edge lines, F11 toggles whole-number scaling.
 
 const EDGE_SHADER := preload("res://assets/materials/pixel_edges.gdshader")
 
@@ -30,7 +30,8 @@ const EDGE_SHADER := preload("res://assets/materials/pixel_edges.gdshader")
 ## Hide Label3D text (sign lettering). At 16 px/m it's too small to read and
 ## breaks up into white specks; signs need pixel-font art instead.
 @export var hide_3d_text := true
-## The size, scale and test keys, top left. For testing, not for players.
+## The size and scale, top left, and the test keys. For testing, not for players:
+## tick it on the Game node in scenes/main/game.tscn.
 @export var show_info := false
 
 var _index := 0
@@ -102,6 +103,8 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not show_info:
+		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return

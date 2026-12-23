@@ -34,6 +34,7 @@ signal closed
 
 const Sound := preload("res://scripts/systems/sound.gd")
 const UI := preload("res://scripts/ui/story_ui.gd")
+const Keys := preload("res://scripts/ui/key_names.gd")
 const PaperLabel := preload("res://scripts/ui/paper_label.gd")
 const TURN_PER_PIXEL := 0.5     # degrees per 1x pixel dragged
 const TURN_SPEED := 120.0       # degrees per second with keys / stick
@@ -72,6 +73,7 @@ var _label: PaperLabel
 var _help: PaperLabel
 var _done: PaperLabel
 var _on_touch := false
+var _on_pad := false      # the hints are for a gamepad
 var _scale := 2
 var _yaw := -35.0
 var _pitch := -25.0
@@ -141,6 +143,9 @@ func finish() -> void:
 func _process(delta: float) -> void:
 	_update_shot(delta)
 	_place_camera()
+	if _on_pad != Keys.pad:
+		_write_help()
+		_layout()
 	if _busy() or _finished:
 		return
 	# (Asked here rather than in _input, so the touch buttons count too.)
@@ -154,18 +159,22 @@ func _process(delta: float) -> void:
 	_pivot = _pivot.lerp(_pivot_goal, 1.0 - exp(-8.0 * delta))
 	# The interact press that opened the view isn't a click on the object.
 	if Input.is_action_just_pressed("interact") and Engine.get_process_frames() > _opened_frame + 1:
-		var inside := _mouse_at.x >= 0.0 and Rect2(Vector2.ZERO, _screen.size).has_point(_to_view(_mouse_at))
+		var inside := _mouse_at.x >= 0.0 and not Keys.pad and Rect2(Vector2.ZERO, _screen.size).has_point(_to_view(_mouse_at))
 		_click_at = _to_view(_mouse_at) if inside else _screen.size / 2.0
 
 
 func _physics_process(_delta: float) -> void:
 	# Ray casts into the object's world, once its physics has the latest pose.
 	# What's under the mouse is checked every frame, as the object turns too.
-	_hover_part = "" if _mouse_at.x < 0.0 or (show_done and _hit(_done, _mouse_at)) else _part_at(_to_view(_mouse_at))
+	# (A gamepad has no mouse: it looks at the middle of the view.)
+	if Keys.pad:
+		_hover_part = _part_near_middle()
+	else:
+		_hover_part = "" if _mouse_at.x < 0.0 or (show_done and _hit(_done, _mouse_at)) else _part_at(_to_view(_mouse_at))
 	_show_part(_hover_part if _shot_state == "" else "")
 	_update_cursor()
 	if _click_at.x >= 0.0:
-		var part := _part_at(_click_at)
+		var part := _hover_part if Keys.pad else _part_at(_click_at)
 		_click_at = Vector2(-1, -1)
 		if part != "" and object.part_cursor(part) == "inspect_blocked":
 			part = ""   # can't be looked at yet
@@ -306,7 +315,7 @@ func _show_part(part: String) -> void:
 		return
 	var cap: Variant = ""
 	if object.part_cursor(part) == "inspect":
-		cap = load(UI.UI_DIR + "prompts/icon_look.png") if _on_touch else "E"
+		cap = load(UI.UI_DIR + "prompts/icon_look.png") if _on_touch else Keys.of("interact").to_upper()
 	if _label.hints != [[cap, words]]:
 		_label.write([[cap, words]])
 		_label.position = Vector2(floorf((_root.size.x - _label.size.x) / 2.0), _root.size.y - 58.0)
@@ -326,6 +335,19 @@ func _part_at(at: Vector2) -> String:
 	if hit.is_empty() or not hit.collider.has_meta("part"):
 		return ""
 	return hit.collider.get_meta("part")
+
+
+## For a gamepad: what's in the middle of the view, or if that's empty, the
+## nearest thing around it, so A always has something to look at.
+func _part_near_middle() -> String:
+	var middle := _screen.size / 2.0
+	var part := _part_at(middle)
+	for ring in [0.05, 0.1, 0.15]:
+		for i in 8:
+			if part != "":
+				return part
+			part = _part_at(middle + Vector2.from_angle(i * TAU / 8.0) * _screen.size.y * ring)
+	return part
 
 
 ## The cursor for what the mouse is doing.
@@ -393,6 +415,18 @@ func _centre_of_object() -> Vector3:
 ## From window pixels to the low-res view's pixels.
 func _to_view(window_pos: Vector2) -> Vector2:
 	return (window_pos / _scale - _screen.position)
+
+
+## The hints along the bottom, for whatever Todd's being played with.
+func _write_help() -> void:
+	_on_pad = Keys.pad
+	var put_down := [Keys.of("ui_cancel").to_upper(), "put it down"]
+	if _on_touch:
+		_help.write([["DRAG", "turn"], ["TAP", "look"]])
+	elif _on_pad:
+		_help.write([["STICK", "turn"], [Keys.of("interact").to_upper(), "look"], put_down])
+	else:
+		_help.write([["DRAG", "turn"], ["WHEEL", "closer"], ["CLICK", "look"], put_down])
 
 
 func _hit(control: Control, window_pos: Vector2) -> bool:
@@ -468,8 +502,7 @@ func _build() -> void:
 	_label.visible = false
 	_root.add_child(_label)
 	_help = PaperLabel.new(true)
-	_help.write([["DRAG", "turn"], ["TAP", "look"]] if _on_touch else
-			[["DRAG", "turn"], ["WHEEL", "closer"], ["CLICK", "look"], ["ESC", "put it down"]])
+	_write_help()
 	_help.visible = not hold_on_clue
 	_root.add_child(_help)
 	_done = PaperLabel.new()

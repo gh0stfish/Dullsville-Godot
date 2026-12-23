@@ -48,6 +48,12 @@ var _talker: Node3D
 func _setup_story() -> void:
 	_lines = JSON.parse_string(FileAccess.get_file_as_string(dialogue_path))
 	_names = _lines.get("speakers", {})
+	# There are no keys to press on a touch screen: a job that names one has
+	# another way of putting it there.
+	if DisplayServer.is_touchscreen_available() or OS.has_feature("mobile"):
+		var jobs: Dictionary = _lines.get("objectives", {})
+		for job in jobs.keys():
+			jobs[job] = jobs.get(job + "_touch", jobs[job])
 	_ui = get_tree().get_first_node_in_group("story_ui")
 	if _ui == null:   # running the level scene on its own
 		_ui = StoryUI.new()

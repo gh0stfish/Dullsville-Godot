@@ -23,6 +23,7 @@ signal _advance
 signal _picked(index: int)
 
 const Sound := preload("res://scripts/systems/sound.gd")
+const Keys := preload("res://scripts/ui/key_names.gd")
 const TEXT := Color(0.949, 0.941, 0.898)
 # Ink on paper.
 const INK := Color(0.129, 0.129, 0.137)
@@ -90,6 +91,8 @@ var objective := ""
 
 ## What the interact prompt says ("" = nothing in reach).
 var prompt := ""
+var _prompt_kind := "use"
+var _on_pad := false   # the key names showing are a gamepad's
 
 var _mode := ""
 var _mode_frame := -1   # the frame a line or a choice came up in
@@ -233,12 +236,13 @@ func _ready() -> void:
 ## Shows one line and waits for the interact key. `thought` shows it as
 ## Todd thinking: on the torn scrap, slanted, with no name. `portrait` is the
 ## speaker's close-up (64x64 pixel art), shown as a photo; null = none.
+## The text can name a key as {interact}, {inspect} and so on (key_names.gd).
 func say(speaker: String, text: String, thought := false, portrait: Texture2D = null) -> void:
 	busy = true
 	_box.visible = true
 	_choices.visible = false
 	_text.visible = true
-	_text.text = text
+	_text.text = Keys.fill(text)
 	_text.add_theme_font_override("font", font_type_italic if thought else font_type)
 	_text.add_theme_color_override("font_color", INK_THOUGHT if thought else INK)
 	_show_paper(thought)
@@ -305,22 +309,25 @@ func recently_closed() -> bool:
 ## (talk, look, use, take, door, sit, shelf).
 func show_prompt(text: String, kind := "use") -> void:
 	prompt = text
+	_prompt_kind = kind
 	_prompt.visible = text != ""
 	if text == "":
 		return
-	_prompt.write([[_icons.get(kind, _icons.use) if _on_touch else "E", text]])
+	_prompt.write([[_icons.get(kind, _icons.use) if _on_touch else Keys.of("interact").to_upper(), text]])
 	_fit_prompt()
 
 
 ## Writes the to-do list; "" puts it away. One job is just its text. For more,
 ## give each a row: "[ ] Count the till" is still to do, "[x] Count the till" is
-## ticked and crossed off, and a row with no box is a heading.
+## ticked and crossed off, and a row with no box is a heading. Keys can be named as
+## in say().
 func set_objective(text: String) -> void:
 	var to_do := {}
 	for row in _list_rows:
 		if not row.heading and not row.done:
 			to_do[row.text] = true
 	objective = text
+	text = Keys.fill(text)
 	_list_rows.clear()
 	_list.visible = text != ""
 	if text == "":
@@ -388,6 +395,10 @@ func _process(delta: float) -> void:
 	_time += delta
 	_box.visible = _box.visible and busy
 	_update_dim(delta)
+	if _on_pad != Keys.pad:   # picked up a gamepad, or put it down
+		_on_pad = Keys.pad
+		show_prompt(prompt, _prompt_kind)
+		set_objective(objective)
 	# The "press to continue" mark bobs while a line waits, and the pointer
 	# beside the picked answer nudges right.
 	var beat := int(_time * 2.5) % 2

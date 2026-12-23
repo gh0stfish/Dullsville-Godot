@@ -2,8 +2,9 @@ extends CanvasLayer
 ## On-screen controls for phones and tablets: a stick (bottom left) and typed
 ## notes that say what they do. The big note (bottom right) says what Todd can
 ## do where he's standing ("Talk", "Take the mop"); Inspect is above it, Pause
-## and Back are in the top left corner. They press the same input actions as
-## the keyboard and gamepad (move_*, interact, inspect, pause, ui_cancel), so
+## and Back are in the top left corner. Pushing the stick well past its ring makes
+## him run. They press the same input actions as the keyboard and gamepad (move_*,
+## sprint, interact, inspect, pause, ui_cancel), so
 ## nothing else needs to know about touch.
 ##
 ## While someone's talking, the dialogue card is the button: tap it for the next
@@ -19,6 +20,11 @@ const TouchNote := preload("res://scripts/ui/touch_note.gd")
 const DIR := "res://assets/ui/touch/"
 ## How far the knob can move from the centre (1x pixels).
 const KNOB_RANGE := 15.0
+const KNOB_RANGE_RUNNING := 21.0
+## A finger this far from the centre makes him run, until it's back inside the
+## second one (1x pixels; the ring's edge is at 30).
+const RUN_FROM := 36.0
+const RUN_UNTIL := 31.0
 const EDGE := 16.0   # from the window's edges to the stick and the big note
 const RING := Color(0.929, 0.922, 0.886, 0.85)
 const WELL := Color(0.047, 0.047, 0.063, 0.42)
@@ -35,6 +41,7 @@ var _pause: TouchNote
 var _back: TouchNote
 var _scale := 2.0
 var _stick_finger := -1
+var _running := false
 var _button_fingers := {}   # finger index -> [action name, its note or null]
 
 
@@ -170,9 +177,11 @@ func _press(finger: int, action: String, note: TouchNote = null) -> void:
 
 
 func _move_stick(at: Vector2) -> void:
-	_knob_offset = (at - _base.position - _base.size / 2.0).limit_length(KNOB_RANGE)
+	var pull := at - _base.position - _base.size / 2.0
+	_set_running(pull.length() > (RUN_UNTIL if _running else RUN_FROM))
+	_knob_offset = pull.limit_length(KNOB_RANGE_RUNNING if _running else KNOB_RANGE)
 	_base.queue_redraw()
-	_set_stick(_knob_offset / KNOB_RANGE)
+	_set_stick(pull.limit_length(KNOB_RANGE) / KNOB_RANGE)
 
 
 func _let_go_of_stick() -> void:
@@ -181,7 +190,18 @@ func _let_go_of_stick() -> void:
 	_stick_finger = -1
 	_knob_offset = Vector2.ZERO
 	_base.queue_redraw()
+	_set_running(false)
 	_set_stick(Vector2.ZERO)
+
+
+func _set_running(on: bool) -> void:
+	if on == _running:
+		return
+	_running = on
+	if on:
+		Input.action_press("sprint")
+	else:
+		Input.action_release("sprint")
 
 
 ## Presses the move actions by how far the stick is pushed (like a gamepad).

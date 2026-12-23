@@ -21,6 +21,7 @@ signal marked(time: float, camera_index: int)
 const FEED_SHADER := preload("res://assets/materials/cctv_feed.gdshader")
 const Sound := preload("res://scripts/systems/sound.gd")
 const UI := preload("res://scripts/ui/story_ui.gd")
+const Keys := preload("res://scripts/ui/key_names.gd")
 const DIR := "res://assets/ui/cctv/"
 const MINT := Color(0.82, 1.0, 0.88)
 const FAST := 6.0
@@ -30,6 +31,8 @@ const MARK_RED := Color(1.0, 0.13, 0.1)
 const TOUCH_BUTTONS := [["<<", 34, "cctv_rewind"], ["Play", 46, "cctv_play"], [">>", 34, "cctv_forward"],
 	["Camera 1", 62, "cctv_camera_1"], ["Camera 2", 62, "cctv_camera_2"], ["Mark", 48, "cctv_mark"]]
 const TouchNote := preload("res://scripts/ui/touch_note.gd")
+## The line about the keys, under the tape.
+const HELP := "{cctv_play}  play / pause    {cctv_rewind} / {cctv_forward}  rewind / fast-forward    {cctv_camera_1} / {cctv_camera_2}  switch camera    {cctv_mark}  mark the moment"
 ## The feed is shown at 1x UI pixels (so 2x or 3x on screen, like the rest of the UI).
 const FEED_SIZE := Vector2(320, 240)
 
@@ -70,6 +73,7 @@ var _bar: Panel
 var _fill: Panel
 var _head: TextureRect
 var _help: Label
+var _help_on_pad := false   # it's a gamepad's buttons it names
 var _time := 0.0
 var _mark_shown_until := -1.0
 var _mark_box: Panel
@@ -127,6 +131,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _help_on_pad != Keys.pad:
+		_help_on_pad = Keys.pad
+		_help.text = Keys.fill(HELP)
 	var speed := 0.0
 	if not paused_by_story:
 		_marking = false
@@ -472,8 +479,8 @@ func _build_ui() -> void:
 	_head.texture = load(DIR + "playhead.png")
 	_root.add_child(_head)
 
-	_help = UI.make_label("Space  play / pause    A / D  rewind / fast-forward    1 / 2  switch camera    E  mark the moment",
-			UI.font_regular, UI.FONT_SIZE, MINT)
+	_help_on_pad = Keys.pad
+	_help = UI.make_label(Keys.fill(HELP), UI.font_regular, UI.FONT_SIZE, MINT)
 	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_help)
 	if DisplayServer.is_touchscreen_available() or OS.has_feature("mobile"):

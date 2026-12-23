@@ -14,6 +14,7 @@ extends Control
 ## while it's the one in front.
 
 const UI := preload("res://scripts/ui/story_ui.gd")
+const Keys := preload("res://scripts/ui/key_names.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
 const LEFT := 13.0
 const LINE := 13.0
@@ -187,6 +188,7 @@ func _control_lines() -> Array:
 	if OS.has_feature("mobile"):
 		return [
 			["Walk", "the stick"],
+			["Run", "push it well past its ring"],
 			["Talk, use", "the big note"],
 			["Next line", "tap the card"],
 			["Answer", "tap it, then tap again"],
@@ -194,35 +196,35 @@ func _control_lines() -> Array:
 			["Put something down", "the Back note"],
 			["Turn something over", "drag it"],
 		]
+	var cctv := [
+		["The CCTV"],
+		["Play, pause", Keys.of("cctv_play", 9)],
+		["Rewind, fast-forward", "%s / %s (hold)" % [Keys.of("cctv_rewind"), Keys.of("cctv_forward")]],
+		["Switch camera", "%s / %s" % [Keys.of("cctv_camera_1"), Keys.of("cctv_camera_2")]],
+		["Mark the moment", Keys.of("cctv_mark", 9)],
+	]
+	if Keys.pad:
+		return [
+			["Walk", "left stick"],
+			["Run", Keys.of("sprint") + " (hold)"],
+			["Talk, use, next line", Keys.of("interact")],
+			["Inspect", Keys.of("inspect")],
+			["Pause", Keys.of("pause")],
+			["Something in your hands"],
+			["Turn it", "left stick"],
+			["Look at the middle of it", Keys.of("interact")],
+			["Put it down", Keys.of("ui_cancel")],
+		] + cctv
 	var walk := ""
 	for action in ["move_up", "move_left", "move_down", "move_right"]:
-		walk += _keys(action, 1)
+		walk += Keys.of(action)
 	return [
 		["Walk", walk + " or arrow keys"],
-		["Run", _keys("sprint") + " (hold)"],
-		["Talk, use, next line", _keys("interact")],
-		["Inspect", _keys("inspect")],
-		["Pause, put something down", _keys("pause")],
+		["Run", Keys.of("sprint", 9) + " (hold)"],
+		["Talk, use, next line", Keys.of("interact", 9)],
+		["Inspect", Keys.of("inspect", 9)],
+		["Pause, put something down", Keys.of("pause", 9)],
 		["Something in your hands"],
 		["Turn it", "drag or " + walk],
 		["Closer, further", "wheel or + / -"],
-		["The CCTV"],
-		["Play, pause", _keys("cctv_play")],
-		["Rewind, fast-forward", "%s / %s (hold)" % [_keys("cctv_rewind", 1), _keys("cctv_forward", 1)]],
-		["Switch camera", "%s / %s" % [_keys("cctv_camera_1", 1), _keys("cctv_camera_2", 1)]],
-		["Mark the moment", _keys("cctv_mark")],
-	]
-
-
-## The keys an action is on, as they're labelled on this keyboard.
-func _keys(action: String, most := 9) -> String:
-	var names: Array[String] = []
-	for event in InputMap.action_get_events(action):
-		var key := event as InputEventKey
-		if key == null or names.size() >= most:
-			continue
-		var code := key.keycode
-		if code == KEY_NONE:
-			code = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
-		names.append(OS.get_keycode_string(code).replace("Escape", "Esc"))
-	return " / ".join(names)
+	] + cctv

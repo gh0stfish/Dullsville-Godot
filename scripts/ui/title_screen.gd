@@ -140,8 +140,16 @@ func _quit() -> void:
 
 func _open_controls() -> void:
 	state = "controls"
+	_write_controls()   # again: he may have picked up a gamepad
+	_layout()
 	_shade.visible = true
 	_controls.visible = true
+
+
+func _write_controls() -> void:
+	_controls.write_controls()
+	_controls.add_row("Back", _close_controls, "ui_back")
+	_controls.finish()
 
 
 func _close_controls() -> void:
@@ -237,9 +245,7 @@ func _build() -> void:
 	_shade.visible = false
 	_root.add_child(_shade)
 	_controls = CasePage.new()
-	_controls.write_controls()
-	_controls.add_row("Back", _close_controls, "ui_back")
-	_controls.finish()
+	_write_controls()
 	_controls.visible = false
 	_root.add_child(_controls)
 

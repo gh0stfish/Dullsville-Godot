@@ -671,7 +671,8 @@
 		]
 	],
 	"objectives": {
-		"serve": "Serve customers at the till: press E when someone's at the counter",
+		"serve": "Serve customers at the till: press {interact} when someone's at the counter",
+		"serve_touch": "Serve customers at the till: tap Serve when someone's at the counter",
 		"shelf": "Pick up the fallen boxes in aisle 2 (%d/%d)",
 		"refund": "Deal with the woman at the counter",
 		"cameras": "Check the cameras in the staff room",
@@ -688,7 +689,8 @@
 		"back_to_till": "Head back to the till",
 		"talk_rookie": "Talk to the rookie at the till",
 		"go_home": "Go home: out the front door",
-		"inspect_kettle": "Look closer: press F (inspect), then inspect the kettle"
+		"inspect_kettle": "Look closer: press {inspect} (inspect), then inspect the kettle",
+		"inspect_kettle_touch": "Look closer: tap Inspect, then inspect the kettle"
 	},
 	"examine_break_table": [
 		[
@@ -907,7 +909,7 @@
 		],
 		[
 			"thought",
-			"Space: play or pause. A and D: rewind, fast-forward. 1 and 2: switch camera. E: mark."
+			"{cctv_play}: play or pause. {cctv_rewind} and {cctv_forward}: rewind, fast-forward. {cctv_camera_1} and {cctv_camera_2}: switch camera. {cctv_mark}: mark."
 		]
 	],
 	"footage_mark_wrong": [

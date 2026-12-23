@@ -58,9 +58,10 @@ buildings = NodePath("../Buildings")
 cars = NodePath("../Cars")
 street_half_length = 72.0
 
-[node name="Details" type="Node3D" parent="." node_paths=PackedStringArray("street_model")]
+[node name="Details" type="Node3D" parent="." node_paths=PackedStringArray("street_model", "buildings")]
 script = ExtResource("13_details")
 street_model = NodePath("../StreetModel")
+buildings = NodePath("../Buildings")
 
 [node name="Seats" type="Node3D" parent="."]
 

@@ -11,9 +11,12 @@ extends Node
 ## 2x and 3x; the copy used matches the UI's whole-number scale (story_ui.gd
 ## ui_scale(), capped at 3) and is picked again when the window is resized.
 ## Phones and tablets get no cursor at all.
+##
+## It also tells key_names.gd what was pressed last, keyboard or gamepad.
 
 const DIR := "res://assets/ui/cursors/"
 const UI := preload("res://scripts/ui/story_ui.gd")
+const Keys := preload("res://scripts/ui/key_names.gd")
 ## The click point of each cursor, at 1x.
 const HOTSPOTS := {
 	"pointer": Vector2(0, 0), "inspect": Vector2(6, 6), "inspect_active": Vector2(6, 6),
@@ -29,12 +32,17 @@ var _scale := 0
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # the pause menu names keys too
 	# Touch-only devices (phones, tablets) have nothing to point with.
 	_enabled = not (DisplayServer.is_touchscreen_available() and _is_handheld())
 	if not _enabled:
 		return
 	get_window().size_changed.connect(_apply)
 	set_cursor("pointer")
+
+
+func _input(event: InputEvent) -> void:
+	Keys.notice(event)
 
 
 ## Shows a cursor by name (see HOTSPOTS). Does nothing if it's already showing.
