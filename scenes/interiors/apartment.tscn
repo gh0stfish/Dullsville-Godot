@@ -71,6 +71,7 @@ size = 16.0
 far = 500.0
 script = ExtResource("6_camera")
 target = NodePath("../Todd")
+close_up = true
 
 [node name="Table" type="Node3D" parent="."]
 

@@ -24,6 +24,9 @@ extends Camera3D
 ## this density, so changing it would stretch them. Zoom the pixel view with
 ## the renderer's target height instead (F9).
 @export var pixels_per_metre := 0.0
+## Pixel mode: look at this level from closer up. For small rooms, which would
+## otherwise fill only a third of the screen.
+@export var close_up := false
 
 ## Where the camera would be without pixel snapping.
 var _smooth_position := Vector3.ZERO

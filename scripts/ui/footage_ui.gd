@@ -137,7 +137,9 @@ func _process(delta: float) -> void:
 	var speed := 0.0
 	if not paused_by_story:
 		_marking = false
-		_read_buttons()
+		# (Space and E move Todd's thoughts on too: that press isn't for the tape.)
+		if not (_story_ui and _story_ui.recently_closed()):
+			_read_buttons()
 	if not paused_by_story and not _marking:
 		if Input.is_action_pressed("cctv_forward"):
 			speed = FAST
@@ -195,8 +197,7 @@ func _read_buttons() -> void:
 			Sound.play("cctv_click")
 			Sound.play("cctv_static")
 	# (The press that closed Todd's last line isn't a mark.)
-	var pressed := Input.is_action_just_pressed("cctv_mark")
-	if pressed and not (_story_ui and _story_ui.recently_closed()):
+	if Input.is_action_just_pressed("cctv_mark"):
 		_playing = false
 		_marking = true
 		_mark_time = _time

@@ -9,12 +9,16 @@ extends Node
 ##   Sound.hush(0.2)                     turns both down for a moment; hush(1.0) is back to normal
 ##   Sound.step()                        a footstep on `surface`
 ##
+## Music, and everything else, are each as loud as the Settings page says
+## (settings.gd).
+##
 ## It lives in the root, so a sound carries on from one level to the next. The
 ## files are in assets/audio: any of them can be swapped for a recording with
 ## the same name. How loud each one plays is in LOUDNESS (1 = as recorded), and
 ## TAKES lists the ones with several recordings (ui_select_0, _1...): ask for
 ## "ui_select" and you get one of them, never the same one twice running.
 
+const Settings := preload("res://scripts/systems/settings.gd")
 const DIR := "res://assets/audio/"
 const LOUDNESS := {
 	"amb_store": 0.25, "amb_street": 0.65, "amb_apartment": 0.22, "amb_fridges": 0.32,
@@ -90,10 +94,14 @@ static func _box() -> Node:
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # the pause menu clicks too
-	for bus in ["Ambience", "Music", "Effects"]:
-		if AudioServer.get_bus_index(bus) < 0:
+	# The player's volumes first: a bus can only play into one before it.
+	for bus in [["MusicVolume", "Master"], ["SoundVolume", "Master"],
+			["Ambience", "SoundVolume"], ["Music", "MusicVolume"], ["Effects", "SoundVolume"]]:
+		if AudioServer.get_bus_index(bus[0]) < 0:
 			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus[0])
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, bus[1])
+	Settings.load_up()
 
 
 func _play(sound: String, loudness: float, wobble: float) -> void:

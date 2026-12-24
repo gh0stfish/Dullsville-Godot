@@ -16,10 +16,13 @@ extends Node
 ## toggles edge lines, F11 toggles whole-number scaling.
 
 const EDGE_SHADER := preload("res://assets/materials/pixel_edges.gdshader")
+const Save := preload("res://scripts/systems/save_game.gd")
 
 ## Roughly how many pixels tall the low-res picture is (F9 cycles).
 ## The exact height depends on the window, to keep the scale a whole number.
 @export var target_heights: Array[int] = [360, 270, 240]
+## The same for small rooms: fewer pixels, so everything's bigger.
+@export var close_up_height := 240
 ## How many low-res pixels one metre covers. Character sheets are drawn at
 ## the same density (16 px/m: a 16x32 frame is 1 x 2 m).
 @export var pixels_per_metre := 16.0
@@ -35,12 +38,26 @@ const EDGE_SHADER := preload("res://assets/materials/pixel_edges.gdshader")
 @export var show_info := false
 
 var _index := 0
+var _close_up := false
 var _edges: MeshInstance3D
 var _camera: Camera3D
 
 @onready var _container: SubViewportContainer = $View
 @onready var _viewport: SubViewport = $View/Viewport
 @onready var _info: Label = $Hud/Info
+
+
+## Continuing a saved game: the level it's in goes in the view in place of the
+## store, before the store has started.
+func _enter_tree() -> void:
+	var path := Save.level_path()
+	var view := get_node("View/Viewport")
+	if path == "" or view.get_child_count() == 0 or view.get_child(0).scene_file_path == path:
+		return
+	for old in view.get_children():
+		view.remove_child(old)
+		old.free()
+	view.add_child((load(path) as PackedScene).instantiate())
 
 
 func _ready() -> void:
@@ -85,6 +102,7 @@ func _bind_level() -> void:
 	_camera = _viewport.get_camera_3d()
 	if _camera and "pixels_per_metre" in _camera:
 		_camera.set("pixels_per_metre", pixels_per_metre)
+	set_close_up(_camera != null and _camera.get("close_up") == true)
 	_add_edges()
 	if hide_3d_text:
 		for label in _viewport.find_children("*", "Label3D", true, false):
@@ -124,6 +142,14 @@ func set_target_index(index: int) -> void:
 		_layout()
 
 
+## The closer view, for small rooms. A level's camera can ask for it from the
+## start (`close_up`); a story script can switch it, e.g. at the staff room door.
+func set_close_up(on: bool) -> void:
+	_close_up = on
+	if is_node_ready():
+		_layout()
+
+
 func set_outlines(enabled: bool) -> void:
 	outlines = enabled
 	if _edges:
@@ -133,7 +159,7 @@ func set_outlines(enabled: bool) -> void:
 ## Picks the scale and the low-res size so the picture fills the window.
 func _layout() -> void:
 	var window := Vector2(get_window().size)
-	var target := float(target_heights[_index])
+	var target := float(close_up_height if _close_up else target_heights[_index])
 	var s := window.y / target
 	if integer_scaling:
 		s = maxf(1.0, roundf(s))

@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The pause screen: Esc, Start on a gamepad, or the touch pause button.
-## Freezes the whole game (get_tree().paused) and shows Resume, Controls and
-## Quit to menu (the opening screen, which has the Quit that closes the game).
+## Freezes the whole game (get_tree().paused) and shows Resume, Settings,
+## Controls and Quit to menu (the opening screen, which has the Quit that closes the game).
 ## Esc / back steps out of it again.
 ##
 ## It's a case folder with a typed page in it (case_page.gd, which does the
@@ -18,6 +18,7 @@ const UI := preload("res://scripts/ui/story_ui.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
 const CasePage := preload("res://scripts/ui/case_page.gd")
 const Curtain := preload("res://scripts/ui/curtain.gd")
+const Save := preload("res://scripts/systems/save_game.gd")
 # The folder and the page in it, in 1x pixels.
 const FOLDER_TAB := 13.0      # how far the tab sticks up
 const FOLDER_EDGE := Vector2(13.0, 15.0)   # folder around the page (less below)
@@ -127,6 +128,7 @@ func _show_main() -> void:
 	_back_to = ""
 	_paper.start(ProjectSettings.get_setting("application/config/name"))
 	_paper.add_row("Resume", resume, "ui_back")
+	_paper.add_row("Settings", _show_settings)
 	_paper.add_row("Controls", _show_controls)
 	_paper.add_row("Quit to menu", _show_quit)
 	_end_page()
@@ -140,15 +142,24 @@ func _show_controls() -> void:
 	_end_page()
 
 
+func _show_settings() -> void:
+	_page = "settings"
+	_back_to = "main"
+	_paper.write_settings()
+	_paper.add_row("Back", _show_main, "ui_back")
+	_end_page()
+
+
 func _show_quit() -> void:
 	_page = "quit"
 	_back_to = "main"
 	_paper.start("Quit to menu?")
-	for line in ["There's no saving yet.", "You'd start again from the beginning."]:
+	var lines := ["Continue takes you back to where", "it last said Saved."] if Save.kept \
+			else ["Nothing's been saved yet.", "You'd start again from the beginning."]
+	for line in lines:
 		_paper.write(line, _paper.LEFT, UI.INK)
 		_paper.y += _paper.LINE
-	# In this order "Keep playing" is where "Quit to menu" was on the page before,
-	# so a double-click there doesn't quit.
+	# In this order a double-click on "Quit to menu" lands on "Keep playing".
 	_paper.add_row("Quit", _leave)
 	_paper.add_row("Keep playing", _show_main, "ui_back")
 	_end_page(1)

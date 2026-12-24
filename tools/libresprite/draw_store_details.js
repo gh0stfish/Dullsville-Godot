@@ -19,15 +19,23 @@ function paper(img, x, y, w, h, c, lines) {
 function registerOutputs() {
   var r = rng(404);
   // --- shop floor ---
-  out(S + 'price_board.png', 64, 13, function (img) { // 4 x 0.8 m, over the counter
-    bordered(img, 'slate', 'sand');
-    textCentered(img, 32, 1, "TODAY'S DEALS", 'butter', 'small');
-    var items = [['cream', '1.20'], ['tan', '0.89'], ['red', '2.50']];
-    items.forEach(function (it, i) {
-      var x = 3 + i * 21;
-      img.rect(x, 8, 3, 3, it[0]); img.frame(x, 8, 3, 3, 'black');
-      text(img, x + 4, 7, it[1], 'cream', 'small');
-    });
+  // Signs people have to read: one pixel here is one pixel on screen. The camera sees a wall
+  // from the side, so that's 0.0884 m across and 0.0722 m up, not 1/16 m each way.
+  // Slanted like that thin letters break up, so these have strokes two pixels wide.
+  out(S + 'price_board.png', 58, 22, function (img) { // 5.13 x 1.59 m, over the counter
+    bordered(img, 'black', 'sand');
+    text(img, 6, 3, "TODAY'S", 'cream', 'regular');
+    img.stamp([
+      '#####..######..####..##.....#####',
+      '##..##.##.....##..##.##....##....',
+      '##..##.##.....##..##.##....##....',
+      '##..##.#####..######.##.....####.',
+      '##..##.##.....##..##.##........##',
+      '##..##.##.....##..##.##........##',
+      '#####..######.##..##.#####.#####.'], 6, 12, { '#': 'butter' });
+    // A red price tag.
+    img.rect(44, 12, 10, 7, 'red'); img.rect(43, 13, 1, 5, 'red'); img.set(45, 15, 'black');
+    img.rect(48, 14, 4, 1, 'cream'); img.rect(48, 16, 4, 1, 'cream');
   });
   out(S + 'sale_poster.png', 10, 14, function (img) { // 0.65 x 0.9 m
     bordered(img, 'red', 'black');
@@ -70,10 +78,22 @@ function registerOutputs() {
     for (var y = 1; y < 6; y += 2) for (var x = 0; x < 5; x++) img.set(x, y, x % 2 ? 'grey' : 'silver');
     img.rect(0, 0, 5, 1, 'blue');
   });
-  out(S + 'wet_floor_sign.png', 5, 10, function (img) { // 0.32 x 0.62 m, one face
-    bordered(img, 'butter', null);
-    img.stamp(['..#..', '.#.#.', '#.#.#', '#####'], 0, 2, { '#': 'black' });
-    img.rect(0, 8, 5, 1, 'black');
+  out(S + 'wet_floor_sign.png', 9, 13, function (img) { // 0.8 x 0.88 m, one face (screen pixels, as above)
+    img.rect(0, 0, 9, 13, 'butter');
+    img.stamp([
+      '.........',
+      '.........',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '.........',
+      '.........',
+      '...###...',
+      '...###...',
+      '.........',
+      '#########',
+      '#########'], 0, 0, { '#': 'black' });
   });
   out(S + 'register_screen.png', 6, 4, function (img) {
     bordered(img, 'black', null);

@@ -54,6 +54,7 @@ func _ready() -> void:
 	Sound.music("")
 	Sound.ambience("amb_apartment", 2.0)   # hardly anything
 	Sound.play("door_close")
+	level_name = "apartment"
 	dialogue_path = DIALOGUE
 	await _setup_story()
 	_add_look_ats()
@@ -63,13 +64,31 @@ func _ready() -> void:
 	_inspect(cereal_box).found.connect(_on_box_clue)
 	for paper in papers:
 		_inspect(paper).found.connect(_on_paper_clue)
+	if _from == "papers":
+		_already_emptied()
 	for i in 3:
 		await _tick()
-	_run()
+	_play_beats()
 
 
-func _run() -> void:
-	# 1. Home, and to the table.
+func _beats() -> Array:
+	return [["", _home_with_the_box], ["papers", _the_papers]]
+
+
+## Continuing from the papers: they're on the table, and the empty box is out
+## of the way.
+func _already_emptied() -> void:
+	cereal_box.global_position = box_set_down.global_position
+	cereal_box.visible = true
+	cereal_box.collect_hair()
+	cereal_box.set_open(true, 0.0)
+	for paper in papers:
+		paper.visible = true
+
+
+## 1. Home, and to the table.
+## 2. A closer look at the box, until it's been emptied.
+func _home_with_the_box() -> void:
 	_lock(true)
 	player.face(table_spot.global_position - player.global_position)
 	await _ui.fade(0.0, 0.8)
@@ -86,7 +105,7 @@ func _run() -> void:
 	await _talk(_lines.thought_home_arrive)
 	await _talk(_lines.thought_box_m9)
 
-	# 2. A closer look: straight into the inspect view. It can be picked up
+	# Straight into the inspect view. It can be picked up
 	# again from the table until the box is emptied.
 	_ui.set_objective(_lines.objectives.box)
 	var box_look := _inspect(cereal_box)
@@ -96,7 +115,10 @@ func _run() -> void:
 		await _tick()
 	box_look.enabled = false
 
-	# 3. The papers on the table.
+
+## 3. The papers on the table.
+## 4. The end of the prologue: fades out on the letter.
+func _the_papers() -> void:
 	_ui.set_objective(_lines.objectives.papers)
 	for paper in papers:
 		_inspect(paper).enabled = true
@@ -104,14 +126,15 @@ func _run() -> void:
 	while not flags.has("read_letter"):
 		await _tick()
 
-	# 4. The end of the prologue: fades out on the letter.
 	_mark([])
 	set_flag("prologue_done")
-	await get_tree().create_timer(ENDING_PAUSE, false).timeout
+	await _wait(ENDING_PAUSE)
 	await _ui.fade(1.0, 2.0)
 	for paper in papers:
 		_inspect(paper).close_view()
 	_lock(true)
+	if get_tree().get_first_node_in_group("game"):
+		Save.finish()   # nothing to continue until there's a Chapter 1
 	_ui.show_card(_lines.to_be_continued)
 	await _slip_read()
 	Sound.music("", 1.5)
@@ -125,7 +148,7 @@ func _slip_read() -> void:
 	while up < SLIP_SECONDS:
 		await _tick()
 		up += get_physics_process_delta_time()
-		if up > SLIP_LEAST and (Input.is_action_just_pressed("interact")
+		if up > SLIP_LEAST and (StoryUI.next_pressed()
 				or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
 			return
 

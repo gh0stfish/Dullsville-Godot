@@ -6,9 +6,16 @@ extends Node
 ## A level's story script extends this, sets `dialogue_path`, and calls
 ## `await _setup_story()` in its _ready before running its beats.
 ##
+## The beats: a level lists them in _beats(), each with a name, and plays them
+## with _play_beats(). The game is saved as each one starts, and "Continue"
+## starts the level again from that one; _pick_up() in the level puts its things
+## the way they were by then. A long level can keep its beats in parts
+## (story_part.gd), as the store does.
+##
 ## The dialogue file holds "speakers" (id -> shown name) and line lists. A line
 ## is [speaker, text] or [speaker, text, mood]; the mood picks the portrait.
-## Story progress is kept in `flags`, so a save system can store it.
+## Story progress is kept in `flags`, which is saved with the game (save_game.gd)
+## and carries on from level to level.
 
 signal flag_changed(flag: String, value: Variant)
 
@@ -17,6 +24,7 @@ const Marker := preload("res://scripts/systems/objective_marker.gd")
 const Interactable := preload("res://scripts/systems/interactable.gd")
 const InspectMode := preload("res://scripts/systems/inspect_mode.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
+const Save := preload("res://scripts/systems/save_game.gd")
 const TODD_PORTRAITS := "res://assets/characters/todd/todd_portrait_%s%s.png"
 const PORTRAITS := "res://assets/characters/portraits/%s_%s.png"
 ## How close Todd must be for someone to talk to him (metres).
@@ -26,8 +34,10 @@ const EARSHOT := 6.0
 ## Which of Todd's outfits his portraits show: "uniform" (the store) or "coat".
 @export_enum("uniform", "coat") var todd_outfit := "uniform"
 
-var flags := {}
+var flags: Dictionary = Save.flags
 var dialogue_path := ""
+## This level's name in save_game.gd, LEVELS. Without one it isn't saved.
+var level_name := ""
 ## Who says the lines of each speaker id ("rookie" -> the rookie's NPC), so
 ## they play their talk animation while their line is up. Todd is added
 ## automatically; the level adds the others as they appear.
@@ -37,6 +47,10 @@ var _ui: Node
 var _lines := {}
 var _names := {}
 var _portrait_cache := {}
+## Continuing a saved game: the beat to start from ("" = the first), and what
+## was kept with it.
+var _from := ""
+var _saved := {}
 var _markers: Array = []
 ## The person Todd is making small talk with (speaks any line whose speaker
 ## isn't in `speakers`, like "customer" or "passerby").
@@ -64,6 +78,7 @@ func _setup_story() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	# The inspect button works in every level.
 	add_child(InspectMode.new())
+	_read_place()
 
 
 ## Swaps this level for the next one (the game keeps the dialogue box and the
@@ -74,6 +89,122 @@ func _change_level(path: String) -> void:
 		game.change_level(load(path))
 	else:
 		get_tree().change_scene_to_file(path)
+
+
+# ---- beats and saving -------------------------------------------------------------
+
+## The level's beats in order, each [name, what happens]. The first is called "",
+## the others by a short name that goes in the save. Levels list their own.
+func _beats() -> Array:
+	return []
+
+
+## What a level needs to keep with a beat, on top of the flags and where Todd is.
+func _to_save(_beat: String) -> Dictionary:
+	return {}
+
+
+## Plays the level, from the beat it's being continued from, saving on the way.
+func _play_beats() -> void:
+	var beats := _beats()
+	var first := 0
+	for i in beats.size():
+		if beats[i][0] == _from:
+			first = i
+	for i in range(first, beats.size()):
+		# (Not where it's only just been loaded, nor at the very start of the game.)
+		if i > first or (_saved.is_empty() and level_name != Save.FIRST_LEVEL):
+			_keep_place(beats[i][0])
+		await (beats[i][1] as Callable).call()
+
+
+## Saves the game, if this is the game: not a level run on its own (F6).
+func _keep_place(beat: String) -> void:
+	if level_name == "" or get_tree().get_first_node_in_group("game") == null:
+		return
+	var here := {"level": level_name, "beat": beat, "at": player.global_position, "facing": player.facing}
+	here.merge(_to_save(beat))
+	if Save.keep(here):
+		_ui.show_saved()
+
+
+## If this level is being continued: where from, and Todd where he was.
+func _read_place() -> void:
+	var here: Dictionary = Save.place
+	Save.place = {}
+	if level_name == "" or here.get("level", "") != level_name:
+		return
+	if not _beats().any(func(b: Array) -> bool: return b[0] == here.get("beat")):
+		push_warning("The save names a beat that isn't there any more: starting the level again.")
+		flags.clear()
+		return
+	_saved = here
+	_from = here.beat
+	player.global_position = here.at
+	player.face(here.facing)
+	_show_room(false)
+
+
+## Puts a part of the story in the level (story_part.gd).
+func _add_part(script: GDScript) -> Node:
+	var part: Node = script.new()
+	part.story = self
+	add_child(part)
+	return part
+
+
+# ---- moving people about ------------------------------------------------------------
+
+## Through a door: fade out, move Todd, put the camera on him, fade in. Small
+## rooms are seen from closer up.
+func _go_to(where: Vector3, close_up := false) -> void:
+	_lock(true)
+	Sound.play("door_open")
+	await _ui.fade(1.0, 0.35)
+	player.global_position = where + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	_show_room(close_up)
+	await _tick()
+	await _ui.fade(0.0, 0.35)
+	_lock(false)
+
+
+## Todd has just been put somewhere: the camera goes straight to him.
+func _show_room(close_up: bool) -> void:
+	var cam := player.get_viewport().get_camera_3d()
+	var game := get_tree().get_first_node_in_group("game")
+	if game:
+		game.set_close_up(close_up or (cam != null and cam.get("close_up") == true))
+	if cam and cam.has_method("snap"):
+		cam.snap()
+
+
+## Walks an NPC to a point; keeps trying if it gets pushed off course. Gives
+## up if `keep_going` (optional) says to stop, or the level has been left.
+func _walk(npc: CharacterBody3D, point: Vector3, keep_going := Callable()) -> void:
+	if not is_instance_valid(npc):
+		return
+	npc.walk_to(point)
+	while is_inside_tree() and is_instance_valid(npc) and npc.flat_distance_to(point) > 0.25 \
+			and (not keep_going.is_valid() or keep_going.call()):
+		await _tick()
+		if is_instance_valid(npc) and not npc.is_walking() and not npc.held and npc.flat_distance_to(point) > 0.25:
+			npc.walk_to(point)
+
+
+## Someone speaking up when there's a gap in the conversation, but only if
+## Todd is close enough to hear (nobody talks to an empty room).
+func _bark(lines: Array, speaker: Node3D) -> void:
+	while is_inside_tree() and (_ui.busy or not player.controls_enabled):
+		await _tick()
+	if is_inside_tree() and is_instance_valid(speaker) \
+			and speaker.global_position.distance_to(player.global_position) <= EARSHOT * 1.5:
+		await _talk(lines)
+
+
+## Seconds of game time: none pass while it's paused.
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
 
 
 ## The next physics frame, not counting any while the game is paused. For

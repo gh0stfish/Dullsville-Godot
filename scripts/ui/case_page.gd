@@ -9,6 +9,10 @@ extends Control
 ##   page.add_row("Back", go_back, "ui_back")   # what it sounds like, picked
 ##   page.finish()      # sizes the paper to what's on it
 ##
+## A row can also have something to set on it (add_setting): left / right, a
+## click or a drag changes it. The Controls and Settings pages are both written
+## here, as both menus have them.
+##
 ## Rows are picked with up / down and interact (or Enter), or with the mouse or
 ## a tap. Whoever owns the page passes those on, with read_keys() and point(),
 ## while it's the one in front.
@@ -16,13 +20,21 @@ extends Control
 const UI := preload("res://scripts/ui/story_ui.gd")
 const Keys := preload("res://scripts/ui/key_names.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
 const LEFT := 13.0
 const LINE := 13.0
 const ROW_HEIGHT := 24.0      # big enough for a thumb
 const LEAST_WIDTH := 186.0
+# A scale on a row: "-", some boxes, "+".
+const SCALE_AT := 104.0       # the first box
+const SCALE_STEP := 9.0
+const SCALE_BOX := Vector2(7.0, 9.0)
+const SCALE_ENDS := 13.0      # from the boxes to the "-" and the "+"
 
 ## Where the next thing goes, from the top.
 var y := 0.0
+## How tall a row is on this page.
+var row_height := ROW_HEIGHT
 ## Everything on the page: put pictures in here too.
 var writing: Control
 
@@ -33,6 +45,8 @@ var _rows: Array[Control] = []
 var _labels: Array[Label] = []
 var _actions: Array[Callable] = []
 var _sounds: Array[String] = []
+var _settings: Array[Dictionary] = []   # {} for a row that's just picked
+var _sliding := false   # the button's held down on a scale
 var _light: ShaderMaterial
 var _red_line: ColorRect
 var _pick_mark: TextureRect
@@ -78,6 +92,8 @@ func start(heading: String, line_at := 24.0) -> void:
 	_labels.clear()
 	_actions.clear()
 	_sounds.clear()
+	_settings.clear()
+	_sliding = false
 	_wide = LEAST_WIDTH
 	y = 11.0
 	if heading != "":
@@ -100,13 +116,28 @@ func add_row(text: String, action: Callable, sound := "ui_select") -> void:
 	row.position = Vector2(0.0, y)
 	writing.add_child(row)
 	var label := UI.make_label(text, UI.font_type, UI.FONT_SIZE, UI.INK_FADED)
-	label.position = Vector2(25.0, 8.0)
+	label.position = Vector2(25.0, floorf(row_height / 3.0))
 	row.add_child(label)
-	y += ROW_HEIGHT
+	y += row_height
 	_rows.append(row)
 	_labels.append(label)
 	_actions.append(action)
 	_sounds.append(sound)
+	_settings.append({})
+
+
+## A row with something to set. `read` says what it's at, and `change` is called
+## with what it should be: from 0 to `most`, on a scale, or true and false if
+## `most` is 1.
+func add_setting(text: String, read: Callable, change: Callable, most := 1) -> void:
+	add_row(text, Callable(), "")
+	var index := _rows.size() - 1
+	var dial := Control.new()
+	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dial.draw.connect(_draw_setting.bind(dial, index))
+	_rows[index].add_child(dial)
+	_settings[index] = {"read": read, "change": change, "most": most, "dial": dial}
+	_wide = maxf(_wide, SCALE_AT + most * SCALE_STEP + SCALE_ENDS + LEFT if most > 1 else 0.0)
 
 
 ## Sizes the paper to what's on it, but no smaller than `least`. `picked` is
@@ -114,7 +145,7 @@ func add_row(text: String, action: Callable, sound := "ui_select") -> void:
 func finish(picked := 0, least := Vector2.ZERO) -> void:
 	size = Vector2(_wide, y + 19.0).max(least)
 	for row in _rows:
-		row.size = Vector2(size.x, ROW_HEIGHT)
+		row.size = Vector2(size.x, row_height)
 	_light.set_shader_parameter("size", size)
 	_red_line.size = Vector2(size.x - 2.0, 1.0)
 	select(picked)
@@ -124,9 +155,12 @@ func select(index: int) -> void:
 	_index = index
 	for i in _rows.size():
 		_labels[i].add_theme_color_override("font_color", UI.INK_PICKED if i == index else UI.INK_FADED)
+		if _settings[i]:
+			_settings[i].dial.queue_redraw()
 	var top := _rows[index].position.y
-	_pick_mark.position.y = top + 8.0
-	_light.set_shader_parameter("picked", Vector4(1.0, top + 4.0, size.x - 4.0, 14.0))
+	var text_at := _labels[index].position.y
+	_pick_mark.position.y = top + text_at
+	_light.set_shader_parameter("picked", Vector4(1.0, top + text_at - 4.0, size.x - 4.0, 14.0))
 
 
 ## Keyboard and gamepad. Call it every frame.
@@ -136,6 +170,10 @@ func read_keys() -> void:
 		select(posmod(_index - 1, _rows.size()))
 	elif Input.is_action_just_pressed("move_down") or Input.is_action_just_pressed("ui_down"):
 		select(posmod(_index + 1, _rows.size()))
+	elif _settings[_index] and (Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("ui_left")):
+		_set_to(_index, _read(_index) - 1)
+	elif _settings[_index] and (Input.is_action_just_pressed("move_right") or Input.is_action_just_pressed("ui_right")):
+		_set_to(_index, _read(_index) + 1)
 	elif Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept"):
 		_pick(_index)
 		return   # it may be another page now
@@ -145,6 +183,11 @@ func read_keys() -> void:
 
 ## The mouse, and taps (Godot turns those into mouse clicks).
 func point(mouse: InputEventMouse) -> void:
+	if _sliding:
+		if mouse.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_set_to(_index, _level_at(mouse.position), false)
+			return
+		_sliding = false
 	for i in _rows.size():
 		if _rows[i].get_global_rect().has_point(mouse.position):
 			var click := mouse as InputEventMouseButton
@@ -152,14 +195,95 @@ func point(mouse: InputEventMouse) -> void:
 			if i != _index and not picked:
 				Sound.play("ui_move")
 			select(i)
-			if picked:
+			if picked and _settings[i] and _settings[i].most > 1:
+				_press_scale(mouse.position)
+			elif picked:
 				_pick(i)
 			break
 
 
 func _pick(index: int) -> void:
+	if _settings[index]:   # one up, and round again from the top
+		_set_to(index, posmod(_read(index) + 1, _settings[index].most + 1))
+		return
 	Sound.play(_sounds[index])
 	_actions[index].call()
+
+
+# ---- rows with something to set -------------------------------------------------
+
+func _read(index: int) -> int:
+	return int(_settings[index].read.call())
+
+
+## (`tick` false while sliding: a click for every box would rattle.)
+func _set_to(index: int, level: int, tick := true) -> void:
+	var setting := _settings[index]
+	level = clampi(level, 0, setting.most)
+	if level == _read(index):
+		return
+	setting.change.call(level if setting.most > 1 else level == 1)
+	setting.dial.queue_redraw()
+	if tick:
+		Sound.play("ui_move")
+
+
+## A press on the picked row's scale: a box, or the "-" or "+" at its ends.
+func _press_scale(at: Vector2) -> void:
+	var x := _across(at)
+	var length: float = _settings[_index].most * SCALE_STEP
+	if x < -SCALE_ENDS * 2.0:
+		return   # on the words
+	if x < -2.0:
+		_set_to(_index, _read(_index) - 1)
+	elif x > length + 2.0:
+		_set_to(_index, _read(_index) + 1)
+	else:
+		_sliding = true
+		_set_to(_index, _level_at(at))
+
+
+func _level_at(at: Vector2) -> int:
+	return ceili(_across(at) / SCALE_STEP)
+
+
+## How far a point in the window is along the picked row's boxes.
+func _across(at: Vector2) -> float:
+	return (_rows[_index].get_global_transform().affine_inverse() * at).x - SCALE_AT
+
+
+func _draw_setting(dial: Control, index: int) -> void:
+	var setting := _settings[index]
+	var level := _read(index)
+	var top := _labels[index].position.y
+	var ink := UI.INK_PICKED if index == _index else UI.INK_FADED
+	var words := Vector2(SCALE_AT, top + UI.font_type.get_ascent(UI.FONT_SIZE))
+	if setting.most == 1:
+		dial.draw_string(UI.font_type, words, "On" if level else "Off", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FONT_SIZE, ink)
+		return
+	for i in setting.most:
+		var box := Rect2(Vector2(SCALE_AT + i * SCALE_STEP, top - 1.0), SCALE_BOX)
+		if i < level:
+			dial.draw_rect(box, ink)
+		else:   # an empty one: just its edges
+			for edge in [Rect2(box.position, Vector2(box.size.x, 1.0)), Rect2(box.position + Vector2(0.0, box.size.y - 1.0), Vector2(box.size.x, 1.0)),
+					Rect2(box.position, Vector2(1.0, box.size.y)), Rect2(box.position + Vector2(box.size.x - 1.0, 0.0), Vector2(1.0, box.size.y))]:
+				dial.draw_rect(edge, Color(UI.INK_FADED, 0.6))
+	for end in [["-", -SCALE_ENDS], ["+", setting.most * SCALE_STEP + SCALE_ENDS - UI.text_width("+") - 2.0]]:
+		dial.draw_string(UI.font_type, words + Vector2(end[1], 0.0), end[0], HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FONT_SIZE, ink)
+
+
+## The whole Settings page but its last row.
+func write_settings() -> void:
+	start("Settings")
+	for row in [["Music", "music"], ["Sounds", "sounds"]]:
+		add_setting(row[0], func() -> int: return Settings.volumes[row[1]],
+				func(level: int) -> void: Settings.set_volume(row[1], level), Settings.LOUDEST)
+	if Engine.is_embedded_in_editor():
+		add_row("Full screen (not in the editor)", func() -> void: pass)
+	elif Settings.has_window():
+		add_setting("Full screen", func() -> bool: return Settings.full_screen,
+				func(on: bool) -> void: Settings.set_full_screen(on, get_window()))
 
 
 # ---- the controls ---------------------------------------------------------------
@@ -221,7 +345,8 @@ func _control_lines() -> Array:
 	return [
 		["Walk", walk + " or arrow keys"],
 		["Run", Keys.of("sprint", 9) + " (hold)"],
-		["Talk, use, next line", Keys.of("interact", 9)],
+		["Talk, use", Keys.of("interact", 9)],
+		["Next line", "%s, Space, Enter or click" % Keys.of("interact")],
 		["Inspect", Keys.of("inspect", 9)],
 		["Pause, put something down", Keys.of("pause", 9)],
 		["Something in your hands"],

@@ -16,6 +16,8 @@ const UI := preload("res://scripts/ui/story_ui.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
 const CasePage := preload("res://scripts/ui/case_page.gd")
 const Curtain := preload("res://scripts/ui/curtain.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
+const Save := preload("res://scripts/systems/save_game.gd")
 const DIR := UI.UI_DIR + "title/"
 # The folder, shut, in 1x pixels. Open, it's twice as wide.
 const TAB := 13.0             # how far the tab sticks up
@@ -36,7 +38,8 @@ const OPENING := 0.9
 ## What's typed on the folder's tab.
 @export var tab_text := "CASE 1"
 
-## "loading", "opening", "menu", "controls" or "leaving".
+## "loading", "opening", "menu", "sheet" (Controls, Settings... on top of it) or
+## "leaving".
 var state := "loading"
 
 var _time := 0.0
@@ -51,7 +54,7 @@ var _inside: Control       # the other side of the cover
 var _spine: Control
 var _page: CasePage
 var _shade: ColorRect
-var _controls: CasePage
+var _top_sheet: CasePage
 var _loading: Label
 
 
@@ -62,6 +65,8 @@ func _ready() -> void:
 	Sound.ambience("")
 	# The game's pixel view turns the window's stretching off (pixel_renderer.gd).
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	Settings.load_up()
+	Settings.apply_window(get_window())
 	_build()
 	_write_menu()
 	get_viewport().size_changed.connect(_layout)
@@ -79,12 +84,12 @@ func _process(delta: float) -> void:
 				_open_file()
 		"menu":
 			_page.read_keys()
-		"controls":
+		"sheet":
 			if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("ui_cancel"):
 				Sound.play("ui_back")
-				_close_controls()
+				_close_sheet()
 			else:
-				_controls.read_keys()
+				_top_sheet.read_keys()
 
 
 func _input(event: InputEvent) -> void:
@@ -93,8 +98,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if state == "menu":
 		_page.point(mouse)
-	elif state == "controls":
-		_controls.point(mouse)
+	elif state == "sheet":
+		_top_sheet.point(mouse)
 
 
 # ---- what it does ---------------------------------------------------------------
@@ -114,15 +119,36 @@ func _write_menu() -> void:
 	_picture("casefiles_page", Vector2(16.0, 20.0), UI.INK_RED, _page.writing)
 	_picture("dullsville_page", Vector2(16.0, 50.0), UI.INK, _page.writing)
 	_red_line(Vector2(1.0, 92.0), PAGE_SIZE.x - 2.0, 0.25, _page.writing)
-	_page.y += 4.0
-	_page.add_row("New game", _start_game, "ui_stamp")
+	var saved := Save.exists()
+	if saved:   # one more row to fit in
+		_page.row_height = 22.0
+		_page.add_row("Continue", _continue_game, "ui_stamp")
+	else:
+		_page.y += 4.0
+	_page.add_row("New game", _ask_first if saved else _new_game, "ui_select" if saved else "ui_stamp")
+	_page.add_row("Settings", _open_settings)
 	_page.add_row("Controls", _open_controls)
 	# (Phone apps on iOS and web pages don't close themselves.)
 	if not (OS.has_feature("web") or OS.has_feature("ios")):
 		_page.add_row("Quit", _quit)
+	if saved:
+		_page.y -= 7.0
 	_page.finish(0, PAGE_SIZE)
 
 
+## Where the story was saved. (If the save's gone in the meantime, from the start.)
+func _continue_game() -> void:
+	if Save.pick_up() == "":
+		Save.start_over()
+	_start_game()
+
+
+func _new_game() -> void:
+	Save.start_over()
+	_start_game()
+
+
+## `first_level` opens at Save.place, or at the beginning.
 func _start_game() -> void:
 	state = "leaving"
 	Sound.music("", 1.4)   # gone by the time the shop's radio comes on
@@ -139,23 +165,40 @@ func _quit() -> void:
 
 
 func _open_controls() -> void:
-	state = "controls"
-	_write_controls()   # again: he may have picked up a gamepad
+	_top_sheet.write_controls()   # each time: there may be a gamepad by now
+	_top_sheet.add_row("Back", _close_sheet, "ui_back")
+	_show_sheet()
+
+
+func _open_settings() -> void:
+	_top_sheet.write_settings()
+	_top_sheet.add_row("Back", _close_sheet, "ui_back")
+	_show_sheet()
+
+
+## There's a saved game, and a new one will take its place.
+func _ask_first() -> void:
+	_top_sheet.start("New game?")
+	for line in ["There's a saved game.", "Starting again will replace it."]:
+		_top_sheet.write(line, _top_sheet.LEFT, UI.INK)
+		_top_sheet.y += _top_sheet.LINE
+	_top_sheet.add_row("Start again", _new_game, "ui_stamp")
+	_top_sheet.add_row("Back", _close_sheet, "ui_back")
+	_show_sheet(1)
+
+
+func _show_sheet(picked := 0) -> void:
+	state = "sheet"
+	_top_sheet.finish(picked)
 	_layout()
 	_shade.visible = true
-	_controls.visible = true
+	_top_sheet.visible = true
 
 
-func _write_controls() -> void:
-	_controls.write_controls()
-	_controls.add_row("Back", _close_controls, "ui_back")
-	_controls.finish()
-
-
-func _close_controls() -> void:
+func _close_sheet() -> void:
 	state = "menu"
 	_shade.visible = false
-	_controls.visible = false
+	_top_sheet.visible = false
 
 
 # ---- laying it out ----------------------------------------------------------------
@@ -191,7 +234,7 @@ func _layout() -> void:
 		light.set_shader_parameter("pixel", float(s))
 	_clutter.position = (_root.size / 2.0).round()
 	_loading.position = Vector2(_clutter.position.x + COVER.x / 2.0 - 60.0, _top() + TAB + COVER.y + 10.0)
-	_controls.position = ((_root.size - _controls.size) / 2.0).round()
+	_top_sheet.position = ((_root.size - _top_sheet.size) / 2.0).round()
 	_set_open(_open)
 
 
@@ -237,17 +280,16 @@ func _build() -> void:
 
 	_loading = UI.make_label("Loading", UI.font_type, UI.FONT_SIZE, Color(0.72, 0.71, 0.725))
 	_root.add_child(_loading)
-	# The controls are on a sheet of their own, put down on top.
+	# The other pages are on a sheet of their own, put down on top.
 	_shade = ColorRect.new()
 	_shade.color = Color(0.047, 0.047, 0.063, 0.6)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.visible = false
 	_root.add_child(_shade)
-	_controls = CasePage.new()
-	_write_controls()
-	_controls.visible = false
-	_root.add_child(_controls)
+	_top_sheet = CasePage.new()
+	_top_sheet.visible = false
+	_root.add_child(_top_sheet)
 
 
 ## The front: a label with the name of the series, and this case stamped below.

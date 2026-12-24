@@ -35,30 +35,38 @@ func _ready() -> void:
 	Sound.hush(1.0, 0.05)
 	Sound.music("")
 	Sound.ambience("amb_street", 2.5)
+	level_name = "street"
 	dialogue_path = DIALOGUE
 	await _setup_story()
 	_interactable(home_door).enabled = false
 	for i in 3:
 		await _tick()
-	_run()
+	_play_beats()
 
 
-func _run() -> void:
-	# 1. Out of the store, into the dark.
+func _beats() -> Array:
+	return [["", _out_of_the_store], ["watched", _home_from_there]]
+
+
+## 1. Out of the store, into the dark.
+## 2-3. Halfway along, someone's watching.
+func _out_of_the_store() -> void:
 	_lock(true)
 	player.face(Vector3(1, 0, 0))
 	await _ui.fade(0.0, 0.8)
 	await _talk(_lines.thought_street_enter)
 	_ui.set_objective(_lines.objectives.go_home)
 	_mark([[home_door, 2.4]])
-
-	# 2-3. Halfway along, someone's watching.
 	var glance_x: float = points.get_node("GlanceTrigger").global_position.x
 	while player.global_position.x < glance_x or _ui.busy or not player.controls_enabled:
 		await _tick()
 	await _glance_back()
 
-	# 4. Home.
+
+## 4. Home.
+func _home_from_there() -> void:
+	_ui.set_objective(_lines.objectives.go_home)
+	_mark([[home_door, 2.4]])
 	var door_use := _interactable(home_door)
 	door_use.enabled = true
 	await door_use.interacted
@@ -140,7 +148,3 @@ func _spawn_figure(spot: Node3D) -> CharacterBody3D:
 	if figure.has_node("SmallTalk"):
 		figure.get_node("SmallTalk").queue_free()
 	return figure
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds, false).timeout

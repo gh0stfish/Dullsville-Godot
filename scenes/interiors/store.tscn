@@ -159,7 +159,7 @@ roughness = 0.8
 texture_filter = 0
 
 [sub_resource type="QuadMesh" id="artquad_price_board"]
-size = Vector2(4.0, 0.8125)
+size = Vector2(5.127, 1.588)
 
 [sub_resource type="StandardMaterial3D" id="artmat_sale_poster"]
 transparency = 2
@@ -266,10 +266,13 @@ transparency = 2
 alpha_scissor_threshold = 0.5
 albedo_texture = ExtResource("art_wet_floor_sign")
 roughness = 0.8
+emission_enabled = true
+emission_energy_multiplier = 0.3
+emission_texture = ExtResource("art_wet_floor_sign")
 texture_filter = 0
 
 [sub_resource type="QuadMesh" id="artquad_wet_floor_sign"]
-size = Vector2(0.3125, 0.625)
+size = Vector2(0.795, 0.875)
 
 [sub_resource type="StandardMaterial3D" id="artmat_register_screen"]
 transparency = 2
@@ -476,8 +479,8 @@ accent = Color(0.263, 0.263, 0.416, 1)
 stock_seed = 44
 
 [node name="PriceBoard" type="CSGBox3D" parent="Fixtures/Counter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.57, 3, 13.3)
-size = Vector3(0.05, 0.8, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.57, 3.35, 13.3)
+size = Vector3(0.05, 1.588, 5.127)
 material = SubResource("mat_dark")
 
 [node name="Fridges" type="Node3D" parent="Fixtures"]
@@ -880,13 +883,13 @@ accent = Color(0.525, 0.506, 0.533, 1)
 stock_seed = 7
 
 [node name="WetFloorSignA" type="CSGBox3D" parent="Fixtures/Entrance"]
-transform = Transform3D(1, 0, 0, 0, 0.9659, -0.2588, 0, 0.2588, 0.9659, 39.2, 0.31, 29.92)
-size = Vector3(0.32, 0.62, 0.03)
+transform = Transform3D(1, 0, 0, 0, 0.9659, -0.2588, 0, 0.2588, 0.9659, 39.2, 0.43, 29.88)
+size = Vector3(0.795, 0.875, 0.03)
 material = SubResource("mat_yellow")
 
 [node name="WetFloorSignB" type="CSGBox3D" parent="Fixtures/Entrance"]
-transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 39.2, 0.31, 30.08)
-size = Vector3(0.32, 0.62, 0.03)
+transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 39.2, 0.43, 30.12)
+size = Vector3(0.795, 0.875, 0.03)
 material = SubResource("mat_yellow")
 
 [node name="Lighting" type="Node3D" parent="."]

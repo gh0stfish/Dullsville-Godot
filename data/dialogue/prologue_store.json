@@ -46,7 +46,8 @@
 		],
 		[
 			"rookie",
-			"Aisle two. I've been at it twenty minutes and it still looks like a raccoon got in."
+			"Aisle two. I've been at it twenty minutes and it still looks like a raccoon got in.",
+			"tired"
 		],
 		[
 			"todd",
@@ -87,7 +88,8 @@
 		[
 			[
 				"rookie",
-				"The card machine just ate a card. Is that normal?"
+				"The card machine just ate a card. Is that normal?",
+				"surprised"
 			],
 			[
 				"todd",
@@ -182,7 +184,8 @@
 					"reply": [
 						[
 							"lady",
-							"...They must have stuck that on. Whatever."
+							"...They must have stuck that on. Whatever.",
+							"tired"
 						]
 					]
 				},
@@ -192,7 +195,8 @@
 					"reply": [
 						[
 							"lady",
-							"Excuse me? I am a customer!"
+							"Excuse me? I am a customer!",
+							"angry"
 						],
 						[
 							"thought",
@@ -232,7 +236,8 @@
 					"reply": [
 						[
 							"lady",
-							"No! Are you calling me clumsy?"
+							"No! Are you calling me clumsy?",
+							"angry"
 						]
 					]
 				},
@@ -243,7 +248,8 @@
 					"reply": [
 						[
 							"lady",
-							"..."
+							"...",
+							"surprised"
 						]
 					]
 				}
@@ -254,13 +260,15 @@
 	"refund_looking": [
 		[
 			"lady",
-			"It's a kettle. What is there to look at?"
+			"It's a kettle. What is there to look at?",
+			"angry"
 		]
 	],
 	"refund_win": [
 		[
 			"lady",
-			"Fine. Keep your stupid kettle."
+			"Fine. Give me that. I'll be back.",
+			"angry"
 		],
 		[
 			"thought",
@@ -270,7 +278,8 @@
 	"refund_lose": [
 		[
 			"rookie",
-			"Uh... I'll just do the refund, okay?"
+			"Uh... I'll just do the refund, okay?",
+			"surprised"
 		],
 		[
 			"lady",
@@ -295,7 +304,8 @@
 	"rookie_after_refund_won": [
 		[
 			"rookie",
-			"How did you know? About the kettle. I'd have just given her the money."
+			"How did you know? About the kettle. I'd have just given her the money.",
+			"surprised"
 		],
 		[
 			"todd",
@@ -314,7 +324,8 @@
 	"rookie_after_refund_lost": [
 		[
 			"rookie",
-			"Sorry about the refund. She was looking at me and I just... gave it to her."
+			"Sorry about the refund. She was looking at me and I just... gave it to her.",
+			"tired"
 		],
 		[
 			"todd",
@@ -1066,7 +1077,8 @@
 		],
 		[
 			"rookie",
-			"Four twenty. We're closing."
+			"Four twenty. We're closing.",
+			"tired"
 		],
 		[
 			"customer",

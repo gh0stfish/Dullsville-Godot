@@ -17,7 +17,8 @@ extends CanvasLayer
 ##   await ui.say("Rookie", "Morning!", false, portrait_texture)
 ##   var pick: int = await ui.choose(["Yes", "No"], "Todd", portrait_texture)
 ##   ui.close()
-## The interact key moves dialogue on; up/down and interact pick a choice.
+## Interact, Space, Enter or a click moves dialogue on. Answers are picked with
+## up / down and any of those keys, or by clicking one.
 
 signal _advance
 signal _picked(index: int)
@@ -119,8 +120,11 @@ var _dim := 0.0        # 0 = the game as it is, 1 = dimmed
 var _thinking := 0.0   # 0 = speech, 1 = a thought (paler still)
 var _is_thought := false
 var _prompt: Control      # a paper_label.gd
+var _saved_note: Control  # another: "Saved"
+var _saved_tween: Tween
 var _on_touch := false
 var _list: Control
+var _list_away := false   # while something's being looked at close up
 var _list_material: ShaderMaterial
 var _list_writing: Control
 ## What's written on the list: {text, heading, done, fresh (just ticked), lines, y}.
@@ -233,7 +237,7 @@ func _ready() -> void:
 		_on_touch = true
 
 
-## Shows one line and waits for the interact key. `thought` shows it as
+## Shows one line and waits for a key or a click. `thought` shows it as
 ## Todd thinking: on the torn scrap, slanted, with no name. `portrait` is the
 ## speaker's close-up (64x64 pixel art), shown as a photo; null = none.
 ## The text can name a key as {interact}, {inspect} and so on (key_names.gd).
@@ -329,7 +333,7 @@ func set_objective(text: String) -> void:
 	objective = text
 	text = Keys.fill(text)
 	_list_rows.clear()
-	_list.visible = text != ""
+	_list.visible = text != "" and not _list_away
 	if text == "":
 		return
 	var several := text.contains("[ ] ") or text.contains("[x] ")
@@ -352,6 +356,13 @@ func set_objective(text: String) -> void:
 			_list_writing.queue_redraw(), 0.0, 1.0, STRIKE_SECONDS)
 
 
+## Puts the to-do list away while Todd looks at something close up (it would
+## cover a corner of it), and back again after.
+func put_list_away(away: bool) -> void:
+	_list_away = away
+	_list.visible = not away and objective != ""
+
+
 func fade(to_alpha: float, seconds := 0.6) -> void:
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", to_alpha, seconds)
@@ -372,6 +383,22 @@ func notify(text: String, seconds := 2.6) -> void:
 	_tag_tween.tween_interval(seconds)
 	_tag_tween.tween_property(_tag, "modulate:a", 0.0, 0.5)
 	_tag_tween.tween_callback(func() -> void: _tag.visible = false)
+
+
+## A small note in the corner: the game has been saved.
+func show_saved(seconds := 1.6) -> void:
+	_saved_note.write([["", "Saved"]])
+	# (Under the Pause note on touch screens.)
+	_saved_note.position = Vector2(12.0, 40.0) if _on_touch else Vector2(LIST_EDGE, LIST_EDGE)
+	_saved_note.visible = true
+	_saved_note.modulate.a = 0.0
+	if _saved_tween:
+		_saved_tween.kill()
+	_saved_tween = create_tween()
+	_saved_tween.tween_property(_saved_note, "modulate:a", 1.0, 0.25)
+	_saved_tween.tween_interval(seconds)
+	_saved_tween.tween_property(_saved_note, "modulate:a", 0.0, 0.5)
+	_saved_tween.tween_callback(func() -> void: _saved_note.visible = false)
 
 
 ## A slip of paper in the middle of the faded screen, saying where the story
@@ -409,7 +436,7 @@ func _process(delta: float) -> void:
 	if _mode_frame == Engine.get_process_frames():
 		return   # the press that brought it up can still count as new this frame
 	if _mode == "line":
-		if Input.is_action_just_pressed("interact"):
+		if next_pressed():
 			_advance.emit()
 	elif _mode == "choice":
 		if Input.is_action_just_pressed("move_up"):
@@ -418,8 +445,39 @@ func _process(delta: float) -> void:
 		elif Input.is_action_just_pressed("move_down"):
 			_choice_index = posmod(_choice_index + 1, _choice_labels.size())
 			_refresh_choices()
-		elif Input.is_action_just_pressed("interact"):
+		elif next_pressed():
 			_picked.emit(_choice_index)
+
+
+## Has a key that moves dialogue on just gone down? (Clicks come in _input.)
+static func next_pressed() -> bool:
+	return Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")
+
+
+## The mouse: a click anywhere moves a line on. An answer lights up under the
+## pointer, and a click on it says it.
+func _input(event: InputEvent) -> void:
+	var mouse := event as InputEventMouse
+	if mouse == null or mouse.device == InputEvent.DEVICE_ID_EMULATION:
+		return   # (a finger: touch_controls.gd passes those to tap())
+	if _mode == "" or _mode_frame == Engine.get_process_frames():
+		return
+	var button := mouse as InputEventMouseButton
+	var click := button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT
+	if _mode == "line":
+		if click:
+			get_viewport().set_input_as_handled()
+			_advance.emit()
+	elif click or mouse is InputEventMouseMotion:
+		var answer := _answer_at(mouse.position / _root.scale)
+		if answer < 0:
+			return
+		if answer != _choice_index:
+			_choice_index = answer
+			_refresh_choices()
+		if click:
+			get_viewport().set_input_as_handled()
+			_picked.emit(answer)
 
 
 ## Touch screens: a tap while someone's talking, in 1x pixels. Returns true if it
@@ -430,15 +488,24 @@ func tap(at: Vector2) -> bool:
 		return false
 	if _mode != "choice":
 		return true
+	var answer := _answer_at(at)
+	if answer >= 0 and answer != _choice_index:
+		_choice_index = answer
+		_refresh_choices()
+		return false
+	return answer >= 0
+
+
+## Which answer is at this point (1x pixels), or -1.
+func _answer_at(at: Vector2) -> int:
+	if not Rect2(_box.position, _box.size).has_point(at):
+		return -1
 	var y := at.y - _box.position.y - _choices.position.y
 	for i in _choice_labels.size():
 		var label := _choice_labels[i]
 		if y >= label.position.y - 3.0 and y < label.position.y + label.size.y - 3.0:
-			if i == _choice_index:
-				return true
-			_choice_index = i
-			_refresh_choices()
-	return false
+			return i
+	return -1
 
 
 ## Lights the picked answer and points at it.
@@ -649,6 +716,9 @@ func _build() -> void:
 	_prompt = load("res://scripts/ui/paper_label.gd").new()
 	_prompt.visible = false
 	_root.add_child(_prompt)
+	_saved_note = load("res://scripts/ui/paper_label.gd").new()
+	_saved_note.visible = false
+	_root.add_child(_saved_note)
 	_build_dim()
 	_build_dialogue()
 

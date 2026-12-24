@@ -109,6 +109,12 @@ The lettering is worked out by `glyph()` in `draw_paper_ui.js` for any height; i
 | `corner_brackets.png` | 24x24 | nine-slice margins 8, centre empty: camera-viewfinder corners over the feed |
 | `tape_icon.png` | 13x9 | VHS tape, next to the tape label |
 
+## People to talk to — `assets/characters/portraits/` (64x64, see-through behind)
+
+`<speaker>_<mood>.png`, moods `normal`, `angry`, `tired`, `surprised`; drawn by `tools/libresprite/draw_portraits.js`.
+The speaker is the name in the dialogue files, and a missing mood shows `normal`. So far: `rookie`, `lady`. Todd's are in
+`assets/characters/todd/`.
+
 ## 5. Store details — `assets/environment/store/` (16 px/m, sized to each prop)
 
 Put each on the prop's visible face (a textured quad 0.005 m proud of the face, or the face's material). Keep roughness
@@ -116,7 +122,7 @@ away from 0.95 (the edge shader treats 0.95 as walls). Several replace a Label3D
 
 | File | Size | Goes on (scene node) |
 |---|---|---|
-| `price_board.png` | 64x13 | store `Fixtures/Counter/PriceBoard` (replaces the "TODAY'S DEALS" label) |
+| `price_board.png` | 58x22, one pixel per screen pixel | store `Fixtures/Counter/PriceBoard` (replaces the "TODAY'S DEALS" label) |
 | `sale_poster.png`, `lotto_poster.png` | 10x14 | `Fixtures/SideWall/SalePoster`, `LottoPoster` |
 | `drinks_offer.png` | 19x6 | front of `Fixtures/SideWall/DrinksOffer`, `DrinksOffer2`, `DrinksOffer3` |
 | `aisle1_sign.png` … `aisle3_sign.png` | 22x10 | `Fixtures/Aisles/Sign1` … `Sign3`, both faces (replaces "AISLE n") |
@@ -124,7 +130,7 @@ away from 0.95 (the edge shader treats 0.95 as walls). Several replace a Label3D
 | `staff_sign.png` | 22x5 | `Fixtures/BackWall/StaffSign` |
 | `notice_board.png` | 19x13 | `Fixtures/BackWall/NoticeBoard` |
 | `staff_rota_paper.png` | 5x6 | `Fixtures/BackWall/StaffRota` |
-| `wet_floor_sign.png` | 5x10 | both faces of `Fixtures/Entrance/WetFloorSignA`, `B` |
+| `wet_floor_sign.png` | 9x13, one pixel per screen pixel | both faces of `Fixtures/Entrance/WetFloorSignA`, `B` |
 | `register_screen.png` | 6x4 | `Fixtures/Counter/RegisterScreen` |
 | `window_poster.png` | 18x16 | inside of the shop window (`Fixtures/SideWall/WindowGlass`) |
 | `staff_rota_board.png` | 16x11 | staff room `BackWallThings/Rota` |

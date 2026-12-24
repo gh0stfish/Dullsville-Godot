@@ -106,6 +106,8 @@ func _ready() -> void:
 	add_to_group("inspect_view")
 	_opened_frame = Engine.get_process_frames()
 	_story_ui = get_tree().get_first_node_in_group("story_ui")
+	if _story_ui:
+		_story_ui.put_list_away(true)
 	_build()
 	object = object_scene.instantiate()
 	_viewport.add_child(object)
@@ -374,6 +376,8 @@ func _set_cursor(cursor: String) -> void:
 
 func _exit_tree() -> void:
 	_set_cursor("pointer")
+	if is_instance_valid(_story_ui) and _story_ui.is_inside_tree():
+		_story_ui.put_list_away(false)
 
 
 ## Zooming onto a clue, or dialogue is up (its line): leave everything alone
