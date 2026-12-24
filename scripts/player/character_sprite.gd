@@ -96,6 +96,7 @@ var _fidget := ""   # a one-off fidget playing on its own
 
 
 func _ready() -> void:
+	add_to_group("character_sprites")   # people_shadows.gd looks for them
 	if body == null:
 		body = get_parent() as Node3D
 	# Positioned by hand each frame, so the body's sub-pixel movement never

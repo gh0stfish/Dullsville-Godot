@@ -4,11 +4,13 @@
 [ext_resource type="PackedScene" path="res://scenes/exteriors/street.tscn" id="2_street"]
 [ext_resource type="Script" path="res://scripts/systems/day_clock.gd" id="3_clock"]
 [ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="4_npc"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="5_shadows"]
 
-[node name="DayTest" type="Node" node_paths=PackedStringArray("clock", "street")]
+[node name="DayTest" type="Node" node_paths=PackedStringArray("clock", "street", "shadows")]
 script = ExtResource("1_test")
 clock = NodePath("View/Viewport/DayClock")
 street = NodePath("View/Viewport/Street")
+shadows = NodePath("View/Viewport/PeopleShadows")
 npc_scene = ExtResource("4_npc")
 
 [node name="View" type="SubViewportContainer" parent="."]
@@ -29,6 +31,10 @@ script = ExtResource("3_clock")
 sun = NodePath("../Street/Lighting/Moon")
 world = NodePath("../Street/Lighting/WorldEnvironment")
 town = NodePath("../Street")
+
+[node name="PeopleShadows" type="Node" parent="View/Viewport" node_paths=PackedStringArray("sun")]
+script = ExtResource("5_shadows")
+sun = NodePath("../Street/Lighting/Moon")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 

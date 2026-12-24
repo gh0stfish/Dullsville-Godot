@@ -89,10 +89,11 @@ func _ready() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = camera_distance * 1.45
 	sun.directional_shadow_fade_start = 1.0
-	# The usual settings leave thin shadows out, and a gap between things and theirs.
+	# The usual settings leave thin shadows out, and a gap between things and
+	# theirs. Softer edges boil less, harder ones show a person's outline better.
 	sun.shadow_normal_bias = 1.0
 	sun.shadow_bias = 0.1
-	sun.shadow_blur = 1.5
+	sun.shadow_blur = 0.8
 	_find_lights()
 	jump_to(start)
 
