@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/test/day_test.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/exteriors/street.tscn" id="2_street"]
+[ext_resource type="Script" path="res://scripts/systems/day_clock.gd" id="3_clock"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="4_npc"]
+
+[node name="DayTest" type="Node" node_paths=PackedStringArray("clock", "street")]
+script = ExtResource("1_test")
+clock = NodePath("View/Viewport/DayClock")
+street = NodePath("View/Viewport/Street")
+npc_scene = ExtResource("4_npc")
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+offset_right = 640.0
+offset_bottom = 360.0
+
+[node name="Viewport" type="SubViewport" parent="View"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="Street" parent="View/Viewport" instance=ExtResource("2_street")]
+
+[node name="DayClock" type="Node" parent="View/Viewport" node_paths=PackedStringArray("sun", "world", "town")]
+script = ExtResource("3_clock")
+sun = NodePath("../Street/Lighting/Moon")
+world = NodePath("../Street/Lighting/WorldEnvironment")
+town = NodePath("../Street")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Info" type="Label" parent="Hud"]
+visible = false
+
+[node name="Keys" type="Label" parent="Hud"]
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 700.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.949, 0.941, 0.898, 1)
+theme_override_colors/font_outline_color = Color(0.129, 0.129, 0.137, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
