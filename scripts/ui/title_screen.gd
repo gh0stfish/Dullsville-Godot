@@ -172,7 +172,15 @@ func _open_controls() -> void:
 
 func _open_settings() -> void:
 	_top_sheet.write_settings()
+	_top_sheet.add_row("Credits", _open_credits)
 	_top_sheet.add_row("Back", _close_sheet, "ui_back")
+	_show_sheet()
+
+
+## (Off the Settings page: the menu itself has no room for another row.)
+func _open_credits() -> void:
+	_top_sheet.write_credits()
+	_top_sheet.add_row("Back", _open_settings, "ui_back")
 	_show_sheet()
 
 
