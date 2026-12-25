@@ -82,6 +82,10 @@ portraits), `ui_dim` (the game behind goes dim and pale while Todd thinks). `pan
 The other touch buttons are typed notes (`scripts/ui/touch_note.gd`), torn from `objective/list.png`. No longer used by the
 game: `objective/panel`, `objective/icon`, `key_e`, `prompt_panel`, and the old `touch/joystick_*` and `touch/button_*`. Shader `ui_lamp` (in `assets/materials/`) is the dark and the warm light behind an inspected object.
 
+**The app icon (in use)** — `assets/ui/app_icon/`, made from Todd's portrait by `tools/app_icon.gd` (run it again if the portrait changes).
+`icon.png` 256x256 is the window and the PC game; `android_foreground`, `android_background` and `android_monochrome` are 432x432, set in the
+Android export's Launcher Icons. Android cuts its own shape out of them: only the middle 288 px are sure to show.
+
 **The opening screen (in use, `scripts/ui/title_screen.gd`)** — `assets/ui/title/`, same script. The folder's back and tab are
 `pause/folder.png`, its page `dialogue/card.png`. Shader `ui_lamplight` is the one lamp over the desk.
 

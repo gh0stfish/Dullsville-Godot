@@ -92,6 +92,12 @@ func _process(delta: float) -> void:
 				_top_sheet.read_keys()
 
 
+## The phone's Back button. On a sheet it's Esc, as everywhere (back_button.gd).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and state in ["loading", "opening", "menu"]:
+		_quit()
+
+
 func _input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
 	if mouse == null:
