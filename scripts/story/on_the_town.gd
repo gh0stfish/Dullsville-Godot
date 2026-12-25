@@ -45,7 +45,7 @@ func start(shown: bool) -> void:
 	get_tree().root.add_child(hud)
 	hud.set_money(flags.money)
 	hud.put_away(not shown)
-	has_map = flags.has("motel_found")
+	has_map = flags.has("has_map") or flags.has("motel_found")
 
 
 ## Goes with the level.
@@ -67,13 +67,23 @@ func pay(pounds: int) -> void:
 	hud.spend(pounds)
 
 
+## The map, for his money: it's in the corner from that moment.
+func buy_map() -> void:
+	pay(MAP_COSTS)
+	set_flag("has_map")
+	has_map = true
+	hud.unfold()
+
+
 func _process(_delta: float) -> void:
 	if hud == null:
 		return
 	hud.at = player.global_position + place
 	hud.facing = player.facing
 	hud.time = _time()
-	if has_map and flags.has("motel_found") and not is_instance_valid(_map) and player.controls_enabled \
+	# Only what he's circled himself, and not once he's been there.
+	hud.goal = MOTEL if flags.has("motel_found") and not flags.has("been_in_motel") else Vector3.INF
+	if has_map and not is_instance_valid(_map) and player.controls_enabled \
 			and not _ui.busy and not _ui.recently_closed() and get_tree().get_first_node_in_group("inspect_view") == null \
 			and Input.is_action_just_pressed("map"):
 		_look_at_map()
@@ -91,22 +101,27 @@ func open_map() -> CanvasLayer:
 	_map = MapUI.new()
 	_map.circled = "motel" if flags.has("motel_found") else ""
 	_map.start_at = map_starts_at
-	_map.may_close = flags.has("motel_found")
+	_map.picked.connect(_picked)
 	get_tree().root.add_child(_map)
 	return _map
 
 
-## Whenever he likes, once he's found the motel on it.
+## Whenever he likes.
 func _look_at_map() -> void:
 	_lock(true)
-	open_map().picked.connect(_read_out)
+	open_map()
 	await _map.closed
 	await _tick()
 	await _tick()
 	_lock(false)
 
 
-func _read_out(where: String) -> void:
-	if _lines.has("map_places") and _lines.map_places.has(where):
+## He reads out what he points at. The motel gets a pencil circle.
+func _picked(where: String) -> void:
+	if where == "motel":
+		if not flags.has("motel_found"):
+			set_flag("motel_found")
+			await _map.circle("motel")
+	elif _lines.has("map_places") and _lines.map_places.has(where):
 		await _say(_lines.map_places[where])
 		_ui.close()

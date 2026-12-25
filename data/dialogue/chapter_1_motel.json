@@ -4,12 +4,6 @@
 		"todd": "Todd",
 		"teen": "Teenager"
 	},
-	"objectives": {
-		"ask": "Ask for a room",
-		"light": "Get the light working in Room\u00a03",
-		"desk": "Go back to the desk",
-		"room": "Go to Room 3"
-	},
 	"poses": {
 		"NOOO! Oh, come on!": "lost",
 		"Have you played Repercussion before?": "play",

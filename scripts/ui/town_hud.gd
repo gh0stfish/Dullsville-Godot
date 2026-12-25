@@ -114,6 +114,13 @@ func spend(pounds: int) -> void:
 		_fit_tag(), _money, _money - pounds, 0.7).set_delay(0.3)
 
 
+## He's just got the map: it pops up in its corner.
+func unfold() -> void:
+	_map.pivot_offset = _map.size / 2.0
+	_map.scale = Vector2(0.3, 0.3)
+	create_tween().tween_property(_map, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 ## Shown or not; `now` = without fading.
 func put_away(away: bool, now := false) -> void:
 	_hidden = away

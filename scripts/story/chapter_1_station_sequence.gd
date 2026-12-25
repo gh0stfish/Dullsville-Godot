@@ -311,48 +311,33 @@ func _buy_a_map() -> void:
 	var lines: Array = _lines.kiosk
 	await _seller_says(lines)
 	_ui.close()
-	_town_things.pay(OnTheTown.MAP_COSTS)
-	await _wait(0.5)
-	Sound.play("paper")
+	_town_things.buy_map()
 	_ui.set_objective("[x] " + _lines.objectives.buy_map)
 	_lean(false)
-	_has_map = true
-	await _wait(0.7)
+	await _wait(0.5)
+	Sound.play("paper")
+	await _wait(1.6)   # (a look at it in the corner first)
 
 
 # ---- 3. the map -----------------------------------------------------------------------------
 
+## From here on nobody tells the player what to do: no list, no markers.
 func _find_the_motel() -> void:
 	_lock(true)
 	_has_map = true
 	if _ui._fade.color.a > 0.0:   # from a save
 		_ui.fade(0.0, 0.8)
 	_map = _town_things.open_map()
-	_map.picked.connect(_on_picked)
+	_ui.set_objective("")
 	await _wait(0.6)
 	await _say(_lines.thought_motel)
 	_ui.close()
-	_ui.set_objective(_lines.objectives.find_motel)
-	while not flags.has("motel_found"):
-		await _tick()
-	# It takes him a while. The day goes on.
-	if clock.time_of_day == "morning":
-		clock.skip_to("midday")
 	while is_instance_valid(_map) and not _map.is_queued_for_deletion():
 		await _tick()
+	# It took him a while. The day goes on.
+	if clock.time_of_day == "morning":
+		clock.skip_to("midday")
 	set_flag("mission_3_done")
-
-
-func _on_picked(place: String) -> void:
-	if place == "motel":
-		if not flags.has("motel_found"):
-			await _map.circle("motel")
-			_ui.set_objective("[x] " + _lines.objectives.find_motel)
-			set_flag("motel_found")
-			_map.may_close = true
-		return
-	await _say(_lines.map_places[place])
-	_ui.close()
 
 
 # ---- 4. off he goes -------------------------------------------------------------------------
@@ -362,7 +347,6 @@ func _on_his_way() -> void:
 	if _ui._fade.color.a > 0.0:   # from a save
 		_ui.fade(0.0, 1.0)
 	_lock(false)
-	_ui.set_objective(_lines.objectives.go_to_motel)
 	await _wait(2.4)   # ("Saved" is up there first)
 	if not _ui.on_touch():   # (there it has its own button)
 		_ui.show_note([[Keys.of("map").to_upper(), _lines.map_again]], 8.0)
@@ -375,18 +359,8 @@ func _back_in_town() -> void:
 	_open_the_town()
 	_ui.fade(0.0, 0.6)
 	_lock(false)
-	_ui.set_objective(_lines.objectives[_next_job()])
 	await _goes_in
 	_into_the_motel()
-
-
-## What he was doing, on the list.
-func _next_job() -> String:
-	if flags.has("room_3_key"):
-		return "room"
-	if flags.has("motel_power"):
-		return "desk"
-	return "light" if flags.has("motel_job") else "ask" if flags.has("been_in_motel") else "go_to_motel"
 
 
 signal _goes_in
@@ -401,7 +375,6 @@ func _open_the_town() -> void:
 	player.floor_snap_length = 0.25
 	town.open_up(player)
 	walkers.start(player)
-	_town_things.hud.goal = OnTheTown.MOTEL
 	var door := Interactable.new()
 	door.prompt = "Go in"
 	door.kind = "door"

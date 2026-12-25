@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	# The light changes with what's going on in there.
 	_glow.light_energy = 0.55 + 0.25 * sin(_time * 7.3) * sin(_time * 2.9) if pose != "look" else 0.15
 	_stand_in_place()
-	if pose == "play" and action == "":
+	if pose == "play" and action == "" and visible:
 		_blip_in -= delta
 		if _blip_in <= 0.0:
 			_blip_in = randf_range(0.35, 1.5)

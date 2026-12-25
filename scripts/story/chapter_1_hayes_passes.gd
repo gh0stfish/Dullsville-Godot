@@ -170,7 +170,5 @@ func _say_it() -> void:
 	await _wait(1.3)
 	while _ui.busy or not player.controls_enabled:
 		await _tick()
-	_ui.dims_scene = false   # (he can walk on: nothing's locked)
-	await _say(_lines.friendly_town)
+	await _say(_lines.friendly_town)   # (he can walk on: nothing's locked)
 	_ui.close()
-	_ui.dims_scene = true

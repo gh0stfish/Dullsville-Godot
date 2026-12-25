@@ -7,13 +7,7 @@
 		"behind_door": "Behind the door"
 	},
 	"objectives": {
-		"buy_map": "Buy a town map",
-		"find_motel": "Find the motel on the map",
-		"go_to_motel": "Walk to the motel",
-		"ask": "Ask for a room",
-		"light": "Get the light working in Room\u00a03",
-		"desk": "Go back to the desk",
-		"room": "Go to Room 3"
+		"buy_map": "Buy a town map"
 	},
 	"thought_alone": [
 		["thought", "What am I doing here?"],
