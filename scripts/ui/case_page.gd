@@ -11,7 +11,7 @@ extends Control
 ##
 ## A row can also have something to set on it (add_setting): left / right, a
 ## click or a drag changes it. The Controls and Settings pages are both written
-## here, as both menus have them.
+## here, as both menus have them, and so are the credits.
 ##
 ## Rows are picked with up / down and interact (or Enter), or with the mouse or
 ## a tap. Whoever owns the page passes those on, with read_keys() and point(),
@@ -284,6 +284,39 @@ func write_settings() -> void:
 	elif Settings.has_window():
 		add_setting("Full screen", func() -> bool: return Settings.full_screen,
 				func(on: bool) -> void: Settings.set_full_screen(on, get_window()))
+
+
+# ---- the credits ----------------------------------------------------------------
+
+## Whoever's work is in the game and has to be named. The same is in CREDITS.md:
+## change both. The singers' licence (CC BY 4.0) asks for all of this: who they
+## are, where they're from, the licence, and that they were changed.
+const CREDITS: Array[String] = [
+	"Voices in the Chapter 1 trailer",
+	"\"VocalSet: A Singing Voice Dataset\" (2018)",
+	"by Julia Wilkins, Prem Seetharaman,",
+	"Alison Wahl and Bryan Pardo",
+	"",
+	"From \"VocalSet & Annotated VocalSet\"",
+	"by Santiago Donaher",
+	"zenodo.org/records/10200775",
+	"",
+	"Licence: CC BY 4.0",
+	"creativecommons.org/licenses/by/4.0",
+	"Changed: cut up, re-pitched, slowed, echoed.",
+]
+
+
+## The whole Credits page but its last row. The first line is a heading, and an
+## empty one leaves a gap.
+func write_credits() -> void:
+	start("Credits")
+	for i in CREDITS.size():
+		if CREDITS[i] == "":
+			y += 5.0
+			continue
+		write(CREDITS[i], LEFT, UI.INK_RED if i == 0 else UI.INK)
+		y += LINE
 
 
 # ---- the controls ---------------------------------------------------------------
