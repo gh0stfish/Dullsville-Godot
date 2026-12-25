@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/interiors/train.tscn" id="1_train"]
 [ext_resource type="Script" path="res://scripts/story/chapter_1_arrival_sequence.gd" id="2_story"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="90_shadows"]
 
 [sub_resource type="Environment" id="morning"]
 background_mode = 1
@@ -29,3 +30,6 @@ todd_outfit = "coat"
 carriage = NodePath("../Carriage")
 model = NodePath("../Carriage/Model")
 passenger = NodePath("../Carriage/Passenger")
+
+[node name="PeopleShadows" type="Node" parent="."]
+script = ExtResource("90_shadows")

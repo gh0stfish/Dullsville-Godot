@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://scripts/exteriors/train_doors.gd" id="8_doors"]
 [ext_resource type="Script" path="res://scripts/exteriors/see_through.gd" id="9_see"]
 [ext_resource type="Script" path="res://scripts/story/chapter_1_station_sequence.gd" id="10_story"]
+[ext_resource type="Script" path="res://scripts/systems/day_clock.gd" id="11_clock"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="12_shadows"]
+[ext_resource type="Script" path="res://scripts/exteriors/town_walkers.gd" id="13_walkers"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="14_npc"]
 
 [sub_resource type="StandardMaterial3D" id="counter_front"]
 albedo_color = Color(0.192, 0.349, 0.353, 1)
@@ -62,6 +66,7 @@ height = 1.8
 [node name="Station" type="Node3D"]
 
 [node name="Town" parent="." instance=ExtResource("1_town")]
+glow = 1.0
 
 [node name="Train" parent="." instance=ExtResource("2_train")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, 111.88)
@@ -83,6 +88,27 @@ shadow_blur = 0.8
 directional_shadow_mode = 0
 directional_shadow_fade_start = 1.0
 directional_shadow_max_distance = 100.0
+
+[node name="DayClock" type="Node" parent="." node_paths=PackedStringArray("sun", "world", "town")]
+script = ExtResource("11_clock")
+sun = NodePath("../Sun")
+world = NodePath("../WorldEnvironment")
+town = NodePath("../Town")
+
+[node name="PeopleShadows" type="Node" parent="." node_paths=PackedStringArray("sun")]
+script = ExtResource("12_shadows")
+sun = NodePath("../Sun")
+
+[node name="People" type="Node3D" parent="."]
+
+[node name="Walkers" type="Node3D" parent="." node_paths=PackedStringArray("town", "container")]
+script = ExtResource("13_walkers")
+town = NodePath("../Town")
+npc_scene = ExtResource("14_npc")
+container = NodePath("../People")
+max_walkers = 16
+min_gap = 0.6
+max_gap = 1.6
 
 [node name="Todd" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0.6, 109)
@@ -174,7 +200,7 @@ shape = SubResource("track")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.2, 1.5, 104)
 shape = SubResource("end")
 
-[node name="Story" type="Node" parent="." node_paths=PackedStringArray("player", "train", "train_doors", "camera", "town_camera", "sun")]
+[node name="Story" type="Node" parent="." node_paths=PackedStringArray("player", "train", "train_doors", "camera", "town_camera", "sun", "clock", "town", "walkers", "walls")]
 script = ExtResource("10_story")
 player = NodePath("../Todd")
 todd_outfit = "coat"
@@ -183,3 +209,7 @@ train_doors = NodePath("../Train/Doors")
 camera = NodePath("../Camera3D")
 town_camera = NodePath("../TownCamera")
 sun = NodePath("../Sun")
+clock = NodePath("../DayClock")
+town = NodePath("../Town")
+walkers = NodePath("../Walkers")
+walls = NodePath("../Walls")

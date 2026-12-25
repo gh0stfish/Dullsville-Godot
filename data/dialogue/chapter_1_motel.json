@@ -1,0 +1,78 @@
+{
+	"_note": "Chapter 1, mission 4: the motel. poses: what the teenager does from that line on (motel_teen.gd).",
+	"speakers": {
+		"todd": "Todd",
+		"teen": "Teenager"
+	},
+	"objectives": {
+		"ask": "Ask for a room",
+		"light": "Get the light working in Room\u00a03",
+		"desk": "Go back to the desk",
+		"room": "Go to Room 3"
+	},
+	"poses": {
+		"NOOO! Oh, come on!": "lost",
+		"Have you played Repercussion before?": "play",
+		"Oh! It actually worked.": "look"
+	},
+	"desk": [
+		["teen", "Hold on, hold on. I need to defeat this demon."],
+		["teen", "NOOO! Oh, come on!", "angry"],
+		["teen", "Have you played Repercussion before?"],
+		["todd", "What is that?"],
+		["teen", "Ugh. No taste. Especially with that dressing."],
+		["teen", "Anyway, how can I help you?"],
+		["todd", "I need a room."],
+		["teen", "Well, that's unfortunate."],
+		["todd", "Excuse me?"],
+		["teen", "We're fully booked. There's one room left, but the electricity isn't working."],
+		["todd", "Can't someone fix it?"],
+		["teen", "Our engineer. Except he's not going to be here any time soon."],
+		["teen", "Unless you know how to fix a light, I can't really help you."]
+	],
+	"gives_in": [["teen", "Fine. Toolbox is in the back. Go fix it. Bye-bye."]],
+	"not_yet": [
+		["teen", "Is it fixed?"],
+		["todd", "No."],
+		["teen", "Then why are you here?"]
+	],
+	"panel": [
+		["thought", "Everybody's in. Nobody's about."],
+		["thought", "Room 3's breaker is off."]
+	],
+	"trips": [["thought", "It trips straight away. Something on the line is shorting."]],
+	"panel_again": [["thought", "No point flipping it again until the fault's fixed."]],
+	"box": [["thought", "A loose wire. That's what keeps tripping it."]],
+	"needs_screwdriver": [["thought", "I need a screwdriver."]],
+	"toolbox": [["thought", "A screwdriver. That'll do."]],
+	"toolbox_again": [["thought", "Nothing else I need."]],
+	"box_done": [["thought", "That should hold."]],
+	"power_back": [["thought", "There. Power's back."]],
+	"room_is_yours": [
+		["todd", "The electricity should be working now."],
+		["teen", "Oh! It actually worked.", "surprised"],
+		["todd", "So, about that room..."],
+		["teen", "Right. Room's yours.", "tired"],
+		["todd", "How much?"],
+		["teen", "Nothing.", "tired"],
+		["todd", "Nothing?"],
+		["teen", "Consider it compensation for making you do maintenance work.", "tired"],
+		["todd", "Oh, right, thank-"],
+		["teen", "Take the key and move on.", "tired"]
+	],
+	"motel_key_rack": [["thought", "Six hooks. Five keys gone. Fully booked, apparently."]],
+	"motel_leaflets": [["thought", "Things to do in Dullsville. It's a short leaflet."]],
+	"motel_poster": [["thought", "'Visit Dullsville.' I already did."]],
+	"motel_chairs": [["thought", "Nobody has ever waited long enough to sit in these."]],
+	"motel_water_heater": [["thought", "Hot water. Allegedly."]],
+	"motel_vending": [["thought", "Half of it is sold out. The other half expired."]],
+	"map_places": {
+		"clock_tower": [["thought", "Clock tower."]],
+		"sheriff": [["thought", "Sheriff's office."]],
+		"cafe": [["thought", "Big Cafe. It says Big Cafe."]],
+		"town_hall": [["thought", "Town hall."]],
+		"station": [["thought", "Train station."]],
+		"farms": [["thought", "Farms and warehouses."]]
+	},
+	"to_be_continued": "Next: a knock at the door (not built yet)"
+}

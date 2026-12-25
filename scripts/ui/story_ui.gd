@@ -94,6 +94,16 @@ var objective := ""
 var prompt := ""
 ## Todd has a town map to look at (touch screens get a note for it).
 var has_map := false
+## The to-do list goes this far down: his money and the time are over it in
+## Dullsville (town_hud.gd).
+var list_top := LIST_EDGE:
+	set(value):
+		if value != list_top:
+			list_top = value
+			if objective != "":
+				_fit_list()
+## "Saved" goes this far to the right, past the little map on touch screens.
+var note_left := 0.0
 var _prompt_kind := "use"
 var _on_pad := false   # the key names showing are a gamepad's
 
@@ -402,7 +412,7 @@ func show_saved(seconds := 1.6) -> void:
 func show_note(hints: Array, seconds := 6.0) -> void:
 	_saved_note.write(hints)
 	# (Under the Pause note on touch screens.)
-	_saved_note.position = Vector2(12.0, 40.0) if _on_touch else Vector2(LIST_EDGE, LIST_EDGE)
+	_saved_note.position = Vector2(12.0 + note_left, 40.0) if _on_touch else Vector2(LIST_EDGE, LIST_EDGE)
 	_saved_note.visible = true
 	_saved_note.modulate.a = 0.0
 	if _saved_tween:
@@ -602,7 +612,7 @@ func _fit_list() -> void:
 			width = maxf(width, text_width(line) + margins)
 		y += row.lines.size() * LIST_LINE + 3.0
 	_list.size = Vector2(width, y + 5.0)
-	_list.position = Vector2(_root.size.x - LIST_EDGE - width, LIST_EDGE)
+	_list.position = Vector2(_root.size.x - LIST_EDGE - width, list_top)
 	_list_material.set_shader_parameter("size", _list.size)
 	_list_writing.queue_redraw()
 	_fit_tag()

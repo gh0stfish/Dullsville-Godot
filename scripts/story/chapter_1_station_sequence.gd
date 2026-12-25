@@ -1,17 +1,25 @@
 extends "res://scripts/story/story_director.gd"
-## Chapter 1, mission 3, second half: Dullsville station (from the train:
-## chapter_1_arrival_sequence.gd).
+## Chapter 1 out of doors in Dullsville. Mission 3, second half: the station
+## (from the train: chapter_1_arrival_sequence.gd).
 ##   1. He's the only one who gets off. The doors shut, the train goes, and it
 ##      stays on him until there's nothing left to hear of it. Then the town.
 ##   2. The kiosk, and a map. Without one he won't leave the station.
 ##   3. The map (map_ui.gd): find the motel, and the pencil goes round it.
-##   4. He can look at the map again whenever he likes, and go.
+##   4. He can look at the map again whenever he likes, and go. The whole town is
+##      open to him then (town.gd, open_up), and there are people about.
+## Mission 4 starts on the way: Hayes (chapter_1_hayes_passes.gd), and the motel's
+## doors (chapter_1_motel_sequence.gd). He can come back out of them into town
+## whenever he likes, which is the beat "town".
+##
+## His money, the time and the little map are on_the_town.gd's.
 ##
 ## All the words come from data/dialogue/chapter_1_station.json.
 
 const DIALOGUE := "res://data/dialogue/chapter_1_station.json"
-const MapUI := preload("res://scripts/ui/map_ui.gd")
-const Curtain := preload("res://scripts/ui/curtain.gd")
+const OnTheTown := preload("res://scripts/story/on_the_town.gd")
+const HayesPasses := preload("res://scripts/story/chapter_1_hayes_passes.gd")
+const TownWalkers := preload("res://scripts/exteriors/town_walkers.gd")
+const DayClock := preload("res://scripts/systems/day_clock.gd")
 const Builder := preload("res://scripts/characters/character_builder.gd")
 const Palette := preload("res://scripts/characters/character_palette.gd")
 const Keys := preload("res://scripts/ui/key_names.gd")
@@ -45,8 +53,11 @@ const SELLER_ROWS := 19
 ## He won't go further than this without a map (and with one, he's off).
 const STATION := Rect2(-37.6, 98.1, 40.0, 13.0)   # x, z
 const PLATFORM_BACK := 106.4
-const SLIP_SECONDS := 7.0
-const SLIP_LEAST := 1.0
+## The town outside, when he has it all to himself.
+const MOTEL_SIGN := Vector3(12.0, 0.2, 45.4)
+const MOTEL_LEVEL := "res://scenes/interiors/motel.tscn"
+## Kerbs are higher than he can step up otherwise.
+const STEPS_UP := 70.0
 
 @export var train: Node3D
 @export var train_doors: TrainDoors
@@ -54,6 +65,13 @@ const SLIP_LEAST := 1.0
 ## Sees the whole town at once.
 @export var town_camera: Camera3D
 @export var sun: DirectionalLight3D
+@export var clock: DayClock
+@export var town: Node3D
+@export var walkers: TownWalkers
+@export var walls: Node3D
+
+## The town takes seconds to load: it's kept while he's in the motel.
+static var loaded_town: PackedScene
 
 var _train_speed := 0.0
 var _train_going := false
@@ -61,7 +79,12 @@ var _kiosk: Node3D        # the interactable
 var _seller: Sprite3D
 var _seller_talks := false
 var _map: CanvasLayer
-var _has_map := false
+var _has_map: bool:
+	get: return _town_things.has_map
+	set(value): _town_things.has_map = value
+var _town_things: OnTheTown
+var _hayes: HayesPasses
+var _open := false
 var _pushing := 0.0
 var _edge_said := false
 
@@ -70,7 +93,12 @@ func _ready() -> void:
 	Sound.surface = "pavement"
 	level_name = "station"
 	dialogue_path = DIALOGUE
+	_town_things = _add_part(OnTheTown)
+	_town_things.clock = clock
+	_hayes = _add_part(HayesPasses)
 	await _setup_story()
+	_town_things.start(_from != "")
+	loaded_town = load(scene_path())
 	_ui.fade(1.0, 0.0)
 	_ui.set_objective("")
 	_furnish()
@@ -84,7 +112,17 @@ func _ready() -> void:
 
 
 func _beats() -> Array:
-	return [["", _gets_off], ["kiosk", _buy_a_map], ["find", _find_the_motel], ["go", _on_his_way]]
+	return [["", _gets_off], ["kiosk", _buy_a_map], ["find", _find_the_motel], ["go", _on_his_way],
+			["town", _back_in_town]]
+
+
+func _to_save(_beat: String) -> Dictionary:
+	_town_things.keep()
+	return {}
+
+
+static func scene_path() -> String:
+	return Save.LEVELS.station
 
 
 func _process(delta: float) -> void:
@@ -96,9 +134,6 @@ func _process(delta: float) -> void:
 			train.visible = false
 	if _seller:
 		_show_seller()
-	if _has_map and not is_instance_valid(_map) and player.controls_enabled and not _ui.busy \
-			and not _ui.recently_closed() and Input.is_action_just_pressed("map"):
-		_look_at_map()
 
 
 func _furnish() -> void:
@@ -177,6 +212,9 @@ func _gets_off() -> void:
 func _show_the_town() -> void:
 	var shadows := sun.directional_shadow_max_distance
 	sun.directional_shadow_max_distance = 1000.0
+	# (The haze is set for the usual camera, which isn't a seventh as far off.)
+	var haze := clock.world.environment.fog_density
+	clock.world.environment.fog_density = haze * camera.distance / town_camera.distance
 	_use_camera(town_camera)
 	# Nothing moves in it, and it's a lot to draw: once is enough.
 	var view := get_viewport() as SubViewport
@@ -187,6 +225,7 @@ func _show_the_town() -> void:
 	if view:
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	sun.directional_shadow_max_distance = shadows
+	clock.world.environment.fog_density = haze
 	_use_camera(camera)
 
 
@@ -260,6 +299,7 @@ func _seller_says(lines: Array) -> void:
 
 
 func _buy_a_map() -> void:
+	_town_things.hud.put_away(false)
 	_ui.set_objective(_lines.objectives.buy_map)
 	_mark([[_kiosk, 2.6]])
 	if _ui._fade.color.a > 0.0:   # from a save
@@ -272,7 +312,7 @@ func _buy_a_map() -> void:
 	var lines: Array = _lines.kiosk
 	await _seller_says(lines)
 	_ui.close()
-	Sound.play("coins")
+	_town_things.pay(OnTheTown.MAP_COSTS)
 	await _wait(0.5)
 	_ui.dims_scene = true
 	Sound.play("paper")
@@ -284,27 +324,22 @@ func _buy_a_map() -> void:
 
 # ---- 3. the map -----------------------------------------------------------------------------
 
-func _open_map() -> void:
-	_map = MapUI.new()
-	_map.circled = "motel" if flags.has("motel_found") else ""
-	_map.start_at = "station"
-	_map.may_close = flags.has("motel_found")
-	_map.picked.connect(_on_picked)
-	get_tree().root.add_child(_map)
-
-
 func _find_the_motel() -> void:
 	_lock(true)
 	_has_map = true
 	if _ui._fade.color.a > 0.0:   # from a save
 		_ui.fade(0.0, 0.8)
-	_open_map()
+	_map = _town_things.open_map()
+	_map.picked.connect(_on_picked)
 	await _wait(0.6)
 	await _say(_lines.thought_motel)
 	_ui.close()
 	_ui.set_objective(_lines.objectives.find_motel)
 	while not flags.has("motel_found"):
 		await _tick()
+	# It takes him a while. The day goes on.
+	if clock.time_of_day == "morning":
+		clock.skip_to("midday")
 	while is_instance_valid(_map) and not _map.is_queued_for_deletion():
 		await _tick()
 	set_flag("mission_3_done")
@@ -322,20 +357,10 @@ func _on_picked(place: String) -> void:
 	_ui.close()
 
 
-func _look_at_map() -> void:
-	_lock(true)
-	_open_map()
-	await _map.closed
-	await _tick()
-	await _tick()
-	_lock(false)
-
-
 # ---- 4. off he goes -------------------------------------------------------------------------
 
 func _on_his_way() -> void:
-	_has_map = true
-	_ui.has_map = true
+	_open_the_town()
 	if _ui._fade.color.a > 0.0:   # from a save
 		_ui.fade(0.0, 1.0)
 	_lock(false)
@@ -343,15 +368,80 @@ func _on_his_way() -> void:
 	await _wait(2.4)   # ("Saved" is up there first)
 	if not _ui.on_touch():   # (there it has its own button)
 		_ui.show_note([[Keys.of("map").to_upper(), _lines.map_again]], 8.0)
-	await _leaves
-	await _not_built_yet()
+	await _goes_in
+	_into_the_motel()
 
 
-signal _leaves
+## Out of the motel again, or from a save there.
+func _back_in_town() -> void:
+	_open_the_town()
+	_ui.fade(0.0, 0.6)
+	_lock(false)
+	_ui.set_objective(_lines.objectives[_next_job()])
+	await _goes_in
+	_into_the_motel()
+
+
+## What he was doing, on the list.
+func _next_job() -> String:
+	if flags.has("room_3_key"):
+		return "room"
+	if flags.has("motel_power"):
+		return "desk"
+	return "light" if flags.has("motel_job") else "ask" if flags.has("been_in_motel") else "go_to_motel"
+
+
+signal _goes_in
+
+func _open_the_town() -> void:
+	if _open:
+		return
+	_open = true
+	_has_map = true
+	walls.queue_free()
+	player.floor_max_angle = deg_to_rad(STEPS_UP)
+	player.floor_snap_length = 0.25
+	town.open_up(player)
+	walkers.start(player)
+	_town_things.hud.goal = OnTheTown.MOTEL
+	var door := Interactable.new()
+	door.prompt = "Go in"
+	door.kind = "door"
+	door.reach = 1.5
+	door.priority = 5
+	door.interacted.connect(_goes_in.emit)
+	add_child(door)
+	door.global_position = OnTheTown.MOTEL + Vector3(0, 0.2, 0)
+	var sign_ := Interactable.new()
+	sign_.prompt = "Look at the sign"
+	sign_.kind = "look"
+	sign_.lines_key = "motel_sign"
+	sign_.reach = 2.2
+	add_child(sign_)
+	sign_.global_position = MOTEL_SIGN
+	_hayes.start()
+
+
+func _into_the_motel() -> void:
+	_lock(true)
+	Sound.play("door_open")
+	await _ui.fade(1.0, 0.4)
+	_town_things.keep()
+	Save.place = {}
+	_change_level(MOTEL_LEVEL)
+
+
+## Some of what people say is for the day, some for after it.
+func _suiting(entries: Array, speaker: Node) -> Array:
+	var now := "day" if clock.time_of_day in ["first_light", "morning", "midday"] else "late"
+	return super(entries.filter(func(entry: Variant) -> bool:
+		return entry is Array or not entry.has("if") or now in entry["if"]).map(func(entry: Variant) -> Variant:
+			return entry.lines if entry is Dictionary and entry.has("if") else entry), speaker)
+
 
 ## Walking off the station: not without a map.
 func _physics_process(delta: float) -> void:
-	if _ui == null or _ui.busy or not player.controls_enabled:
+	if _open or _ui == null or _ui.busy or not player.controls_enabled:
 		_pushing = 0.0
 		return
 	var at := player.global_position
@@ -363,23 +453,5 @@ func _physics_process(delta: float) -> void:
 	if _pushing < 0.2 or _edge_said:
 		return
 	_edge_said = true
-	if flags.has("mission_3_done"):
-		_leaves.emit()
-	elif not _has_map:
+	if not _has_map:
 		_talk(_lines.no_map)
-
-
-## Mission 4 is the way there. Until that's built: a slip, and the opening screen.
-func _not_built_yet() -> void:
-	_lock(true)
-	Sound.ambience("", 2.0)
-	await _ui.fade(1.0, 1.2)
-	_ui.set_objective("")
-	_ui.show_card(_lines.to_be_continued)
-	var up := 0.0
-	while up < SLIP_SECONDS:
-		await _tick()
-		up += get_physics_process_delta_time()
-		if up > SLIP_LEAST and (StoryUI.next_pressed() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
-			break
-	Curtain.to_title(get_tree())

@@ -1,13 +1,19 @@
 {
-	"_note": "Chapter 1, mission 3, second half: Dullsville station and the map. The seller has no name.",
+	"_note": "Chapter 1, missions 3 and 4 out of doors: Dullsville station, the map, and the town. The seller has no name.",
 	"speakers": {
 		"todd": "Todd",
-		"seller": "Kiosk seller"
+		"seller": "Kiosk seller",
+		"passerby": "Passer-by",
+		"behind_door": "Behind the door"
 	},
 	"objectives": {
 		"buy_map": "Buy a town map",
 		"find_motel": "Find the motel on the map",
-		"go_to_motel": "Go to the motel"
+		"go_to_motel": "Walk to the motel",
+		"ask": "Ask for a room",
+		"light": "Get the light working in Room\u00a03",
+		"desk": "Go back to the desk",
+		"room": "Go to Room 3"
 	},
 	"thought_alone": [
 		["thought", "What am I doing here?"],
@@ -40,5 +46,20 @@
 	"station_crossword": [["thought", "All done but one."]],
 	"station_phone": [["thought", "No one to call."]],
 	"station_far": [["thought", "The way back. Not yet."]],
-	"to_be_continued": "Next: the motel (not built yet)"
+	"friendly_town": [["todd", "Friendly town."]],
+	"sheriff_door": [["behind_door", "We're closed!"]],
+	"motel_sign": [["thought", "Vacancy. Somebody should tell the sign."]],
+	"passerby_chatter": [
+		[["passerby", "You're the one from the train."]],
+		[["passerby", "They've put the bench back."], ["todd", "Where was it?"], ["passerby", "Same place."]],
+		[["passerby", "My dog doesn't like you."], ["todd", "You haven't got a dog."], ["passerby", "No. He left."]],
+		[["passerby", "Is that your coat?"], ["todd", "Yes."], ["passerby", "Right."]],
+		[["passerby", "I'd stop, but I've nowhere to be, and I'm late for it."]],
+		{"if": ["day"], "lines": [["passerby", "I heard a train stop. I thought, that's never right."]]},
+		{"if": ["day"], "lines": [["passerby", "I walk past the depot every day. Never seen one of those lorries move."]]},
+		{"if": ["day"], "lines": [["passerby", "Mind the clock. It's four minutes out."], ["todd", "So I heard."]]},
+		{"if": ["late"], "lines": [["passerby", "Lovely evening. Same as the last one."]]},
+		{"if": ["late"], "lines": [["passerby", "The shop's shut. They're all shut. Goodnight."]]},
+		{"if": ["late"], "lines": [["passerby", "You get used to the lorries. I sleep right through them now."]]}
+	]
 }

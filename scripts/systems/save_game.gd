@@ -28,6 +28,7 @@ const LEVELS := {
 	"last_night": "res://scenes/interiors/last_night.tscn",
 	"arrival": "res://scenes/interiors/arrival.tscn",
 	"station": "res://scenes/exteriors/station.tscn",
+	"motel": "res://scenes/interiors/motel.tscn",
 }
 ## The game opens here, so there's nothing to keep at the start of it.
 const FIRST_LEVEL := "store"

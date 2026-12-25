@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/motel/motel_interior.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/interiors/motel_setup.gd" id="2_setup"]
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="4_sprite"]
+[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_coat.png" id="5_todd"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
+[ext_resource type="Script" path="res://scripts/systems/day_clock.gd" id="7_clock"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="8_shadows"]
+[ext_resource type="Texture2D" path="res://assets/characters/motel_teen/motel_teen.png" id="9_teen"]
+[ext_resource type="Script" path="res://scripts/npc/motel_teen.gd" id="10_teen"]
+[ext_resource type="Script" path="res://scripts/story/chapter_1_motel_sequence.gd" id="11_story"]
+
+[sub_resource type="Environment" id="morning"]
+fog_sky_affect = 0.0
+background_mode = 1
+background_color = Color(0.106, 0.157, 0.155, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.706, 0.769, 0.839, 1)
+ambient_light_energy = 0.55
+fog_enabled = true
+fog_light_color = Color(0.808, 0.831, 0.784, 1)
+fog_sun_scatter = 0.0
+fog_density = 0.00034
+
+[sub_resource type="CapsuleShape3D" id="shape_todd"]
+radius = 0.3
+height = 1.8
+
+[node name="Motel" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("morning")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.374607, 0.544985, -0.750107, 0.000000, 0.809017, 0.587785, 0.927184, 0.220188, -0.303063, 0, 50, 0)
+light_color = Color(1, 0.914, 0.722, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_bias = 0.1
+shadow_normal_bias = 1.0
+shadow_blur = 0.8
+directional_shadow_mode = 0
+directional_shadow_fade_start = 1.0
+directional_shadow_max_distance = 100.0
+
+[node name="DayClock" type="Node" parent="." node_paths=PackedStringArray("sun", "world")]
+script = ExtResource("7_clock")
+sun = NodePath("../Sun")
+world = NodePath("../WorldEnvironment")
+
+[node name="PeopleShadows" type="Node" parent="."]
+script = ExtResource("8_shadows")
+
+[node name="Todd" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -4.0)
+collision_mask = 7
+script = ExtResource("3_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Todd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_todd")
+
+[node name="Sprite" type="Sprite3D" parent="Todd"]
+texture_filter = 0
+billboard = 2
+texture = ExtResource("5_todd")
+offset = Vector2(0, 16)
+pixel_size = 0.0625
+hframes = 6
+vframes = 8
+script = ExtResource("4_sprite")
+
+[node name="Setup" type="Node" parent="." node_paths=PackedStringArray("model", "player", "at_desk")]
+script = ExtResource("2_setup")
+model = NodePath("../Model")
+player = NodePath("../Todd")
+at_desk = NodePath("../Teenager")
+
+[node name="Teenager" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.19, 2.25)
+texture = ExtResource("9_teen")
+script = ExtResource("10_teen")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, -30, 31, -33)
+projection = 1
+current = true
+size = 16.0
+far = 500.0
+script = ExtResource("6_camera")
+target = NodePath("../Todd")
+close_up = true
+
+[node name="Story" type="Node" parent="." node_paths=PackedStringArray("player", "clock", "setup", "teen")]
+script = ExtResource("11_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+clock = NodePath("../DayClock")
+setup = NodePath("../Setup")
+teen = NodePath("../Teenager")
