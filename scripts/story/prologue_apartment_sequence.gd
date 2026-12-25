@@ -12,6 +12,13 @@ extends "res://scripts/story/story_director.gd"
 ##      ticket, then slide the letter out in front and unfold it.
 ##   4. "A letter from J.R. It's been a while." The prologue ends on that
 ##      line, by itself: a pause on the letter, a slow fade, and on to Chapter 1.
+##
+## The hair can't be missed by doing things in the wrong order. The box can still
+## be looked at once it's empty, for as long as the hair is on it, and the letter
+## doesn't end the prologue then: it's put down again, and both are on the to-do
+## list. Going back to the letter is the end of it, with the hair or without.
+## (Without, there's another chance in Chapter 1: chapter_1_last_night_sequence.gd.)
+##
 ## Around the flat Todd can look at things (the old game's apt_* lines, at
 ## the Blender model's apt_* markers).
 ##
@@ -42,6 +49,8 @@ const ENDING_PAUSE := 1.2
 
 var _closeup: Camera3D
 var _closeup_from: Camera3D
+## The last line has been read: the prologue's over.
+var _over := false
 
 
 func _ready() -> void:
@@ -76,7 +85,9 @@ func _beats() -> Array:
 func _already_emptied() -> void:
 	cereal_box.global_position = box_set_down.global_position
 	cereal_box.visible = true
-	cereal_box.collect_hair()
+	cereal_box.emptied = true
+	if flags.has("hair_strand"):
+		cereal_box.collect_hair()
 	cereal_box.set_open(true, 0.0)
 	for paper in papers:
 		paper.visible = true
@@ -112,14 +123,15 @@ func _home_with_the_box() -> void:
 	box_look.enabled = false
 
 
-## 3. The papers on the table.
+## 3. The papers on the table, and the box again if the hair's still on it.
 ## 4. The end of the prologue: fades out on the letter.
 func _the_papers() -> void:
-	_ui.set_objective(_lines.objectives.papers)
+	_inspect(cereal_box).prompt = "Look at the box"   # (there are two things there now)
+	_inspect(cereal_box).enabled = not flags.has("hair_strand")
 	for paper in papers:
 		_inspect(paper).enabled = true
-	_mark([[papers[0], 0.35]])
-	while not flags.has("read_letter"):
+	_list_what_is_left(_inspect(cereal_box).enabled)
+	while not _over:
 		await _tick()
 
 	_mark([])
@@ -133,6 +145,22 @@ func _the_papers() -> void:
 	Sound.ambience("", 1.5)
 	await _wait(1.5)
 	_change_level(CHAPTER_1)
+
+
+## The to-do list with the papers out: them, and the box if that isn't done with
+## (or only just is).
+func _list_what_is_left(with_box: bool) -> void:
+	var jobs: Dictionary = _lines.objectives
+	var read := flags.has("read_letter")
+	var found := flags.has("hair_strand")
+	_mark([[papers[0], 0.35]] if found or not read else [[cereal_box, 0.35]])
+	if not with_box:
+		_ui.set_objective(jobs.letter_again if read else jobs.papers)
+		return
+	var rows: Array[String] = ["To do"]
+	rows.append("[ ] " + (jobs.letter_again if read else jobs.papers))
+	rows.append(("[x] " if found else "[ ] ") + jobs.box)
+	_ui.set_objective("\n".join(rows))
 
 
 ## Todd takes the box out of his coat and sets it down on the table.
@@ -160,6 +188,9 @@ func _on_box_clue(clue: String) -> void:
 			set_flag("hair_strand")
 			await _say(_lines.thought_hair)
 			_ui.close()
+			if flags.has("box_emptied"):   # nothing else to look at it for
+				_inspect(cereal_box).enabled = false
+				_list_what_is_left(true)
 		"contents":
 			await _say(_lines.thought_box_open)
 			_ui.close()
@@ -178,18 +209,28 @@ func _on_paper_clue(clue: String) -> void:
 			set_flag("read_ticket")
 		"letter":
 			Sound.music("mus_apartment", 2.5)   # the first music since the shop
-			for paper in papers:
-				_inspect(paper).hold_view()   # nothing to put down: it ends here
-			_ui.set_objective("")
-			_move_on_after(LAST_LINE_SECONDS)
+			# With the hair still to find, the first time isn't the end yet.
+			var last := flags.has("hair_strand") or flags.has("read_letter")
+			if last:
+				for paper in papers:
+					_inspect(paper).hold_view()   # nothing to put down: it ends here
+				_ui.set_objective("")
+				_move_on_after(LAST_LINE_SECONDS)
 			await _say(_lines.thought_letter)
 			_ui.close()
 			set_flag("read_letter")
+			if last:
+				_over = true
+				return
+			for paper in papers:
+				_inspect(paper).clues.erase("letter")   # still to go back to
+				_inspect(paper).close_view()
+			_list_what_is_left(true)
 
 
 func _move_on_after(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
-	if not flags.has("read_letter"):
+	if not _over:
 		_ui.move_on()
 
 

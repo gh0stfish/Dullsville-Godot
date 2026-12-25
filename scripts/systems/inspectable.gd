@@ -63,6 +63,7 @@ func open_view() -> void:
 		player.controls_enabled = false
 	_view = InspectUI.new()
 	_view.object_scene = inspect_scene
+	_view.source = get_parent()
 	_view.clues = clues.duplicate()
 	_view.show_done = show_done
 	_view.found.connect(func(clue: String) -> void:

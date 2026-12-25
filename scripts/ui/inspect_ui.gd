@@ -17,7 +17,8 @@ extends CanvasLayer
 ## level isn't touched. Its script provides make_inspectable(), use_part(part)
 ## (returns a clue name or ""), part_centre(part), glow_targets(found clues),
 ## clue_shot(clue, eye) and PART_NAMES (or part_name(part)) for the hover
-## label; optionally view_distance(), clue_delay(clue) and after_clue(clue):
+## label; optionally view_distance(), clue_delay(clue), after_clue(clue) and
+## start_like(the real one, `source`), if it's to look the way it was left:
 ## see refund_kettle.gd, cereal_box.gd, paper_stack.gd.
 ##
 ## Mouse cursors (the Cursor autoload): a magnifier over clue spots (greyed
@@ -46,6 +47,8 @@ const HIGHLIGHT := preload("res://assets/materials/inspect_highlight.gdshader")
 
 ## The object to inspect (a scene whose root has the inspect functions).
 var object_scene: PackedScene
+## The real one in the level.
+var source: Node
 ## The finished copy, once the view is up.
 var object: Node3D
 ## Clues found so far.
@@ -112,6 +115,8 @@ func _ready() -> void:
 	object = object_scene.instantiate()
 	_viewport.add_child(object)
 	object.make_inspectable()
+	if source and object.has_method("start_like"):
+		object.start_like(source)
 	_glow_material = ShaderMaterial.new()
 	_glow_material.shader = HIGHLIGHT
 	_glow_material.set_shader_parameter("colour", Color(1.0, 0.86, 0.45))

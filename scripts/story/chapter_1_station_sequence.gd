@@ -307,14 +307,12 @@ func _buy_a_map() -> void:
 	await _asked
 	_lock(true)
 	_mark([])
-	_ui.dims_scene = false   # there's somebody to look at
 	await _lean(true)
 	var lines: Array = _lines.kiosk
 	await _seller_says(lines)
 	_ui.close()
 	_town_things.pay(OnTheTown.MAP_COSTS)
 	await _wait(0.5)
-	_ui.dims_scene = true
 	Sound.play("paper")
 	_ui.set_objective("[x] " + _lines.objectives.buy_map)
 	_lean(false)

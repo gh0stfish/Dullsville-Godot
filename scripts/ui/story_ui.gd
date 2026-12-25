@@ -8,8 +8,9 @@ extends CanvasLayer
 ## same size and nothing blurs.
 ##
 ## Dialogue is paper: people speak on an index card, Todd thinks on a torn
-## scrap in slanted type, and close-ups are photos in album corners. While it's
-## up the game behind goes dim and pale (see `dims_scene` and `close_up`).
+## scrap in slanted type, and close-ups are photos in album corners. While he
+## thinks, and only then, the game behind goes dim and pale (see `dims_scene` and
+## `close_up`): people talking never darkens it.
 ## The to-do list is a torn-off page, prompts are small paper labels, and a clue
 ## gets a brown evidence tag.
 ##
@@ -76,7 +77,7 @@ static var font_small: FontFile = load(UI_DIR + "fonts/dullsville_small.fnt")
 
 ## True while dialogue is on screen.
 var busy := false
-## Dim the game behind while dialogue is up. It's a full-screen effect: turn it
+## Dim the game behind while Todd's thinking. It's a full-screen effect: turn it
 ## off if a phone struggles with it.
 var dims_scene := true
 ## Set while a line shows a close-up of something in the game: the light stays
@@ -129,7 +130,6 @@ var _next_mark: TextureRect
 var _dim_rect: ColorRect
 var _dim_material: ShaderMaterial
 var _dim := 0.0        # 0 = the game as it is, 1 = dimmed
-var _thinking := 0.0   # 0 = speech, 1 = a thought (paler still)
 var _is_thought := false
 var _prompt: Control      # a paper_label.gd
 var _saved_note: Control  # another: "Saved"
@@ -583,9 +583,10 @@ func _fit_card() -> void:
 	_cup_ring.position = _box.size - Vector2(73.0, 40.0)
 	_paper_material.set_shader_parameter("size", _box.size)
 	_paper_material.set_shader_parameter("picked", Vector4.ZERO)
-	# The dark behind the card starts a little above it.
-	_dim_material.set_shader_parameter("desk", Vector2(_box.position.y - (42.0 if _is_thought else 32.0),
-			_box.position.y + 14.0) / _root.size.y)
+	# The dark behind the scrap starts a little above it. (Speech has none: it
+	# stays where it was while it goes.)
+	if _is_thought:
+		_dim_material.set_shader_parameter("desk", Vector2(_box.position.y - 42.0, _box.position.y + 14.0) / _root.size.y)
 	if _choices.visible:
 		_refresh_choices()
 
@@ -675,16 +676,14 @@ func _wrap(text: String, width: float) -> PackedStringArray:
 	return lines
 
 
-## Dims the game behind while dialogue is up, a little paler for thoughts.
+## Dims the game behind while Todd's thinking. It goes again as soon as somebody
+## speaks, or he does, or there's something to answer.
 func _update_dim(delta: float) -> void:
-	var step := delta / DIM_SECONDS
-	var on := busy and _box.visible and dims_scene and not close_up
-	_dim = move_toward(_dim, 1.0 if on else 0.0, step)
-	_thinking = move_toward(_thinking, 1.0 if _is_thought else 0.0, step)
+	var on := busy and _box.visible and _is_thought and dims_scene and not close_up
+	_dim = move_toward(_dim, 1.0 if on else 0.0, delta / DIM_SECONDS)
 	_dim_rect.visible = _dim > 0.0
 	if _dim_rect.visible:
 		_dim_material.set_shader_parameter("amount", smoothstep(0.0, 1.0, _dim))
-		_dim_material.set_shader_parameter("colour", lerpf(0.6, 0.42, _thinking))
 
 
 ## Lays the 1x UI out over the window at the whole-number scale.
@@ -785,6 +784,7 @@ func _build_dim() -> void:
 	add_child(under)
 	_dim_material = ShaderMaterial.new()
 	_dim_material.shader = load("res://assets/materials/ui_dim.gdshader")
+	_dim_material.set_shader_parameter("colour", 0.42)
 	_dim_rect = ColorRect.new()
 	_dim_rect.material = _dim_material
 	_dim_rect.set_anchors_preset(Control.PRESET_FULL_RECT)

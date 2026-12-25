@@ -1,24 +1,18 @@
 extends "res://scripts/story/story_director.gd"
-## Chapter 1, mission 1: the letter (the old game's train scene, with J.R.'s
-## letter fitted into it).
+## Chapter 1, mission 1: the train (the old game's train scene).
 ##   1. The train goes by outside, at first light, in the forest round the town
 ##      (scenes/cutscenes/train_passing.tscn).
-##   2. Inside: Todd at a window seat with the letter in his hands. He can get up
-##      and look round the carriage, or read it (letter_ui.gd).
-##   3. Read to the end, the player marks the lines that aren't right. Three of
-##      the five are enough: the letter can be folded up then, or gone on with.
-##   4. "Old habits." His old thoughts, then he stares out: the camera goes into
-##      the window and everything goes white: the night before (mission 2).
+##   2. Inside: Todd at a window seat. He can get up and look round the carriage,
+##      or look out of the window.
+##   3. His old thoughts, then he stares out: the camera goes into the window and
+##      everything goes white: the night before (mission 2), when he read J.R.'s
+##      letter.
 ##
 ## All the words come from data/dialogue/chapter_1_train.json.
 
 const DIALOGUE := "res://data/dialogue/chapter_1_train.json"
 const LAST_NIGHT := "res://scenes/interiors/last_night.tscn"
 const OUTSIDE := "res://scenes/cutscenes/train_passing.tscn"
-const LetterUI := preload("res://scripts/ui/letter_ui.gd")
-const ENOUGH := 3
-## This many wrong ones, and the letter gives something away.
-const WRONG_FOR_SMUDGE := 3
 const WHITE := Color8(242, 240, 229)
 ## Look-ats, and how far along the carriage from the model's marker they go
 ## (the ticket's and the rack's are in the same place).
@@ -35,8 +29,6 @@ const WINDOW := "Window_2"
 
 var _seated := false
 var _seat: Node3D            # "Sit down", while he's up
-var _paper: Sprite3D         # the letter, in his hands
-var _letter: CanvasLayer
 
 
 func _ready() -> void:
@@ -57,7 +49,12 @@ func _ready() -> void:
 
 
 func _beats() -> Array:
-	return [["", _outside], ["letter", _the_letter], ["lines", _what_is_wrong], ["old_habits", _old_habits]]
+	return [["", _outside], ["window", _by_the_window]]
+
+
+## (The letter used to be read here.)
+func _renamed_beats() -> Dictionary:
+	return {"letter": "window", "lines": "window", "old_habits": "window"}
 
 
 # ---- 1. outside -----------------------------------------------------------------------
@@ -98,7 +95,7 @@ func _go_inside() -> void:
 	_camera_changed()
 
 
-## What the model hasn't got: Todd's letter, the seat, and what to look at.
+## What the model hasn't got: the seat, and what to look at.
 func _furnish() -> void:
 	for key: String in LOOK_ATS:
 		var look := Interactable.new()
@@ -116,19 +113,6 @@ func _furnish() -> void:
 	model.get_node("Todd_Seat").add_child(_seat)
 	_seat.interacted.connect(_sit)
 
-	var sheet := Image.create(4, 4, false, Image.FORMAT_RGBA8)
-	sheet.fill(Color("f2f0e5"))
-	sheet.fill_rect(Rect2i(0, 3, 4, 1), Color("b8b5b9"))
-	_paper = Sprite3D.new()
-	_paper.texture = ImageTexture.create_from_image(sheet)
-	_paper.pixel_size = 1.0 / 16.0
-	_paper.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_paper.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_paper.render_priority = 2
-	_paper.visible = false
-	model.get_node("Todd_Seat").add_child(_paper)
-	_paper.position = Vector3(-0.3, 0.72, -0.2)
-
 	# (Glass that light comes through.)
 	for pane: MeshInstance3D in model.find_children("Window_?", "MeshInstance3D"):
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -140,7 +124,7 @@ func _furnish() -> void:
 	passenger.action = "sit"
 
 
-func _the_letter() -> void:
+func _by_the_window() -> void:
 	_sit()
 	Sound.ambience("amb_train", 1.0)
 	Sound.music("mus_train", 3.0)
@@ -155,11 +139,10 @@ func _the_letter() -> void:
 	ease_in.tween_property(spot, "position:x", carriage.keep_inside(player.global_position.x - 0.9), 3.2)
 	await ease_in.finished
 	carriage.follows = true
-	_ui.set_objective(_lines.objectives.read)
-	while not flags.has("letter_read"):
-		await _until_he_reads()
-		_open_letter()
-		await _letter_down()
+	_ui.set_objective(_lines.objectives.window)
+	await _until_he_looks_out()
+	_ui.set_objective("")
+	await _drifts_off()
 
 
 ## Seated he's part of the furniture: no walking, no bumping into the table.
@@ -175,13 +158,11 @@ func _sit() -> void:
 	player.global_position = model.get_node("Todd_Seat").global_position
 	player.face(TODD_FACES)
 	player.action = "sit"
-	_paper.visible = true
 	_seated = true
 
 
 func _stand() -> void:
 	_seated = false
-	_paper.visible = false
 	_ui.show_prompt("")
 	player.action = ""
 	player.global_position = model.get_node("Aisle_Start").global_position + Vector3(0, 0.02, 0)
@@ -190,9 +171,9 @@ func _stand() -> void:
 	_lock(false)
 
 
-## The player's own time: he sits with the letter until they press the key for
-## it, or gets up when they push him anywhere.
-func _until_he_reads() -> void:
+## The player's own time: he sits there until they press the key to look out, or
+## gets up when they push him anywhere.
+func _until_he_looks_out() -> void:
 	var let_go := false
 	while true:
 		await _tick()
@@ -202,7 +183,7 @@ func _until_he_reads() -> void:
 		if _ui.busy or _ui.recently_closed():
 			continue
 		if _ui.prompt == "":
-			_ui.show_prompt("Read the letter", "look")
+			_ui.show_prompt("Look out of the window", "look")
 		var push := Input.get_vector("move_left", "move_right", "move_up", "move_down").length()
 		let_go = let_go or push < 0.2
 		if let_go and push > 0.4:
@@ -212,100 +193,10 @@ func _until_he_reads() -> void:
 			return
 
 
-# ---- 3. the letter --------------------------------------------------------------------
+# ---- 3. out of the window ---------------------------------------------------------------
 
-func _open_letter() -> void:
-	_paper.visible = false
-	_letter = LetterUI.new()
-	_letter.letter = _lines.letter
-	_letter.right = _found("letter_marks").duplicate()
-	_letter.wrong = _found("letter_wrong").duplicate()
-	_letter.smudged = _found("letter_wrong").size() >= WRONG_FOR_SMUDGE
-	_letter.enough = _found("letter_marks").size() >= ENOUGH
-	_letter.read_through.connect(func() -> void: set_flag("letter_read"))
-	_letter.marked.connect(_on_marked)
-	get_tree().root.add_child(_letter)
-
-
-## Until it's put away, or (the first time) been read to the end.
-func _letter_down() -> void:
-	var reading := not flags.has("letter_read")
-	while is_instance_valid(_letter) and not _letter.is_queued_for_deletion():
-		if reading and flags.has("letter_read"):
-			return   # still in his hands: the next beat goes on from here
-		await _tick()
-	_letter = null
-	_paper.visible = true
-	for i in 10:   # so the press that put it away doesn't pick it up again
-		await _tick()
-
-
-func _found(flag: String) -> Array:
-	return flags.get(flag, [])
-
-
-func _what_is_wrong() -> void:
-	carriage.follows = true
-	var carrying_on := is_instance_valid(_letter)
-	if not carrying_on:   # from a save
-		_sit()
-		Sound.ambience("amb_train", 1.0)
-		Sound.music("mus_train", 3.0)
-		await _tick()
-		carriage.camera.snap()
-		_ui.fade(0.0, 1.0)
-	_ui.set_objective(_lines.objectives.wrong)
-	while _found("letter_marks").size() < ENOUGH:
-		if not is_instance_valid(_letter):
-			await _until_he_reads()
-			_open_letter()
-		if not flags.has("letter_taught"):
-			set_flag("letter_taught")
-			await _say(_lines.thought_letter_read)
-			_ui.close()
-		_letter.set_marking()
-		await _letter_down()
-
-
-## One line picked out: right or not, he has something to say about it.
-func _on_marked(line: String) -> void:
-	var is_right: bool = _lines.marks.has(line)
-	var flag := "letter_marks" if is_right else "letter_wrong"
-	set_flag(flag, _found(flag) + [line])
-	_letter.show_mark(line, is_right)
-	var so_far := _found(flag).size()
-	await _say(_lines.marks[line] if is_right else _lines.thought_mark_wrong)
-	if is_right and so_far == _lines.marks.size():
-		await _say(_lines.thought_all_five)
-	_ui.close()
-	if not is_instance_valid(_letter):
-		return
-	if not is_right and so_far == WRONG_FOR_SMUDGE:
-		_letter.smudge()
-	elif is_right and so_far == ENOUGH:
-		_letter.enough = true
-		_ui.set_objective("[x] " + _lines.objectives.wrong)
-	elif is_right and so_far == _lines.marks.size():
-		await _wait(0.6)
-		if is_instance_valid(_letter):
-			_letter.finish()
-
-
-# ---- 4. out of the window ---------------------------------------------------------------
-
-func _old_habits() -> void:
-	carriage.follows = true
-	if not _seated:   # from a save
-		_sit()
-		Sound.ambience("amb_train", 1.0)
-		Sound.music("mus_train", 3.0)
-		for i in 3:
-			await _tick()
-		carriage.camera.snap()
-		await _ui.fade(0.0, 1.0)
-	_ui.set_objective("")
+func _drifts_off() -> void:
 	_lock(true)
-	_paper.visible = false   # folded, and away
 	await _wait(0.5)
 	await _say(_lines.thought_train)
 	_ui.close()

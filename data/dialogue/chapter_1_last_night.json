@@ -1,20 +1,61 @@
 {
-	"_note": "Chapter 1, mission 2: the night before, in Todd's flat, and the dream. The woman has no name anywhere, not even here: Todd only gets as far as the D. The front door's line is the prologue's.",
+	"_note": "Chapter 1, mission 2: the night before, in Todd's flat, and the dream. The letter is final text: don't reword it. Each paragraph is a list of the lines that can be marked, [name, text]; \"\" can't be. What he says about the things in the flat, and about the hair, comes from prologue_apartment.json, except for what's here. The woman has no name anywhere, not even here: Todd only gets as far as the D.",
 	"speakers": {
 		"todd": "Todd",
 		"woman": ""
 	},
 	"objectives": {
+		"read": "Read J.R.'s letter",
+		"wrong": "Work out what's wrong with it",
+		"box": "See what else is in the box",
 		"bed": "Go to bed"
 	},
 	"caption": "The night before",
+	"thought_letter": [["thought", "J.R.'s letter. I should read it properly."]],
+	"letter": [
+		[["", "Todd,"]],
+		[["sooner", "I should have written sooner."]],
+		[
+			["place", "I've ended up in a little place called Dullsville."],
+			["heard", "You won't have heard of it."],
+			["nothing", "Nothing ever happens here."],
+			["clock", "The coffee is good, the clock on the square is always four minutes slow, and I've made some friends who take game night far too seriously."],
+			["doug", "If you ever want to know anything about this town, don't ask Doug. He's round the back of the motel every morning, and he has never once given me a straight answer."]
+		],
+		[
+			["fault", "I used to tell you it wasn't your fault."],
+			["needed", "I said it because you needed to hear it."],
+			["differently", "I'd say it differently now."]
+		],
+		[["hard_to_reach", "I may be hard to reach for a while, so don't worry if I don't write back."]],
+		[["look_first", "Look first. Talk second. I still do."]],
+		[["", "J.R."]]
+	],
+	"thought_letter_read": [
+		["thought", "Look first. Talk second. That's what I taught him."]
+	],
+	"marks": {
+		"nothing": [["thought", "So why hide this in a cereal box?"]],
+		"doug": [["thought", "He tells me not to ask. Then he tells me where to find him."]],
+		"differently": [["thought", "What did you find, J.R.?"]],
+		"hard_to_reach": [["thought", "You knew that before it happened."]],
+		"look_first": [["thought", "That's my line. He's telling me how to read this."]]
+	},
+	"thought_mark_wrong": [
+		["thought", "No. That's just J.R. being J.R."]
+	],
+	"thought_all_five": [
+		["thought", "Five. In a letter this short. He wasn't being careless."]
+	],
+	"thought_old_habits": [["thought", "Old habits.", "tired"]],
 	"thought_shop_man": [["thought", "Was that man in the store J.R.?"]],
 	"thought_sleep": [
 		["thought", "Can't be. J.R. would have just said hello."],
 		["thought", "I should get some sleep.", "tired"]
 	],
-	"not_tonight": [["thought", "Not tonight."]],
-	"apt_front_door": [["thought", "I'm not going back out there tonight."]],
+	"thought_box": [["thought", "Oh wait, there's something else in the box."]],
+	"apt_bed": [["thought", "Soon."]],
+	"apt_case_file": [["thought", "The file. Taped shut. CLOSED, in my own handwriting."]],
 	"dream_woman": [
 		["woman", "Promise me."],
 		["woman", "Promise me you will always love me and nothing bad will happen to us."]

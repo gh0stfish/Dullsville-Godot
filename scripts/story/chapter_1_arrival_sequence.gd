@@ -25,7 +25,6 @@ const LOUDER := 0.3
 @export var model: Node3D
 @export var passenger: CharacterBody3D
 
-var _letter: Sprite3D
 var _door: Node3D          # the interactable
 var _lamp: StandardMaterial3D
 var _stopped := false
@@ -79,19 +78,6 @@ func _furnish() -> void:
 	model.add_child(button)
 	button.position = BUTTON_AT
 
-	# The letter, still in his hands.
-	var sheet := Image.create(4, 4, false, Image.FORMAT_RGBA8)
-	sheet.fill(Color("f2f0e5"))
-	sheet.fill_rect(Rect2i(0, 3, 4, 1), Color("b8b5b9"))
-	_letter = Sprite3D.new()
-	_letter.texture = ImageTexture.create_from_image(sheet)
-	_letter.pixel_size = 1.0 / 16.0
-	_letter.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_letter.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_letter.render_priority = 2
-	model.get_node("Todd_Seat").add_child(_letter)
-	_letter.position = Vector3(-0.3, 0.72, -0.2)
-
 	for pane: MeshInstance3D in model.find_children("Window_?", "MeshInstance3D"):
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	passenger.global_position = model.get_node("Passenger_Seat").global_position
@@ -122,8 +108,6 @@ func _wake_up() -> void:
 	_ui.set_objective(_lines.objectives.get_off)
 	_pull_in()
 	await _until_he_gets_up()
-	_letter.visible = false
-	Sound.play("paper")
 	player.action = ""
 	player.global_position = model.get_node("Aisle_Start").global_position + Vector3(0, 0.02, 0)
 	player.set_physics_process(true)
