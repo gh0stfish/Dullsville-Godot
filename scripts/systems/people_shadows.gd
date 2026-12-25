@@ -113,7 +113,9 @@ func _process(_delta: float) -> void:
 	for sprite: Sprite3D in _people:
 		var person: Dictionary = _people[sprite]
 		var off := sprite.global_position - middle
-		if ortho and (absf(off.dot(cam.global_basis.x)) > half.x or absf(off.dot(cam.global_basis.y)) > half.y):
+		# Someone on the CCTV tape is watched by another camera.
+		var taped: bool = is_instance_valid(sprite.view_camera)
+		if ortho and not taped and (absf(off.dot(cam.global_basis.x)) > half.x or absf(off.dot(cam.global_basis.y)) > half.y):
 			if person.copy:
 				person.copy.visible = false
 			continue
@@ -121,7 +123,9 @@ func _process(_delta: float) -> void:
 		if person.copy:
 			_copy(sprite, person.copy, facing, to_sun, shown > 0.01 and seen > 0.5)
 			_light(sprite, person, to_sun)
-		_lay_patch(sprite, person, cam, turned, lerpf(PATCH_DARK, PATCH_FAINT, shown) * seen)
+		_lay_patch(sprite, person, sprite.view_camera if taped else cam,
+				Basis(Vector3.UP, sprite.view_camera.global_rotation.y) if taped else turned,
+				lerpf(PATCH_DARK, PATCH_FAINT, shown) * seen)
 
 
 ## The same picture, in the same pose, on the same spot as far as the sun can tell.

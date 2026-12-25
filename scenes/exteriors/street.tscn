@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/exteriors/street_details.gd" id="13_details"]
 [ext_resource type="Script" path="res://scripts/npc/activity_spot.gd" id="14_spot"]
 [ext_resource type="Script" path="res://scripts/exteriors/city_scenery.gd" id="15_scenery"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="people_shadows"]
 
 [sub_resource type="Environment" id="night"]
 background_mode = 1
@@ -282,3 +283,7 @@ npc_scene = ExtResource("6_npc")
 container = NodePath("../People")
 home_door = NodePath("../HomeDoor")
 stranger_look = {"hair": "short", "hair_colour": Color(0.133, 0.11, 0.118, 1), "beard": "", "top": "coat", "top_colour": Color(0.145, 0.137, 0.165, 1), "top2_colour": Color(0.227, 0.22, 0.267, 1), "bottom": "trousers", "bottom_colour": Color(0.145, 0.129, 0.157, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "cap", "accent_colour": Color(0.247, 0.18, 0.267, 1), "glasses": "sunglasses", "bag": false}
+
+[node name="PeopleShadows" type="Node" parent="." node_paths=PackedStringArray("sun")]
+script = ExtResource("people_shadows")
+sun = NodePath("../Lighting/Moon")

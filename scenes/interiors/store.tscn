@@ -34,6 +34,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/refund_kettle.tscn" id="kettle_set"]
 [ext_resource type="Script" path="res://scripts/systems/inspectable.gd" id="inspectable"]
 [ext_resource type="PackedScene" path="res://scenes/props/price_sticker.tscn" id="store_sticker"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="people_shadows"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0, 0, 0, 1)
@@ -1815,3 +1816,6 @@ transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0.13, 0.063, 0.07)
 
 [node name="PriceSticker" parent="Mess/Mess3/FallenBox" instance=ExtResource("store_sticker")]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0.13, 0.063, 0.07)
+
+[node name="PeopleShadows" type="Node" parent="."]
+script = ExtResource("people_shadows")

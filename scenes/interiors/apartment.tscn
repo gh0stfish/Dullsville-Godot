@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/systems/interactable.gd" id="10_use"]
 [ext_resource type="Script" path="res://scripts/systems/inspectable.gd" id="11_inspect"]
 [ext_resource type="Script" path="res://scripts/story/prologue_apartment_sequence.gd" id="12_story"]
+[ext_resource type="Script" path="res://scripts/systems/people_shadows.gd" id="people_shadows"]
 
 [sub_resource type="Environment" id="night"]
 background_mode = 1
@@ -120,3 +121,6 @@ cereal_box = NodePath("../Table/CerealBox")
 table_spot = NodePath("../Table/Spot")
 box_set_down = NodePath("../Table/BoxSetDown")
 papers = [NodePath("../Table/Papers")]
+
+[node name="PeopleShadows" type="Node" parent="."]
+script = ExtResource("people_shadows")
