@@ -20,6 +20,9 @@ extends Node
 ## dusk and first light there are none. One light does for both sun and moon. It
 ## changes places at the start and end of the night, while it gives no light.
 ##
+## The finish is the trailer's: clear colours, a brightness for each time, and a
+## soft glow round windows and lamps.
+##
 ## Street lamps click on one after the other as dusk begins, and off as the
 ## morning does. They're found by name under `town` (LAMPS): a post that has a
 ## light already keeps it, the others get one. None of them casts a shadow.
@@ -41,9 +44,18 @@ const SUN_STEP := 0.02
 ## Lamp posts by the start of their name: the light's place out along the arm,
 ## its height, its strength.
 const LAMPS := {"Streetlight": [1.3, 5.3, 2.6], "LampPost": [0.0, 2.9, 1.8]}
+## Lamps shine this much stronger than the level made them: warm pools of light,
+## as in the trailer.
+const LAMP_POWER := 2.2
+## The rings of light round a lamp's bulb, as in the trailer: how wide (metres),
+## and how strong each is, from the outside in.
+const HALO_WIDE := 2.6
+const HALO_RINGS := [0.05, 0.04, 0.09]
 ## How long the lamps take to all come on, and each one to warm up (seconds).
 const LAMPS_SPREAD := 14.0
 const LAMP_WARMS := 1.5
+## The glow's rings, by level (each twice as wide as the last): how strong.
+const GLOW := {1: 1.0, 2: 0.8, 3: 0.4}
 ## Shown only if the camera ever finds a hole: dark forest, never blue.
 const BEHIND := Color("26332f")
 
@@ -76,6 +88,9 @@ var _tip := Vector2(INF, INF)    # where the shadow of a 1 m stick ends, for SUN
 var _glowing := {}               # material: its own strength
 var _lamp_paint := {}            # the lamps' own bulbs, the same way
 var _lights: Array[Dictionary] = []
+var _far_halos: Array[Sprite3D] = []
+
+static var _halo_picture: ImageTexture   # the same for every lamp
 
 
 func _ready() -> void:
@@ -86,6 +101,15 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.fog_sun_scatter = 0.0
+	# Colours as they are painted: the softer curves grey them.
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# Close round what shines, so it doesn't veil people standing in front.
+	e.glow_enabled = true
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	e.glow_bloom = 0.0
+	e.glow_strength = 1.0
+	for i in 7:
+		e.set_glow_level(i, GLOW.get(i, 0.0))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = camera_distance * 1.45
 	sun.directional_shadow_fade_start = 1.0
@@ -177,6 +201,9 @@ func _show() -> void:
 	e.fog_enabled = haze > 0.0
 	e.fog_light_color = from.sky.lerp(to.sky, blend)
 	e.fog_density = -log(1.0 - haze) / camera_distance
+	e.tonemap_exposure = lerpf(from.gain, to.gain, blend)
+	e.glow_hdr_threshold = lerpf(from.shine_over, to.shine_over, blend)
+	e.glow_intensity = lerpf(from.shine, to.shine, blend)
 	var glow := lerpf(from.glow, to.glow, blend)
 	for mat: BaseMaterial3D in _glowing:
 		mat.emission_energy_multiplier = _glowing[mat] * glow
@@ -258,6 +285,8 @@ func _find_lights() -> void:
 		# (Posts far off in the scenery, with shadows switched off, get no real light.)
 		if post != "" and mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_add_light(mesh, LAMPS[post])
+		elif post != "":
+			_far_halos.append(_add_halo(mesh, Vector3(0.0, LAMPS[post][1], -LAMPS[post][0])))
 
 
 func _add_light(post: Node3D, about: Array) -> void:
@@ -278,9 +307,42 @@ func _add_light(post: Node3D, about: Array) -> void:
 		light.distance_fade_length = 10.0
 		post.add_child(light)
 	light.shadow_enabled = false
+	# On the light, so it goes out with it when a story flickers one.
+	var halo := _add_halo(light, Vector3.ZERO)
 	# Each has its own moment to come on, always the same one.
 	var wait := fposmod(_lights.size() * 0.618, 1.0) * LAMPS_SPREAD
-	_lights.append({"light": light, "full": light.light_energy, "wait": wait, "on": light.visible})
+	_lights.append({"light": light, "full": light.light_energy * LAMP_POWER, "wait": wait, "halo": halo, "on": light.visible})
+
+
+func _add_halo(to: Node3D, at: Vector3) -> Sprite3D:
+	var halo := Sprite3D.new()
+	halo.name = "Halo"
+	halo.texture = _picture_of_halo()
+	halo.pixel_size = 1.0 / 16.0
+	halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	halo.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.set_meta("unlit", true)   # nothing for street_setup.gd to light
+	halo.position = at
+	to.add_child(halo)
+	return halo
+
+
+## Flat rings, lighter towards the middle.
+static func _picture_of_halo() -> ImageTexture:
+	if _halo_picture == null:
+		var size := int(HALO_WIDE * 16.0)
+		var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+		for y in size:
+			for x in size:
+				var out := (Vector2(x, y) + Vector2(0.5, 0.5)).distance_to(Vector2(size, size) / 2.0) / (size / 2.0)
+				var light := 0.0
+				for ring in HALO_RINGS.size():
+					if out < 1.0 - float(ring) / HALO_RINGS.size():
+						light += HALO_RINGS[ring]
+				image.set_pixel(x, y, Color(1.0, 0.87, 0.62, light))
+		_halo_picture = ImageTexture.create_from_image(image)
+	return _halo_picture
 
 
 func _light_lamps(strength: float) -> void:
@@ -292,12 +354,16 @@ func _light_lamps(strength: float) -> void:
 				* (1.0 - clampf((since_dusk - dark - lamp.wait) / LAMP_WARMS, 0.0, 1.0))
 		all += warm
 		lamp.light.light_energy = lamp.full * strength * warm
+		lamp.halo.modulate.a = warm * strength
 		# Only when it changes, so a story can still flicker one.
 		if lamp.on != (warm > 0.0):
 			lamp.on = warm > 0.0
 			lamp.light.visible = lamp.on
 	all = all / _lights.size() if not _lights.is_empty() else clampf(since_dusk, 0.0, 1.0) * float(since_dusk < dark)
 	lamps = strength * all
+	for halo in _far_halos:
+		halo.visible = lamps > 0.0
+		halo.modulate.a = lamps
 	for mat: BaseMaterial3D in _lamp_paint:
 		mat.emission_energy_multiplier = _lamp_paint[mat] * all
 
