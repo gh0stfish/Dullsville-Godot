@@ -90,6 +90,14 @@ var close_up := false:
 
 ## What's on the to-do list, as set_objective() was given it.
 var objective := ""
+## Hints for it, for the pause menu's Objective page, and how many have been asked for.
+var hints: Array = []
+var hints_shown := 0
+## The job is only on that page, not up in the corner of the screen as well.
+var list_in_pause := false:
+	set(value):
+		list_in_pause = value
+		put_list_away(_list_away)
 
 ## What the interact prompt says ("" = nothing in reach).
 var prompt := ""
@@ -342,10 +350,13 @@ func set_objective(text: String) -> void:
 	for row in _list_rows:
 		if not row.heading and not row.done:
 			to_do[row.text] = true
+	if text != objective:
+		hints = []
+		hints_shown = 0
 	objective = text
 	text = Keys.fill(text)
 	_list_rows.clear()
-	_list.visible = text != "" and not _list_away
+	_list.visible = text != "" and not _list_away and not list_in_pause
 	if text == "":
 		return
 	var several := text.contains("[ ] ") or text.contains("[x] ")
@@ -372,7 +383,7 @@ func set_objective(text: String) -> void:
 ## cover a corner of it), and back again after.
 func put_list_away(away: bool) -> void:
 	_list_away = away
-	_list.visible = not away and objective != ""
+	_list.visible = not away and not list_in_pause and objective != ""
 
 
 ## `colour` only for something other than black (a dream coming on).

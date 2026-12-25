@@ -57,6 +57,7 @@ func settles_in() -> void:
 	add_child(_door)
 	_door.global_position = _spot("room3_door")
 	_door.interacted.connect(_at_the_door)
+	story._town_things.job("look_around")
 	for key: String in THINGS:
 		story.look_ats[key].interacted.connect(_looked_at.bind(key))
 	while flags.get("room_looks", []).size() < ENOUGH:
@@ -116,6 +117,7 @@ func _at_the_door() -> void:
 ## Until the door's opened. The second time, he says something as well.
 func _somebody_knocks() -> void:
 	_knocked = true
+	story._town_things.job("answer")
 	var times := 0
 	while not _answered:
 		times += 1
@@ -135,6 +137,7 @@ func _somebody_knocks() -> void:
 func _opens() -> void:
 	_lock(true)
 	_door.enabled = false
+	story._town_things.job("")
 	await _stroll(_spot("room3_door"))
 	player.face(Vector3(0, 0, -1))
 	await _wait(0.2)

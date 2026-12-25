@@ -28,7 +28,7 @@ const LOUDNESS := {
 	"pa_chime": 0.4, "mus_dream": 0.5,
 	"phone_blip": 0.12, "phone_lose": 0.2, "breaker_on": 0.6, "breaker_trip": 0.6, "panel_open": 0.4,
 	"toolbox": 0.5, "wire_pick": 0.35, "wire_join": 0.45, "wire_wrong": 0.4, "keys": 0.5,
-	"tap_drip": 0.3, "knock": 0.6,
+	"tap_drip": 0.3, "screw_turn": 0.3, "screw_bite": 0.45, "knock": 0.6,
 	"advance": 0.2, "blip": 0.2, "blip_thought": 0.16,
 	"ui_move": 0.22, "ui_select": 0.65, "ui_back": 0.5, "ui_open": 0.5, "ui_tap": 0.55, "ui_stamp": 0.7,
 	"toast": 0.4, "page_turn": 0.5,
@@ -42,7 +42,7 @@ const LOUDNESS := {
 	"pick_fridge": 0.3, "pick_freezer": 0.3, "pick_bag": 0.25,
 }
 const TAKES := {
-	"phone_blip": 5, "tap_drip": 3,
+	"phone_blip": 5, "tap_drip": 3, "screw_turn": 3,
 	"ui_select": 3, "ui_tap": 2, "step_tile": 3, "step_pavement": 3, "step_wood": 3,
 	"pick_packet": 2, "pick_box": 2, "pick_tin": 2, "pick_bottle": 2,
 	"pick_fridge": 2, "pick_freezer": 2, "pick_bag": 2,

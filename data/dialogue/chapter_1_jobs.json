@@ -1,0 +1,15 @@
+{
+	"_note": "Chapter 1: what Todd's doing, and hints, for the Objective page of the pause menu (on_the_town.gd). Hints are shown one at a time, when asked for.",
+	"find_motel": ["Find the motel on the map", "It's in the row below the train station.", "It's left of the sheriff's office."],
+	"go_to_motel": ["Walk to the motel", "The town map shows where everything is. The arrow on the corner map is Todd.", "Point at the motel on the town map and he circles it. After that it's on the corner map too."],
+	"ask": ["Ask for a room", "Somebody's at the front desk."],
+	"breaker": ["Get the light working in Room 3", "The breakers are in the electrical room, next to the front desk.", "One of the breakers is off."],
+	"box": ["Get the light working in Room 3", "Something on the line is shorting.", "The junction box is in the same room as the breakers."],
+	"screwdriver": ["Get the light working in Room 3", "The loose wire needs a screwdriver.", "She said the toolbox is in the back."],
+	"wire": ["Get the light working in Room 3", "Take the screwdriver to the junction box.", "The bad terminal has soot on it."],
+	"breaker_again": ["Get the light working in Room 3", "The wire's fixed. The breaker is still off."],
+	"desk": ["Go back to the desk", "Tell her that it's working."],
+	"room": ["Go to Room 3", "Room 3 has its own door, out on the street side.", "It's past the ice machine and the vending machine."],
+	"look_around": ["Look around the room", "Look at a few things. Any three will do."],
+	"answer": ["Answer the door", "Somebody's knocking."]
+}

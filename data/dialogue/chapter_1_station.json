@@ -42,6 +42,7 @@
 	"station_far": [["thought", "The way back. Not yet."]],
 	"friendly_town": [["todd", "Friendly town."]],
 	"sheriff_door": [["behind_door", "We're closed!"]],
+	"room_3_locked": [["thought", "Locked."]],
 	"motel_sign": [["thought", "Vacancy. Somebody should tell the sign."]],
 	"passerby_chatter": [
 		[["passerby", "You're the one from the train."]],

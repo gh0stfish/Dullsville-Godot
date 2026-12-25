@@ -7,6 +7,7 @@
   panel_open       a little metal door on its hinge
   toolbox          a hand among the tools
   wire_pick, wire_join, wire_wrong   the junction box
+  screw_turn_0..2, screw_bite   the screw in it, turning and done up
   keys             a key on a tag, off its hook
   tap_drip_0..2    the tap in Room 3
   knock            on Room 3's door
@@ -116,6 +117,22 @@ def wire_wrong():
     return soften_ends(layers(0.3, (0, 0.3, slash(1200, 700, 0.09)), (0.07, 0.7, struck([(520, 0.8, 0.05), (1230, 0.4, 0.05), (2150, 0.2, 0.04)], 0.2, rng, 0.03))))
 
 
+def screw_turn():
+    """Half a turn: brass creaking in its thread, a few dry little ticks close together."""
+    sound = []
+    for i, at in enumerate(np.sort(rng.uniform(0.0, 0.13, 7))):
+        pitch = rng.uniform(1500, 2300)
+        sound.append((at, rng.uniform(0.2, 0.5), struck([(pitch, 0.6, 0.012), (pitch * 1.9, 0.35, 0.01), (560, 0.5, 0.014)], 0.05, rng, 0.05)))
+    sound.append((0, 0.14, burst(0.16, rng, 1300, 3400, 0.04, 0.14)))
+    return soften_ends(layers(0.22, *sound))
+
+
+def screw_bite():
+    """It won't go any further: a short groan, and the blade knocks in the slot."""
+    knock_ = struck([(410, 0.9, 0.04), (980, 0.6, 0.035), (2300, 0.3, 0.02)], 0.12, rng, 0.03)
+    return soften_ends(layers(0.36, (0, 0.2, burst(0.14, rng, 700, 2200, 0.05, 0.1)), (0.13, 1.0, knock_), (0.19, 0.4, knock_)))
+
+
 def keys():
     sound = []
     for at in [0.0, 0.05, 0.11, 0.2, 0.24, 0.36, 0.47]:
@@ -147,6 +164,7 @@ SOUNDS = {f"phone_blip_{i}": (lambda i=i: blip(i), -6) for i in range(5)}
 SOUNDS.update({"phone_lose": (phone_lose, -4), "breaker_on": (breaker_on, -4), "breaker_trip": (breaker_trip, -4),
                "panel_open": (panel_open, -6), "toolbox": (toolbox, -5), "wire_pick": (wire_pick, -8),
                "wire_join": (wire_join, -6), "wire_wrong": (wire_wrong, -6), "keys": (keys, -6), "knock": (knock, -4)})
+SOUNDS.update({"screw_bite": (screw_bite, -5), **{f"screw_turn_{i}": (screw_turn, -7) for i in range(3)}})
 SOUNDS.update({f"tap_drip_{i}": (tap_drip, -8) for i in range(3)})
 for name in sys.argv[1:] or SOUNDS:
     make, peak = SOUNDS[name]

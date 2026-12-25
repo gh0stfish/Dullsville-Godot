@@ -55,6 +55,9 @@ const STATION := Rect2(-37.6, 98.1, 40.0, 13.0)   # x, z
 const PLATFORM_BACK := 106.4
 ## The town outside, when he has it all to himself.
 const MOTEL_SIGN := Vector3(12.0, 0.2, 45.4)
+## Its door on the street, and just inside it (in the motel level).
+const ROOM_3 := Vector3(64.09, 0.2, 55.0)
+const IN_ROOM_3 := Vector3(10.05, 0.05, -3.2)
 const MOTEL_LEVEL := "res://scenes/interiors/motel.tscn"
 ## Kerbs are higher than he can step up otherwise.
 const STEPS_UP := 70.0
@@ -321,7 +324,8 @@ func _buy_a_map() -> void:
 
 # ---- 3. the map -----------------------------------------------------------------------------
 
-## From here on nobody tells the player what to do: no list, no markers.
+## From here on what to do is on the pause menu's Objective page, not on the
+## screen, and there are no arrows.
 func _find_the_motel() -> void:
 	_lock(true)
 	_has_map = true
@@ -330,6 +334,7 @@ func _find_the_motel() -> void:
 	_map = _town_things.open_map()
 	_ui.set_objective("")
 	await _wait(0.6)
+	_town_things.job("find_motel")
 	await _say(_lines.thought_motel)
 	_ui.close()
 	while is_instance_valid(_map) and not _map.is_queued_for_deletion():
@@ -364,12 +369,14 @@ func _back_in_town() -> void:
 
 
 signal _goes_in
+var _straight_in := false   # to Room 3
 
 func _open_the_town() -> void:
 	if _open:
 		return
 	_open = true
 	_has_map = true
+	_town_things.next_job()
 	walls.queue_free()
 	player.floor_max_angle = deg_to_rad(STEPS_UP)
 	player.floor_snap_length = 0.25
@@ -383,6 +390,14 @@ func _open_the_town() -> void:
 	door.interacted.connect(_goes_in.emit)
 	add_child(door)
 	door.global_position = OnTheTown.MOTEL + Vector3(0, 0.2, 0)
+	var room_3 := Interactable.new()
+	room_3.prompt = "Open the door"
+	room_3.kind = "door"
+	room_3.reach = 1.2
+	room_3.priority = 5
+	room_3.interacted.connect(_at_room_3)
+	add_child(room_3)
+	room_3.global_position = ROOM_3
 	var sign_ := Interactable.new()
 	sign_.prompt = "Look at the sign"
 	sign_.kind = "look"
@@ -393,12 +408,21 @@ func _open_the_town() -> void:
 	_hayes.start()
 
 
+## Its door is on the street, so with the key he can go straight in.
+func _at_room_3() -> void:
+	if not flags.has("room_3_key"):
+		_talk(_lines.room_3_locked)
+		return
+	_straight_in = true
+	_goes_in.emit()
+
+
 func _into_the_motel() -> void:
 	_lock(true)
 	Sound.play("door_open")
 	await _ui.fade(1.0, 0.4)
 	_town_things.keep()
-	Save.place = {}
+	Save.place = {"level": "motel", "beat": "key", "at": IN_ROOM_3, "facing": Vector3(0, 0, 1)} if _straight_in else {}
 	_change_level(MOTEL_LEVEL)
 
 

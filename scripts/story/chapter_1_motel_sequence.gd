@@ -6,7 +6,7 @@ extends "res://scripts/story/story_director.gd"
 ##   2. So Todd fixes it: the breaker, which won't stay on; the junction box, and
 ##      a loose wire in it; the toolbox; the wires (wires_ui.gd); the breaker again.
 ##   3. Back at the desk she looks up. The room's his, and the key.
-## Nobody tells the player where to go or what to do next: no list, no markers.
+## What to do is on the pause menu's Objective page. Only the light has arrows.
 ##
 ## Then mission 5, in Room 3: chapter_1_knock.gd.
 ##
@@ -32,6 +32,7 @@ const LOOK_ATS := {
 	"motel_key_rack": [1.0, "Look at the keys"],
 	"motel_leaflets": [1.1, "Look at the leaflets"],
 	"motel_poster": [1.3, "Look at the poster"],
+	"motel_stairs": [1.0, "Look up the stairs"],
 	"motel_chairs": [1.2, "Look"],
 	"motel_water_heater": [0.7, "Look"],
 	"motel_vending": [1.1, "Look"],
@@ -58,6 +59,9 @@ var _panel: Node3D
 var _box: Node3D
 var _toolbox: Node3D
 var _panel_open := false
+var _front: Node3D         # the way in
+var _marked: Array = []    # what the arrow's over: [node, height]
+var _marked_from := ""
 var _pushing := 0.0
 var _leaving := false
 
@@ -106,6 +110,9 @@ func _to_save(_beat: String) -> Dictionary:
 
 
 func _furnish() -> void:
+	_front = Node3D.new()
+	add_child(_front)
+	_front.global_position = setup.thing("Outside_Door").global_position
 	for key: String in LOOK_ATS:
 		look_ats[key] = _put(key, key, LOOK_ATS[key][1], LOOK_ATS[key][0])
 	_desk = _put("At_Desk", "", "Talk", 1.3)
@@ -133,6 +140,16 @@ func _furnish() -> void:
 		setup.locked.clear()
 
 
+## The arrow over the next thing for the light. From outside, over the front door.
+func _point_at(job: Node3D, height := 0.0) -> void:
+	_marked = [job, height] if job else []
+	_marked_from = setup.part
+	if job == null:
+		_mark([])
+	else:
+		_mark([_marked if setup.part == "reception" else [_front, 2.6]])
+
+
 func _put(marker: String, lines_key: String, prompt: String, reach: float) -> Node3D:
 	var it := Interactable.new()
 	it.prompt = prompt
@@ -157,6 +174,7 @@ func _say_line(line: Array) -> void:
 # ---- 1. the desk ----------------------------------------------------------------------------
 
 func _asks_for_a_room() -> void:
+	_town_things.next_job()
 	await _desk.interacted
 	_lock(true)
 	player.face(Vector3(0, 0, 1))
@@ -179,7 +197,9 @@ func _fixes_the_light() -> void:
 		job.enabled = true
 	_box.enabled = flags.has("breaker_tripped")
 	_desk.interacted.connect(_nags)
+	_mark_job()
 	await _lights_on
+	_point_at(null)
 	_desk.interacted.disconnect(_nags)
 	for job: Node3D in [_panel, _box]:
 		job.enabled = false
@@ -188,6 +208,17 @@ func _fixes_the_light() -> void:
 
 func _nags() -> void:
 	_talk(_lines.not_yet)
+
+
+## What there is to do next, for the Objective page and the arrow.
+func _mark_job() -> void:
+	_town_things.next_job()
+	if flags.has("wire_fixed") or not flags.has("breaker_tripped"):
+		_point_at(_panel, 2.3)
+	elif flags.has("box_seen") and not flags.has("screwdriver"):
+		_point_at(_toolbox, 2.1)
+	else:
+		_point_at(_box, 2.2)
 
 
 func _at_the_panel() -> void:
@@ -220,6 +251,7 @@ func _at_the_panel() -> void:
 		_ui.close()
 		set_flag("breaker_tripped")
 		_box.enabled = true
+		_mark_job()
 	_lock(false)
 
 
@@ -273,6 +305,7 @@ func _at_the_box() -> void:
 	if not flags.has("screwdriver"):
 		await _say(_lines.needs_screwdriver)
 		_ui.close()
+		_mark_job()
 		_lock(false)
 		return
 	_ui.close()
@@ -287,6 +320,7 @@ func _at_the_box() -> void:
 		_show_wire()
 		await _say(_lines.box_done)
 		_ui.close()
+		_mark_job()
 		_keep_place("light")
 	_lock(false)
 
@@ -307,12 +341,14 @@ func _at_the_toolbox() -> void:
 	set_flag("screwdriver")
 	await _say(_lines.toolbox)
 	_ui.close()
+	_mark_job()
 	_lock(false)
 
 
 # ---- 3. the key -----------------------------------------------------------------------------
 
 func _back_to_the_desk() -> void:
+	_town_things.next_job()
 	await _desk.interacted
 	_lock(true)
 	player.face(Vector3(0, 0, 1))
@@ -330,6 +366,7 @@ func _back_to_the_desk() -> void:
 
 ## On his way round to it.
 func _has_the_key() -> void:
+	_town_things.next_job()
 	while setup.part != "room3" or player.global_position.z < INSIDE:
 		await _tick()
 
@@ -354,6 +391,8 @@ func _not_built_yet() -> void:
 
 ## Off the pavement in front: he's back in the street.
 func _physics_process(delta: float) -> void:
+	if not _marked.is_empty() and setup.part != _marked_from:
+		_point_at(_marked[0], _marked[1])
 	if _leaving or _ui == null or _ui.busy or not player.controls_enabled:
 		_pushing = 0.0
 		return

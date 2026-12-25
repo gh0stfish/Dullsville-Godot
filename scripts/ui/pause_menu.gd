@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The pause screen: Esc, Start on a gamepad, or the touch pause button.
-## Freezes the whole game (get_tree().paused) and shows Resume, Settings,
-## Controls and Quit to menu (the opening screen, which has the Quit that closes the game).
+## Freezes the whole game (get_tree().paused) and shows Resume, Objective
+## (what Todd's doing, and hints for it), Settings, Controls and Quit to menu (the opening screen, which has the Quit that closes the game).
 ## Esc / back steps out of it again.
 ##
 ## It's a case folder with a typed page in it (case_page.gd, which does the
@@ -16,12 +16,14 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui/story_ui.gd")
 const Sound := preload("res://scripts/systems/sound.gd")
+const Keys := preload("res://scripts/ui/key_names.gd")
 const CasePage := preload("res://scripts/ui/case_page.gd")
 const Curtain := preload("res://scripts/ui/curtain.gd")
 const Save := preload("res://scripts/systems/save_game.gd")
 # The folder and the page in it, in 1x pixels.
 const FOLDER_TAB := 13.0      # how far the tab sticks up
 const FOLDER_EDGE := Vector2(13.0, 15.0)   # folder around the page (less below)
+const WIDEST := 230.0         # a line on the Objective page
 const FOLDER_INK := Color(0.898, 0.808, 0.706)   # sand, on the brown
 
 var _page := ""   # "" = not paused
@@ -128,10 +130,48 @@ func _show_main() -> void:
 	_back_to = ""
 	_paper.start(ProjectSettings.get_setting("application/config/name"))
 	_paper.add_row("Resume", resume, "ui_back")
+	if get_tree().get_first_node_in_group("story_ui"):
+		_paper.add_row("Objective", _show_objective)
 	_paper.add_row("Settings", _show_settings)
 	_paper.add_row("Controls", _show_controls)
 	_paper.add_row("Quit to menu", _show_quit)
 	_end_page()
+
+
+## What he's doing now. The hints come one at a time, for whoever asks.
+func _show_objective() -> void:
+	_page = "objective"
+	_back_to = "main"
+	var story: Node = get_tree().get_first_node_in_group("story_ui")
+	_paper.start("Objective")
+	for job: String in (story.objective if story.objective != "" else "Nothing right now.").split("\n"):
+		var done := job.begins_with("[x] ")
+		_write_wrapped(Keys.fill(job.trim_prefix("[x] ").trim_prefix("[ ] ")), UI.INK_DONE if done else UI.INK)
+	if story.hints_shown > 0:
+		_paper.y += 5.0
+		_paper.write("Hints" if story.hints_shown > 1 else "Hint", _paper.LEFT, UI.INK_RED)
+		_paper.y += _paper.LINE
+		for i in story.hints_shown:
+			_write_wrapped(story.hints[i], UI.INK)
+	if story.hints_shown < story.hints.size():
+		_paper.add_row("Another hint" if story.hints_shown > 0 else "Show a hint", func() -> void:
+			story.hints_shown += 1
+			_show_objective())
+	_paper.add_row("Back", _show_main, "ui_back")
+	_end_page()
+
+
+func _write_wrapped(text: String, ink: Color) -> void:
+	var line := ""
+	for word in text.split(" "):
+		if line != "" and UI.text_width(line + " " + word) > WIDEST:
+			_paper.write(line, _paper.LEFT, ink)
+			_paper.y += _paper.LINE
+			line = word
+		else:
+			line = (line + " " + word).strip_edges()
+	_paper.write(line, _paper.LEFT, ink)
+	_paper.y += _paper.LINE
 
 
 func _show_controls() -> void:

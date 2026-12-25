@@ -11,6 +11,7 @@ const Hud := preload("res://scripts/ui/town_hud.gd")
 const MapUI := preload("res://scripts/ui/map_ui.gd")
 const DayClock := preload("res://scripts/systems/day_clock.gd")
 const MONEY := 500
+const JOBS := "res://data/dialogue/chapter_1_jobs.json"
 const MAP_COSTS := 5
 ## A new game's first morning in town.
 const FIRST_TIME := {"time": "morning", "through": 0.4, "nights": 0, "held": false}
@@ -104,6 +105,27 @@ func open_map() -> CanvasLayer:
 	_map.picked.connect(_picked)
 	get_tree().root.add_child(_map)
 	return _map
+
+
+## What he's doing now: on the pause menu's Objective page, with hints. Nothing
+## says so on the screen.
+func job(called: String) -> void:
+	_ui.list_in_pause = true
+	var words: Array = [""] if called == "" else JSON.parse_string(FileAccess.get_file_as_string(JOBS))[called]
+	_ui.set_objective(words[0])
+	if _ui.hints != words.slice(1):   # (the same job can have got further)
+		_ui.hints = words.slice(1)
+		_ui.hints_shown = 0
+
+
+## The one that comes next, by what he's done.
+func next_job() -> void:
+	for step: Array in [["room_3_key", "room"], ["motel_power", "desk"], ["wire_fixed", "breaker_again"], ["screwdriver", "wire"],
+			["box_seen", "screwdriver"], ["breaker_tripped", "box"], ["motel_job", "breaker"], ["been_in_motel", "ask"]]:
+		if flags.has(step[0]):
+			job(step[1])
+			return
+	job("go_to_motel")
 
 
 ## Whenever he likes.
