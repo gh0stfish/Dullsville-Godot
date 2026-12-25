@@ -40,9 +40,13 @@ var power := false:
 		_show_part()
 ## Doors that stay shut.
 var locked := {"Door_Room3": true}
+## Doors that stay open.
+var held_open := {}
 
 var _doors: Array[Dictionary] = []
 var _lamps := {}
+var _paints := {}          # Room 3's materials -> their colours (shade_room)
+var _shade := 0.0
 var _window := OmniLight3D.new()   # Room 3's, from outside
 
 
@@ -125,7 +129,7 @@ func _physics_process(_delta: float) -> void:
 		_show_part()
 	for door in _doors:
 		var near := Vector2(at.x - door.middle.x, at.z - door.middle.z).length()
-		var open: bool = not locked.has(door.node.name) and near < (SHUTS_AT if door.open else OPENS_AT)
+		var open: bool = held_open.has(door.node.name) or (not locked.has(door.node.name) and near < (SHUTS_AT if door.open else OPENS_AT))
 		if open != door.open:
 			_turn(door, open)
 
@@ -144,6 +148,31 @@ func _turn(door: Dictionary, open: bool) -> void:
 ## Turns a door or a lid on its hinge.
 func swing(what: Node3D, to_degrees: float, seconds := 0.35) -> void:
 	create_tween().tween_property(what, "rotation_degrees:y", to_degrees, seconds).set_trans(Tween.TRANS_SINE)
+
+
+## How bright Room 3's own lamps are, 0 to 1.
+func dim_room(to: float, seconds: float) -> void:
+	for marker: String in ["light_lamp", "light_bathroom"]:
+		create_tween().tween_property(_lamps[marker], "light_energy", LAMPS[marker] * to, seconds)
+
+
+## Takes the light out of Room 3: 0 = as it is, 1 = black, and a little bluer on
+## the way there.
+func shade_room(to: float, seconds: float) -> void:
+	if _paints.is_empty():
+		for mesh: MeshInstance3D in thing("Zone_Room3").find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count():
+				var paint := mesh.get_active_material(i) as BaseMaterial3D
+				if paint and not mesh.name.ends_with("_Glow"):
+					paint = paint.duplicate()
+					mesh.set_surface_override_material(i, paint)
+					_paints[paint] = paint.albedo_color
+	create_tween().tween_method(func(shade: float) -> void:
+		_shade = shade
+		var tint := Color(1.0 - shade, 1.0 - shade * 0.94, 1.0 - shade * 0.82)
+		for paint: BaseMaterial3D in _paints:
+			var colour: Color = _paints[paint]
+			paint.albedo_color = Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a), _shade, to, seconds)
 
 
 func _show_part() -> void:

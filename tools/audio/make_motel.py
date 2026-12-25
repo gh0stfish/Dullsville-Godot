@@ -8,6 +8,8 @@
   toolbox          a hand among the tools
   wire_pick, wire_join, wire_wrong   the junction box
   keys             a key on a tag, off its hook
+  tap_drip_0..2    the tap in Room 3
+  knock            on Room 3's door
 
   uv run --with numpy --with scipy --with soundfile tools/audio/make_motel.py [one or more of them]
 """
@@ -122,10 +124,30 @@ def keys():
     return soften_ends(layers(0.8, *sound))
 
 
+def tap_drip():
+    """A drop into a basin with a little water in it: the plip is a bubble closing."""
+    t = times(0.22)
+    low = rng.uniform(620, 760)
+    pitch = low + low * 0.9 * (1 - np.exp(-t / 0.018))
+    plip = np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * np.exp(-t / 0.022) * np.minimum(t / 0.002, 1)
+    dry = layers(0.6, (0, 0.25, burst(0.03, rng, 1800, 7000, 0.0006, 0.012)), (0.012, 0.9, plip), (0.09, 0.18, plip))
+    return soften_ends(np.column_stack([dry, dry]) + in_room(dry, room(0.5, 0.35, rng)) * 0.03)
+
+
+def knock():
+    """Two quick ones, a pause, then a third, as if somebody nearly changed their mind."""
+    def rap(loud):
+        wood = struck([(168, 1.0, 0.09), (292, 0.8, 0.07), (510, 0.5, 0.045), (930, 0.25, 0.025), (1750, 0.12, 0.012)], 0.2, rng, 0.03)
+        return (wood + np.pad(burst(0.02, rng, 500, 2600, 0.0006, 0.012), (0, len(wood) - count(0.02))) * 0.35) * loud
+    dry = layers(1.7, (0, 1, rap(0.9)), (0.19, 1, rap(1.0)), (1.05, 1, rap(0.6)))
+    return soften_ends(np.column_stack([dry, dry]) + in_room(dry, room(0.45, 0.2, rng)) * 0.02)
+
+
 SOUNDS = {f"phone_blip_{i}": (lambda i=i: blip(i), -6) for i in range(5)}
 SOUNDS.update({"phone_lose": (phone_lose, -4), "breaker_on": (breaker_on, -4), "breaker_trip": (breaker_trip, -4),
                "panel_open": (panel_open, -6), "toolbox": (toolbox, -5), "wire_pick": (wire_pick, -8),
-               "wire_join": (wire_join, -6), "wire_wrong": (wire_wrong, -6), "keys": (keys, -6)})
+               "wire_join": (wire_join, -6), "wire_wrong": (wire_wrong, -6), "keys": (keys, -6), "knock": (knock, -4)})
+SOUNDS.update({f"tap_drip_{i}": (tap_drip, -8) for i in range(3)})
 for name in sys.argv[1:] or SOUNDS:
     make, peak = SOUNDS[name]
     save(name, make(), peak)

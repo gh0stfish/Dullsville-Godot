@@ -1,5 +1,5 @@
 extends "res://scripts/story/story_director.gd"
-## Chapter 1, mission 4: one room left. (From town, and back to it whenever he
+## Chapter 1, missions 4 and 5: the motel. Mission 4: one room left. (From town, and back to it whenever he
 ## likes: chapter_1_station_sequence.gd.)
 ##   1. The teenager at the desk doesn't look up from her phone. They're fully
 ##      booked, but for one room with no electricity.
@@ -8,7 +8,7 @@ extends "res://scripts/story/story_director.gd"
 ##   3. Back at the desk she looks up. The room's his, and the key.
 ## Nobody tells the player where to go or what to do next: no list, no markers.
 ##
-## Then Room 3, where mission 5 starts.
+## Then mission 5, in Room 3: chapter_1_knock.gd.
 ##
 ## All the words come from data/dialogue/chapter_1_motel.json.
 
@@ -18,6 +18,7 @@ const MotelSetup := preload("res://scripts/interiors/motel_setup.gd")
 const MotelTeen := preload("res://scripts/npc/motel_teen.gd")
 const DayClock := preload("res://scripts/systems/day_clock.gd")
 const WiresUI := preload("res://scripts/ui/wires_ui.gd")
+const Knock := preload("res://scripts/story/chapter_1_knock.gd")
 const Curtain := preload("res://scripts/ui/curtain.gd")
 ## Where this building stands in the town (add to a place in here).
 const IN_TOWN := Vector3(54.0, 0.0, 60.2)
@@ -34,6 +35,12 @@ const LOOK_ATS := {
 	"motel_chairs": [1.2, "Look"],
 	"motel_water_heater": [0.7, "Look"],
 	"motel_vending": [1.1, "Look"],
+	"motel_room_bed": [1.0, "Look at the bed"],
+	"motel_room_window": [1.1, "Look out of the window"],
+	"motel_room_tv": [1.0, "Look at the television"],
+	"motel_room_bathroom": [1.0, "Look at the bathroom"],
+	"motel_room_phone": [0.8, "Look at the phone"],
+	"motel_room_towels": [0.8, "Look at the towels"],
 }
 const SILENCE := 3.2       # he just stands there
 const SLIP_SECONDS := 7.0
@@ -44,6 +51,8 @@ const SLIP_LEAST := 1.0
 @export var teen: MotelTeen
 
 var _town_things: OnTheTown
+var _knock: Knock
+var look_ats := {}         # name -> its interactable
 var _desk: Node3D
 var _panel: Node3D
 var _box: Node3D
@@ -61,9 +70,12 @@ func _ready() -> void:
 	_town_things.clock = clock
 	_town_things.place = IN_TOWN
 	_town_things.map_starts_at = "motel"
+	_knock = _add_part(Knock)
 	await _setup_story()
 	_ui.fade(1.0, 0.0)
 	_town_things.start(true)
+	if not flags.has("mission_5_done"):
+		clock.hold("midday")   # until he's asleep
 	speakers.teen = teen
 	_furnish()
 	if _from == "":   # in from the street
@@ -85,7 +97,7 @@ func _exit_tree() -> void:
 
 func _beats() -> Array:
 	return [["", _asks_for_a_room], ["light", _fixes_the_light], ["desk", _back_to_the_desk], ["key", _has_the_key],
-			["room", _not_built_yet]]
+			["room", _knock.settles_in], ["asleep", _not_built_yet]]
 
 
 func _to_save(_beat: String) -> Dictionary:
@@ -95,7 +107,7 @@ func _to_save(_beat: String) -> Dictionary:
 
 func _furnish() -> void:
 	for key: String in LOOK_ATS:
-		_put(key, key, LOOK_ATS[key][1], LOOK_ATS[key][0])
+		look_ats[key] = _put(key, key, LOOK_ATS[key][1], LOOK_ATS[key][0])
 	_desk = _put("At_Desk", "", "Talk", 1.3)
 	_desk.kind = "talk"
 	_desk.priority = 5
@@ -322,7 +334,7 @@ func _has_the_key() -> void:
 		await _tick()
 
 
-## Mission 5 is a knock at that door. Until it's built: a slip, and the opening screen.
+## Mission 6 is that evening. Until it's built: a slip, and the opening screen.
 func _not_built_yet() -> void:
 	_lock(true)
 	_leaving = true

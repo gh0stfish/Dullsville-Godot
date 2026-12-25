@@ -1,8 +1,11 @@
 {
-	"_note": "Chapter 1, mission 4: the motel. poses: what the teenager does from that line on (motel_teen.gd).",
+	"_note": "Chapter 1, missions 4 and 5: the motel. poses: what the teenager does from that line on (motel_teen.gd).",
 	"speakers": {
 		"todd": "Todd",
-		"teen": "Teenager"
+		"teen": "Teenager",
+		"behind_door": "Behind the door",
+		"hayes": "Officer",
+		"hayes_known": "Hayes"
 	},
 	"poses": {
 		"NOOO! Oh, come on!": "lost",
@@ -68,5 +71,41 @@
 		"station": [["thought", "Train station."]],
 		"farms": [["thought", "Farms and warehouses."]]
 	},
-	"to_be_continued": "Next: a knock at the door (not built yet)"
+	"motel_room_bed": [["thought", "It'll do. I've slept in worse."]],
+	"motel_room_window": [["thought", "The parking lot. Nice view."]],
+	"motel_room_tv": [["thought", "Twelve channels. Nothing on any of them."]],
+	"motel_room_bathroom": [["thought", "It's a bathroom. It works. That's all I need from it."]],
+	"motel_room_phone": [["thought", "No one to call."]],
+	"motel_room_towels": [["thought", "Somebody takes pride in this."]],
+	"only_just_in": [["thought", "I've only just got in."]],
+	"your_shadow": [["behind_door", "I can see your shadow, sir."]],
+	"hayes_who": [
+		["hayes", "Detective?"],
+		["todd", "Yes?"],
+		["hayes", "Oh my God. It really is you!", "surprised"]
+	],
+	"hayes_fan": [
+		["hayes", "Sorry. Officer Hayes, sheriff's office. I've read about every case you ever worked."],
+		["hayes", "Detective of the Year! I had that newspaper cutting on my locker for months.", "surprised"],
+		["todd", "That was a long time ago."],
+		["hayes", "So what brings you to Dullsville? Is it a case? It's a case, isn't it?", "surprised"],
+		["todd", "I'm just passing through."],
+		["hayes", "Right. Of course. Just passing through."],
+		["hayes", "Everybody knew your name. Case after case, you always got there."]
+	],
+	"hayes_too_far": [
+		["hayes", "Except... your last case. That one ended badly, didn't it?", "worried"],
+		["hayes", "The wrong man convicted. And the evidence that would have cleared him turned up after. When it was already too late.", "worried"]
+	],
+	"hayes_wins": [
+		["hayes", "I still think you have so many wins, so one loss doesn't matter.", "worried"],
+		["todd", "It mattered to him.", "tired"]
+	],
+	"hayes_good_night": [
+		["todd", "I've been on a train since six, Officer. Good night.", "tired"],
+		["hayes", "It's the middle of the day."]
+	],
+	"hayes_through_door": [["hayes", "Well, if you need anything at all, you come find me. Anything!"]],
+	"quick_stop": [["todd", "So much for a quick stop.", "tired"]],
+	"to_be_continued": "Next: first look at the town (not built yet)"
 }
