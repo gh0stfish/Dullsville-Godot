@@ -1,0 +1,44 @@
+{
+	"_note": "Chapter 1, mission 3, second half: Dullsville station and the map. The seller has no name.",
+	"speakers": {
+		"todd": "Todd",
+		"seller": "Kiosk seller"
+	},
+	"objectives": {
+		"buy_map": "Buy a town map",
+		"find_motel": "Find the motel on the map",
+		"go_to_motel": "Go to the motel"
+	},
+	"thought_alone": [
+		["thought", "What am I doing here?"],
+		["thought", "No J.R. No address on the letter, either."]
+	],
+	"kiosk": [
+		["seller", "You got off. Nobody gets off."],
+		["todd", "Do you sell maps?"],
+		["seller", "A map? You can see most of it from here."],
+		["todd", "I'll take one anyway. Do you know a J.R.?"],
+		["seller", "Buys his paper here. Not for a few weeks, mind."],
+		["todd", "Where does he live?"],
+		["seller", "Couldn't tell you. I only know people by what they read."],
+		["thought", "Hard to reach for a while. He did say."]
+	],
+	"kiosk_again": [["seller", "Train's gone, you know."]],
+	"thought_motel": [["thought", "I need to go to a motel."]],
+	"map_places": {
+		"clock_tower": [["thought", "Clock tower."]],
+		"sheriff": [["thought", "Sheriff's office."]],
+		"cafe": [["thought", "Big Cafe. It says Big Cafe."]],
+		"town_hall": [["thought", "Town hall."]],
+		"station": [["thought", "Train station."]],
+		"farms": [["thought", "Farms and warehouses."]]
+	},
+	"map_again": "Look at the town map",
+	"no_map": [["thought", "I don't know where anything is."]],
+	"station_times": [["thought", "One train in. One train out."]],
+	"station_bench": [["thought", "Nobody's sat here in a while."]],
+	"station_crossword": [["thought", "All done but one."]],
+	"station_phone": [["thought", "No one to call."]],
+	"station_far": [["thought", "The way back. Not yet."]],
+	"to_be_continued": "Next: the motel (not built yet)"
+}

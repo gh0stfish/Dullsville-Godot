@@ -37,6 +37,7 @@ var _knob: Texture2D = load(DIR + "stick_knob.png")
 var _knob_offset := Vector2.ZERO
 var _action: TouchNote
 var _inspect: TouchNote
+var _map: TouchNote   # once he has one
 var _pause: TouchNote
 var _back: TouchNote
 var _scale := 2.0
@@ -73,6 +74,8 @@ func _ready() -> void:
 	_hands.add_child(_action)
 	_inspect = TouchNote.new("Inspect", Vector2(56, 24))
 	_hands.add_child(_inspect)
+	_map = TouchNote.new("Map", Vector2(56, 24))
+	_hands.add_child(_map)
 	_pause = TouchNote.new("Pause", Vector2(42, 24))
 	_root.add_child(_pause)
 	_back = TouchNote.new("Back", Vector2(42, 24))
@@ -91,6 +94,7 @@ func _layout() -> void:
 	_base.position = Vector2(EDGE, _root.size.y - EDGE - _base.size.y).floor()
 	_place_action()
 	_inspect.position = (_root.size - Vector2(EDGE, EDGE + _action.size.y + 6.0) - _inspect.size).floor()
+	_map.position = _inspect.position - Vector2(0.0, _map.size.y + 6.0)
 	_pause.position = Vector2(12, 10)
 	_back.position = Vector2(62, 10)   # the to-do list sits top right
 
@@ -120,6 +124,7 @@ func _process(_delta: float) -> void:
 	if holding:
 		word = "Look"
 	_inspect.visible = not holding   # he's already having a close look
+	_map.visible = _ui.has_map and not holding
 	_action.ink = UI.INK_RED if word != "" else UI.INK_FADED
 	if word == "":
 		word = "Use"
@@ -148,6 +153,8 @@ func _input(event: InputEvent) -> void:
 				_move_stick(at)
 			elif _inspect.visible and _hit(_inspect, at, 3.0):
 				_press(touch.index, "inspect", _inspect)
+			elif _map.visible and _hit(_map, at, 3.0):
+				_press(touch.index, "map", _map)
 			elif _hit(_action, at, 4.0):
 				_press(touch.index, "interact", _action)
 		else:

@@ -1,0 +1,15 @@
+{
+	"_note": "Chapter 1, mission 3, first half: waking up as the train comes in. The look-ats are the ones from mission 1.",
+	"speakers": {
+		"todd": "Todd",
+		"loudspeaker": "Loudspeaker"
+	},
+	"objectives": {
+		"get_off": "Get off the train"
+	},
+	"announcement": [["loudspeaker", "Dullsville station."]],
+	"train_ticket": [["thought", "One way. I noticed."]],
+	"train_rack": [["thought", "No bag. I'm not staying."]],
+	"train_seats": [["thought", "Busy."]],
+	"train_cord": [["thought", "Tempting."]]
+}

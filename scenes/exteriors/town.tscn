@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/exteriors/town.gd" id="1_town"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_surround.glb" id="surround"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_fields.glb" id="fields"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_roads.glb" id="roads"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_railway.glb" id="railway"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_farms.glb" id="farms"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_depot.glb" id="depot"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_motel.glb" id="motel"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_sheriff.glb" id="sheriff"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_townhall.glb" id="townhall"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_clocktower.glb" id="clocktower"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_cafe.glb" id="cafe"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_church.glb" id="church"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_shops.glb" id="shops"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_houses.glb" id="houses"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_pond.glb" id="pond"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_furniture.glb" id="furniture"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_parked.glb" id="parked"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_trees3d.glb" id="trees3d"]
+
+[node name="Town" type="Node3D" node_paths=PackedStringArray("solid", "solid_near")]
+script = ExtResource("1_town")
+solid = [NodePath("town_railway")]
+solid_near = [NodePath("town_furniture")]
+near = Vector3(-35, 0, 104)
+
+[node name="town_surround" parent="." instance=ExtResource("surround")]
+
+[node name="town_fields" parent="." instance=ExtResource("fields")]
+
+[node name="town_roads" parent="." instance=ExtResource("roads")]
+
+[node name="town_railway" parent="." instance=ExtResource("railway")]
+
+[node name="town_farms" parent="." instance=ExtResource("farms")]
+
+[node name="town_depot" parent="." instance=ExtResource("depot")]
+
+[node name="town_motel" parent="." instance=ExtResource("motel")]
+
+[node name="town_sheriff" parent="." instance=ExtResource("sheriff")]
+
+[node name="town_townhall" parent="." instance=ExtResource("townhall")]
+
+[node name="town_clocktower" parent="." instance=ExtResource("clocktower")]
+
+[node name="town_cafe" parent="." instance=ExtResource("cafe")]
+
+[node name="town_church" parent="." instance=ExtResource("church")]
+
+[node name="town_shops" parent="." instance=ExtResource("shops")]
+
+[node name="town_houses" parent="." instance=ExtResource("houses")]
+
+[node name="town_pond" parent="." instance=ExtResource("pond")]
+
+[node name="town_furniture" parent="." instance=ExtResource("furniture")]
+
+[node name="town_parked" parent="." instance=ExtResource("parked")]
+
+[node name="town_trees3d" parent="." instance=ExtResource("trees3d")]

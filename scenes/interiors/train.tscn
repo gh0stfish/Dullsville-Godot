@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/train/train_interior.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/interiors/train_carriage.gd" id="2_carriage"]
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="4_sprite"]
+[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_coat.png" id="5_todd"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
+[ext_resource type="PackedScene" path="res://assets/environment/train/train_window_views.glb" id="8_views"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="10_npc"]
+[ext_resource type="Script" path="res://scripts/story/chapter_1_train_sequence.gd" id="11_story"]
+
+[sub_resource type="Environment" id="first_light"]
+background_mode = 1
+background_color = Color(0.047, 0.047, 0.063, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.86, 0.82, 0.87, 1)
+ambient_light_energy = 0.8
+
+[sub_resource type="CapsuleShape3D" id="shape_todd"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="BoxShape3D" id="Floor"]
+size = Vector3(17, 1, 4)
+
+[sub_resource type="BoxShape3D" id="CameraSide"]
+size = Vector3(17, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Seats"]
+size = Vector3(14.4, 3, 1.4)
+
+[sub_resource type="BoxShape3D" id="DoorWall"]
+size = Vector3(3, 3, 1)
+
+[sub_resource type="BoxShape3D" id="LeftEnd"]
+size = Vector3(1, 3, 4)
+
+[sub_resource type="BoxShape3D" id="RightEnd"]
+size = Vector3(1, 3, 4)
+
+[node name="Train" type="Node3D"]
+
+[node name="Carriage" type="Node3D" parent="." node_paths=PackedStringArray("camera", "camera_spot", "player", "views", "sun")]
+script = ExtResource("2_carriage")
+camera = NodePath("Camera3D")
+camera_spot = NodePath("CameraSpot")
+player = NodePath("../Todd")
+views = NodePath("Views")
+sun = NodePath("Sun")
+
+[node name="Model" parent="Carriage" instance=ExtResource("1_model")]
+
+[node name="Sun" type="DirectionalLight3D" parent="Carriage"]
+transform = Transform3D(0.916157, -0.261157, 0.304061, 0, 0.758599, 0.651558, -0.400819, -0.59693, 0.694996, 0, 6, 0)
+light_color = Color(1, 0.86, 0.72, 1)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 40.0
+
+[node name="Views" parent="Carriage" instance=ExtResource("8_views")]
+
+[node name="CameraSpot" type="Marker3D" parent="Carriage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Carriage" node_paths=PackedStringArray("target")]
+transform = Transform3D(-1, 0, 0, 0, 0.965926, 0.258819, 0, 0.258819, -0.965926, 0, 6.15638, -19.3185)
+environment = SubResource("first_light")
+projection = 1
+current = true
+size = 5.6
+far = 100.0
+script = ExtResource("6_camera")
+target = NodePath("../CameraSpot")
+distance = 20.0
+look_height = 0.0
+picture_height = 90
+
+[node name="Passenger" parent="Carriage" instance=ExtResource("10_npc")]
+role = "Idle"
+look_seed = 7
+gender = 0
+build = 1
+outfit_overrides = {
+"accent_colour": Color(0.5, 0.5, 0.52, 1),
+"bag": false,
+"beard": "full",
+"bottom": "trousers",
+"bottom_colour": Color(0.227, 0.224, 0.267, 1),
+"glasses": "",
+"hair": "short",
+"hair_colour": Color(0.839, 0.824, 0.8, 1),
+"hat": "",
+"shoes": "shoes",
+"top": "cardigan",
+"top_colour": Color(0.392, 0.416, 0.251, 1)
+}
+
+[node name="Walls" type="StaticBody3D" parent="."]
+
+[node name="Floor" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("Floor")
+
+[node name="CameraSide" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.85)
+shape = SubResource("CameraSide")
+
+[node name="Seats" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 1.5, 0.85)
+shape = SubResource("Seats")
+
+[node name="DoorWall" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 1.5, 1.85)
+shape = SubResource("DoorWall")
+
+[node name="LeftEnd" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 1.5, 0)
+shape = SubResource("LeftEnd")
+
+[node name="RightEnd" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.5, 0)
+shape = SubResource("RightEnd")
+
+[node name="Todd" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.02, -0.6)
+collision_mask = 7
+script = ExtResource("3_player")
+walk_speed = 2.6
+sprint_speed = 4.5
+
+[node name="Collision" type="CollisionShape3D" parent="Todd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_todd")
+
+[node name="Sprite" type="Sprite3D" parent="Todd"]
+texture_filter = 0
+billboard = 2
+texture = ExtResource("5_todd")
+offset = Vector2(0, 16)
+pixel_size = 0.0625
+hframes = 6
+vframes = 8
+script = ExtResource("4_sprite")
+
+[node name="Story" type="Node" parent="." node_paths=PackedStringArray("player", "carriage", "model", "passenger")]
+script = ExtResource("11_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+carriage = NodePath("../Carriage")
+model = NodePath("../Carriage/Model")
+passenger = NodePath("../Carriage/Passenger")

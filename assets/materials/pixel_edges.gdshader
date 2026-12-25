@@ -7,6 +7,9 @@ render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_
 //  - highlight: a light line where a wall turns a corner. Only on walls, which
 //    are marked by their material roughness (wall_roughness), so shelves and
 //    props don't get speckled with light dots.
+// Tall grass and crops are rows of upright cards. Between two pixels of grass
+// the outline needs a much bigger step (grass_threshold), or turning the camera
+// would draw a black line along every row. They are marked by roughness too.
 // Sprites (characters) are drawn after this pass, so they keep their own
 // pixel-art outlines and are never touched.
 // Needs the Forward+ renderer (normal-roughness texture).
@@ -26,6 +29,11 @@ uniform float highlight_strength : hint_range(0.0, 1.0) = 0.3;
 uniform float normal_threshold = 0.5;
 // Wall materials use this roughness so the shader can tell them apart.
 uniform float wall_roughness = 0.95;
+
+// Grass and crop materials use this roughness (Town/town_kit.py, GRASS_ROUGHNESS).
+uniform float grass_roughness = 0.75;
+// How far (metres) grass must be in front of other grass to get an outline.
+uniform float grass_threshold = 1.0;
 
 void vertex() {
 	// Cover the whole screen, whatever the camera does.
@@ -51,6 +59,11 @@ float surface_roughness(vec2 uv) {
 	return r / (127.0 / 255.0);
 }
 
+// Godot 4.7 hands the roughness over already unpacked, so it is read as it is.
+bool is_grass(vec2 uv) {
+	return abs(texture(normal_tex, uv).w - grass_roughness) < 0.02;
+}
+
 void fragment() {
 	vec2 texel = 1.0 / VIEWPORT_SIZE;
 	vec2 uv = SCREEN_UV;
@@ -58,6 +71,7 @@ void fragment() {
 	float depth = view_depth(uv, INV_PROJECTION_MATRIX);
 	vec3 normal = view_normal(uv);
 	bool on_wall = wall_highlights && abs(surface_roughness(uv) - wall_roughness) < 0.02;
+	bool on_grass = is_grass(uv);
 
 	vec2 offsets[4] = vec2[](vec2(texel.x, 0.0), vec2(-texel.x, 0.0), vec2(0.0, texel.y), vec2(0.0, -texel.y));
 	bool outline = false;
@@ -66,7 +80,8 @@ void fragment() {
 		// Clamp so the screen border doesn't read outside the picture.
 		vec2 n_uv = clamp(uv + offsets[i], texel * 0.5, 1.0 - texel * 0.5);
 		float n_depth = view_depth(n_uv, INV_PROJECTION_MATRIX);
-		if (depth - n_depth > depth_threshold) {
+		float threshold = on_grass && is_grass(n_uv) ? grass_threshold : depth_threshold;
+		if (depth - n_depth > threshold) {
 			outline = true;
 		} else if (on_wall && n_depth - depth > -0.02) {
 			// Light only the side facing up/towards the camera, so the line

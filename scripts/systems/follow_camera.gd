@@ -27,6 +27,12 @@ extends Camera3D
 ## Pixel mode: look at this level from closer up. For small rooms, which would
 ## otherwise fill only a third of the screen.
 @export var close_up := false
+## Pixel mode: how many pixels tall the picture should be, for somewhere that
+## suits neither of the two usual sizes. 0 = the usual ones.
+@export var picture_height := 0
+## Pixel mode: how many pixels a metre covers, for looking at something huge (the
+## whole town). 0 = the usual. People are too small to see in it.
+@export var far_view := 0.0
 
 ## Where the camera would be without pixel snapping.
 var _smooth_position := Vector3.ZERO

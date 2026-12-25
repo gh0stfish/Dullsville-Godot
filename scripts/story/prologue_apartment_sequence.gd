@@ -11,15 +11,15 @@ extends "res://scripts/story/story_director.gd"
 ##      ticket with a letter folded behind it. In the inspect view: read the
 ##      ticket, then slide the letter out in front and unfold it.
 ##   4. "A letter from J.R. It's been a while." The prologue ends on that
-##      line, by itself: a pause on the letter, a slow fade, to be continued,
-##      and back to the opening screen.
+##      line, by itself: a pause on the letter, a slow fade, and on to Chapter 1.
 ## Around the flat Todd can look at things (the old game's apt_* lines, at
 ## the Blender model's apt_* markers).
 ##
 ## All the words come from data/dialogue/prologue_apartment.json.
 
 const DIALOGUE := "res://data/dialogue/prologue_apartment.json"
-const Curtain := preload("res://scripts/ui/curtain.gd")
+## What comes next: the Chapter 1 trailer, then the train.
+const CHAPTER_1 := "res://scenes/cutscenes/chapter_1_intro.tscn"
 
 ## The instanced apartment.glb (its apt_* markers get look-at lines).
 @export var model: Node3D
@@ -39,10 +39,6 @@ const Curtain := preload("res://scripts/ui/curtain.gd")
 ## key), then the letter stays up for a moment before the fade.
 const LAST_LINE_SECONDS := 4.0
 const ENDING_PAUSE := 1.2
-## The "to be continued" slip goes by itself after this long, or with a press
-## once it's been up for a moment.
-const SLIP_SECONDS := 7.0
-const SLIP_LEAST := 1.0
 
 var _closeup: Camera3D
 var _closeup_from: Camera3D
@@ -133,24 +129,10 @@ func _the_papers() -> void:
 	for paper in papers:
 		_inspect(paper).close_view()
 	_lock(true)
-	if get_tree().get_first_node_in_group("game"):
-		Save.finish()   # nothing to continue until there's a Chapter 1
-	_ui.show_card(_lines.to_be_continued)
-	await _slip_read()
 	Sound.music("", 1.5)
 	Sound.ambience("", 1.5)
-	Curtain.to_title(get_tree())
-
-
-## (Everything's black but the slip, so a click or tap anywhere counts.)
-func _slip_read() -> void:
-	var up := 0.0
-	while up < SLIP_SECONDS:
-		await _tick()
-		up += get_physics_process_delta_time()
-		if up > SLIP_LEAST and (StoryUI.next_pressed()
-				or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
-			return
+	await _wait(1.5)
+	_change_level(CHAPTER_1)
 
 
 ## Todd takes the box out of his coat and sets it down on the table.

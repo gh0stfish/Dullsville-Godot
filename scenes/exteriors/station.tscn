@@ -1,0 +1,185 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exteriors/town.tscn" id="1_town"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/Train.glb" id="2_train"]
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/player/character_sprite.gd" id="4_sprite"]
+[ext_resource type="Texture2D" path="res://assets/characters/todd/todd_coat.png" id="5_todd"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="6_camera"]
+
+[ext_resource type="Script" path="res://scripts/exteriors/train_doors.gd" id="8_doors"]
+[ext_resource type="Script" path="res://scripts/exteriors/see_through.gd" id="9_see"]
+[ext_resource type="Script" path="res://scripts/story/chapter_1_station_sequence.gd" id="10_story"]
+
+[sub_resource type="StandardMaterial3D" id="counter_front"]
+albedo_color = Color(0.192, 0.349, 0.353, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="counter_front_mesh"]
+material = SubResource("counter_front")
+size = Vector3(4.1, 0.8, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="sheet"]
+albedo_color = Color(0.949, 0.941, 0.898, 1)
+
+[sub_resource type="BoxMesh" id="maps"]
+material = SubResource("sheet")
+size = Vector3(0.4, 0.14, 0.25)
+
+[sub_resource type="BoxShape3D" id="long"]
+size = Vector3(41.8, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="ground"]
+size = Vector3(42.4, 1, 10.2)
+
+[sub_resource type="BoxShape3D" id="end"]
+size = Vector3(0.4, 4, 14)
+
+[sub_resource type="BoxShape3D" id="platform"]
+size = Vector3(27, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="track"]
+size = Vector3(68.6, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="grass_side"]
+size = Vector3(0.4, 4, 9.6)
+
+[sub_resource type="Environment" id="morning"]
+background_mode = 1
+background_color = Color(0.106, 0.157, 0.155, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.706, 0.769, 0.839, 1)
+ambient_light_energy = 0.55
+fog_enabled = true
+fog_light_color = Color(0.808, 0.831, 0.784, 1)
+fog_sun_scatter = 0.0
+fog_density = 0.00034
+
+[sub_resource type="CapsuleShape3D" id="shape_todd"]
+radius = 0.3
+height = 1.8
+
+[node name="Station" type="Node3D"]
+
+[node name="Town" parent="." instance=ExtResource("1_town")]
+
+[node name="Train" parent="." instance=ExtResource("2_train")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, 111.88)
+
+[node name="Doors" type="Node" parent="Train"]
+script = ExtResource("8_doors")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("morning")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.374607, 0.544985, -0.750107, 0.000000, 0.809017, 0.587785, 0.927184, 0.220188, -0.303063, 0, 50, 0)
+light_color = Color(1, 0.914, 0.722, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_bias = 0.1
+shadow_normal_bias = 1.0
+shadow_blur = 0.8
+directional_shadow_mode = 0
+directional_shadow_fade_start = 1.0
+directional_shadow_max_distance = 100.0
+
+[node name="Todd" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0.6, 109)
+collision_mask = 7
+script = ExtResource("3_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Todd"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_todd")
+
+[node name="Sprite" type="Sprite3D" parent="Todd"]
+texture_filter = 0
+billboard = 2
+texture = ExtResource("5_todd")
+offset = Vector2(0, 16)
+pixel_size = 0.0625
+hframes = 6
+vframes = 8
+script = ExtResource("4_sprite")
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, -80, 31, 70)
+projection = 1
+current = true
+size = 22.5
+far = 700.0
+script = ExtResource("6_camera")
+target = NodePath("../Todd")
+
+[node name="TownSpot" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -4)
+
+[node name="TownCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(-0.70711, 0.35355, -0.61237, 0, 0.86603, 0.5, 0.70711, 0.35355, -0.61237, -220, 158, -180)
+projection = 1
+size = 130.0
+far = 1300.0
+script = ExtResource("6_camera")
+target = NodePath("../TownSpot")
+distance = 420.0
+look_height = 0.0
+picture_height = 720
+far_view = 3.0
+
+[node name="SeeThrough" type="Node" parent="." node_paths=PackedStringArray("trees", "player")]
+script = ExtResource("9_see")
+trees = NodePath("../Town/town_trees3d")
+player = NodePath("../Todd")
+
+[node name="KioskCounter" type="Node3D" parent="."]
+
+[node name="Front" type="MeshInstance3D" parent="KioskCounter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.9, 0.69, 103.0)
+mesh = SubResource("counter_front_mesh")
+
+[node name="Maps" type="MeshInstance3D" parent="KioskCounter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.1, 1.24, 103.12)
+mesh = SubResource("maps")
+
+[node name="Walls" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Ground" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.4, -0.34, 101.8)
+shape = SubResource("ground")
+
+[node name="Road" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.7, 1.5, 97.2)
+shape = SubResource("long")
+
+[node name="West" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.5, 104)
+shape = SubResource("end")
+
+[node name="Grass" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.5, 1.5, 101.9)
+shape = SubResource("grass_side")
+
+[node name="PlatformBack" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51.8, 1.5, 106.6)
+shape = SubResource("platform")
+
+[node name="Track" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.8, 1.5, 110.4)
+shape = SubResource("track")
+
+[node name="PlatformEnd" type="CollisionShape3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.2, 1.5, 104)
+shape = SubResource("end")
+
+[node name="Story" type="Node" parent="." node_paths=PackedStringArray("player", "train", "train_doors", "camera", "town_camera", "sun")]
+script = ExtResource("10_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+train = NodePath("../Train")
+train_doors = NodePath("../Train/Doors")
+camera = NodePath("../Camera3D")
+town_camera = NodePath("../TownCamera")
+sun = NodePath("../Sun")

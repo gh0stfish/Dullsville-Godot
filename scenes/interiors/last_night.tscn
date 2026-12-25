@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/interiors/apartment.tscn" id="1_flat"]
+[ext_resource type="Script" path="res://scripts/story/chapter_1_last_night_sequence.gd" id="2_story"]
+
+[node name="LastNight" instance=ExtResource("1_flat")]
+
+[node name="Todd" parent="." index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.05, -1.2)
+
+[node name="ApartmentSequence" parent="." index="6" node_paths=PackedStringArray("player", "model", "cereal_box", "box_set_down", "papers")]
+script = ExtResource("2_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+model = NodePath("../Model")
+cereal_box = NodePath("../Table/CerealBox")
+box_set_down = NodePath("../Table/BoxSetDown")
+papers = [NodePath("../Table/Papers")]
+stranger_look = {"hair": "short", "hair_colour": Color(0.133, 0.11, 0.118, 1), "beard": "", "top": "coat", "top_colour": Color(0.145, 0.137, 0.165, 1), "top2_colour": Color(0.227, 0.22, 0.267, 1), "bottom": "trousers", "bottom_colour": Color(0.145, 0.129, 0.157, 1), "shoes": "shoes", "shoes_colour": Color(0.129, 0.129, 0.137, 1), "hat": "cap", "accent_colour": Color(0.247, 0.18, 0.267, 1), "glasses": "sunglasses", "bag": false}

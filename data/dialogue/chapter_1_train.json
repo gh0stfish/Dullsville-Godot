@@ -1,0 +1,55 @@
+{
+	"_note": "Chapter 1, the train. The letter is final text: don't reword it. Each paragraph is a list of the lines that can be marked, [name, text]; \"\" can't be.",
+	"speakers": {
+		"todd": "Todd"
+	},
+	"objectives": {
+		"read": "Read J.R.'s letter",
+		"wrong": "Work out what's wrong with it"
+	},
+	"letter": [
+		[["", "Todd,"]],
+		[["sooner", "I should have written sooner."]],
+		[
+			["place", "I've ended up in a little place called Dullsville."],
+			["heard", "You won't have heard of it."],
+			["nothing", "Nothing ever happens here."],
+			["clock", "The coffee is good, the clock on the square is always four minutes slow, and I've made some friends who take game night far too seriously."],
+			["doug", "If you ever want to know anything about this town, don't ask Doug. He's round the back of the motel every morning, and he has never once given me a straight answer."]
+		],
+		[
+			["fault", "I used to tell you it wasn't your fault."],
+			["needed", "I said it because you needed to hear it."],
+			["differently", "I'd say it differently now."]
+		],
+		[["hard_to_reach", "I may be hard to reach for a while, so don't worry if I don't write back."]],
+		[["look_first", "Look first. Talk second. I still do."]],
+		[["", "J.R."]]
+	],
+	"thought_letter_read": [
+		["thought", "Look first. Talk second. That's what I taught him."]
+	],
+	"marks": {
+		"nothing": [["thought", "So why hide this in a cereal box?"]],
+		"doug": [["thought", "He tells me not to ask. Then he tells me where to find him."]],
+		"differently": [["thought", "What did you find, J.R.?"]],
+		"hard_to_reach": [["thought", "You knew that before it happened."]],
+		"look_first": [["thought", "That's my line. He's telling me how to read this."]]
+	},
+	"thought_mark_wrong": [
+		["thought", "No. That's just J.R. being J.R."]
+	],
+	"thought_all_five": [
+		["thought", "Five. In a letter this short. He wasn't being careless."]
+	],
+	"thought_train": [
+		["thought", "Old habits.", "tired"],
+		["thought", "What am I doing here?", "tired"],
+		["thought", "It was this or another day behind the till."],
+		["thought", "I'm going to see J.R., that's it. I'm not investigating. Just a quick stop to see what's going on. I'm not following any rabbit hole."]
+	],
+	"train_ticket": [["thought", "One way. I noticed."]],
+	"train_rack": [["thought", "No bag. I'm not staying."]],
+	"train_seats": [["thought", "Busy."]],
+	"train_cord": [["thought", "Tempting."]]
+}
