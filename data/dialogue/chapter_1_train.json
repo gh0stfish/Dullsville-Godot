@@ -51,6 +51,5 @@
 	"train_ticket": [["thought", "One way. I noticed."]],
 	"train_rack": [["thought", "No bag. I'm not staying."]],
 	"train_seats": [["thought", "Busy."]],
-	"train_cord": [["thought", "Tempting."]],
-	"to_be_continued": "Next: The night before (not built yet)"
+	"train_cord": [["thought", "Tempting."]]
 }

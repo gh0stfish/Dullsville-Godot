@@ -25,6 +25,7 @@ const LEVELS := {
 	"apartment": "res://scenes/interiors/apartment.tscn",
 	"trailer": "res://scenes/cutscenes/chapter_1_intro.tscn",
 	"train": "res://scenes/interiors/train.tscn",
+	"last_night": "res://scenes/interiors/last_night.tscn",
 }
 ## The game opens here, so there's nothing to keep at the start of it.
 const FIRST_LEVEL := "store"

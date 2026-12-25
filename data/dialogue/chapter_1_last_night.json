@@ -1,0 +1,24 @@
+{
+	"_note": "Chapter 1, mission 2: the night before, in Todd's flat, and the dream. The woman has no name anywhere, not even here: Todd only gets as far as the D. The front door's line is the prologue's.",
+	"speakers": {
+		"todd": "Todd",
+		"woman": ""
+	},
+	"objectives": {
+		"bed": "Go to bed"
+	},
+	"caption": "The night before",
+	"thought_shop_man": [["thought", "Was that man in the store J.R.?"]],
+	"thought_sleep": [
+		["thought", "Can't be. J.R. would have just said hello."],
+		["thought", "I should get some sleep.", "tired"]
+	],
+	"not_tonight": [["thought", "Not tonight."]],
+	"apt_front_door": [["thought", "I'm not going back out there tonight."]],
+	"dream_woman": [
+		["woman", "Promise me."],
+		["woman", "Promise me you will always love me and nothing bad will happen to us."]
+	],
+	"dream_reply": "I won't let anything go wrong. I will protect us, D-",
+	"to_be_continued": "Next: Dullsville station (not built yet)"
+}

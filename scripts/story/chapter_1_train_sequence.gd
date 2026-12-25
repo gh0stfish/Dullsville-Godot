@@ -8,14 +8,14 @@ extends "res://scripts/story/story_director.gd"
 ##   3. Read to the end, the player marks the lines that aren't right. Three of
 ##      the five are enough: the letter can be folded up then, or gone on with.
 ##   4. "Old habits." His old thoughts, then he stares out: the camera goes into
-##      the window and everything goes white.
+##      the window and everything goes white: the night before (mission 2).
 ##
 ## All the words come from data/dialogue/chapter_1_train.json.
 
 const DIALOGUE := "res://data/dialogue/chapter_1_train.json"
+const LAST_NIGHT := "res://scenes/interiors/last_night.tscn"
 const OUTSIDE := "res://scenes/cutscenes/train_passing.tscn"
 const LetterUI := preload("res://scripts/ui/letter_ui.gd")
-const Curtain := preload("res://scripts/ui/curtain.gd")
 const ENOUGH := 3
 ## This many wrong ones, and the letter gives something away.
 const WRONG_FOR_SMUDGE := 3
@@ -27,10 +27,6 @@ const PASSENGER_FACES := Vector3(1, 0, 0)    # left, on screen
 const TODD_FACES := Vector3(-1, 0, 0)        # right, the way it's going
 ## The window beside him.
 const WINDOW := "Window_2"
-## The slip that stands in for mission 2 goes by itself after this long, or with
-## a press once it's been up for a moment.
-const SLIP_SECONDS := 7.0
-const SLIP_LEAST := 1.0
 
 ## train_carriage.gd: the carriage, with its camera.
 @export var carriage: Node3D
@@ -329,18 +325,5 @@ func _old_habits() -> void:
 	await _wait(1.5)
 	await _ui.fade(1.0, 1.5, WHITE)
 	set_flag("mission_1_done")
-	await _not_built_yet()
-
-
-## Mission 2 opens on this white. Until it's there: a slip, and back to the
-## opening screen. The save stays on this beat, so Continue has somewhere to go.
-func _not_built_yet() -> void:
 	await _wait(0.8)
-	_ui.show_card(_lines.to_be_continued)
-	var up := 0.0
-	while up < SLIP_SECONDS:
-		await _tick()
-		up += get_physics_process_delta_time()
-		if up > SLIP_LEAST and (StoryUI.next_pressed() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
-			break
-	Curtain.to_title(get_tree())
+	_change_level(LAST_NIGHT)   # which opens on this white
