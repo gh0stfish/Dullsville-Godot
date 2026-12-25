@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/chapter_1_intro.gd" id="1_intro"]
+
+[node name="Chapter1Intro" type="Node"]
+script = ExtResource("1_intro")

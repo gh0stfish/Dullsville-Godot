@@ -37,7 +37,15 @@ const Save := preload("res://scripts/systems/save_game.gd")
 ## tick it on the Game node in scenes/main/game.tscn.
 @export var show_info := false
 
+## Blows the finished picture up from its middle (a cutscene moving in on something).
+var zoom := 1.0:
+	set(value):
+		zoom = value
+		if is_node_ready():
+			_place_view()
+
 var _index := 0
+var _scale := 1.0
 var _close_up := false
 var _edges: MeshInstance3D
 var _camera: Camera3D
@@ -50,6 +58,7 @@ var _camera: Camera3D
 ## Continuing a saved game: the level it's in goes in the view in place of the
 ## store, before the store has started.
 func _enter_tree() -> void:
+	Save.try_level()
 	var path := Save.level_path()
 	var view := get_node("View/Viewport")
 	if path == "" or view.get_child_count() == 0 or view.get_child(0).scene_file_path == path:
@@ -91,10 +100,20 @@ func change_level(scene: PackedScene) -> Node:
 		old.queue_free()
 	_camera = null
 	_edges = null
+	zoom = 1.0
 	var level := scene.instantiate()
 	_viewport.add_child(level)
 	_bind_level()
 	return level
+
+
+## The level has gone over to another of its cameras for good (from outside the
+## train to inside it).
+func camera_changed() -> void:
+	if is_instance_valid(_edges):
+		_edges.queue_free()
+	_edges = null
+	_bind_level()
 
 
 ## Sets up the level's camera for pixel mode and hides its 3D text.
@@ -160,6 +179,9 @@ func set_outlines(enabled: bool) -> void:
 func _layout() -> void:
 	var window := Vector2(get_window().size)
 	var target := float(close_up_height if _close_up else target_heights[_index])
+	# A camera can ask for its own height (the train carriage is very low).
+	if is_instance_valid(_camera) and int(_camera.get("picture_height")) > 0:
+		target = float(_camera.get("picture_height"))
 	var s := window.y / target
 	if integer_scaling:
 		s = maxf(1.0, roundf(s))
@@ -169,9 +191,15 @@ func _layout() -> void:
 	res += Vector2i(res.x % 2, res.y % 2)
 	_viewport.size = res
 	_container.size = res
+	_scale = s
+	_place_view()
+
+
+func _place_view() -> void:
+	var s := _scale * zoom
 	_container.scale = Vector2(s, s)
 	# Any extra pixel or two hangs off the edges evenly.
-	_container.position = ((window - Vector2(res) * s) / 2.0).floor()
+	_container.position = ((Vector2(get_window().size) - Vector2(_viewport.size) * s) / 2.0).floor()
 
 
 ## A screen-covering quad on the camera that draws the edge lines. Phones do

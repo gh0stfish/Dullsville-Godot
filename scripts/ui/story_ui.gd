@@ -363,7 +363,9 @@ func put_list_away(away: bool) -> void:
 	_list.visible = not away and objective != ""
 
 
-func fade(to_alpha: float, seconds := 0.6) -> void:
+## `colour` only for something other than black (a dream coming on).
+func fade(to_alpha: float, seconds := 0.6, colour := Color.BLACK) -> void:
+	_fade.color = Color(colour, _fade.color.a)
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", to_alpha, seconds)
 	await tween.finished

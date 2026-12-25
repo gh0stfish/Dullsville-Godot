@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/train_passing.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="2_camera"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/Train.glb" id="3_train"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_surround.glb" id="town_surround"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_trees3d.glb" id="town_trees3d"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_fields.glb" id="town_fields"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_railway.glb" id="town_railway"]
+[ext_resource type="PackedScene" path="res://assets/environment/town/town_farms.glb" id="town_farms"]
+
+[sub_resource type="Environment" id="first_light"]
+background_mode = 1
+background_color = Color(0.11, 0.13, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.741, 0.714, 0.824, 1)
+ambient_light_energy = 0.62
+fog_enabled = true
+fog_light_color = Color(0.655, 0.616, 0.706, 1)
+fog_sun_scatter = 0.0
+fog_density = 0.00213
+
+[node name="TrainPassing" type="Node3D" node_paths=PackedStringArray("train")]
+script = ExtResource("1_script")
+train = NodePath("Train")
+
+[node name="Town" type="Node3D" parent="."]
+
+[node name="town_surround" parent="Town" instance=ExtResource("town_surround")]
+
+[node name="town_trees3d" parent="Town" instance=ExtResource("town_trees3d")]
+
+[node name="town_fields" parent="Town" instance=ExtResource("town_fields")]
+
+[node name="town_railway" parent="Town" instance=ExtResource("town_railway")]
+
+[node name="town_farms" parent="Town" instance=ExtResource("town_farms")]
+
+[node name="Train" parent="." instance=ExtResource("3_train")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 111.88)
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.173648, 0.521869, -0.835164, 0, 0.848048, 0.529919, 0.984808, -0.0920195, 0.147262, 0, 50, 0)
+light_color = Color(0.894, 0.812, 0.996, 1)
+light_energy = 0.17
+
+[node name="CameraSpot" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 143, 3, 118)
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(-0.939693, 0.17101, -0.296198, 0, 0.866025, 0.5, 0.34202, 0.469846, -0.813798, 125.228, 33, 69.1721)
+environment = SubResource("first_light")
+projection = 1
+current = true
+size = 22.5
+far = 400.0
+script = ExtResource("2_camera")
+target = NodePath("../CameraSpot")
+look_height = 0.0

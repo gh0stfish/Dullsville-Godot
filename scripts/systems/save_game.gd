@@ -23,6 +23,8 @@ const LEVELS := {
 	"store": "res://scenes/interiors/store.tscn",
 	"street": "res://scenes/exteriors/street.tscn",
 	"apartment": "res://scenes/interiors/apartment.tscn",
+	"trailer": "res://scenes/cutscenes/chapter_1_intro.tscn",
+	"train": "res://scenes/interiors/train.tscn",
 }
 ## The game opens here, so there's nothing to keep at the start of it.
 const FIRST_LEVEL := "store"
@@ -33,6 +35,9 @@ static var flags := {}
 static var place := {}
 ## This game has been saved, so Continue would carry on with it.
 static var kept := false
+## Trying out one level (see try_level): nothing is saved.
+static var trying := false
+static var _tried := false
 
 
 static func exists() -> bool:
@@ -42,6 +47,7 @@ static func exists() -> bool:
 ## Loads the save. Returns the level's scene file, or "" if there isn't one.
 static func pick_up() -> String:
 	var data := _read()
+	trying = false
 	place = data.get("place", {})
 	flags = data.get("flags", {})
 	kept = not place.is_empty()
@@ -57,10 +63,25 @@ static func start_over() -> void:
 	flags = {}
 	place = {}
 	kept = false
+	trying = false
+
+
+## For testing: opens the game straight at one level, leaving the saved game alone.
+##   godot res://scenes/main/game.tscn -- --level=train
+static func try_level() -> void:
+	if not OS.is_debug_build() or _tried or not place.is_empty() or kept:
+		return
+	_tried = true
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--level=") and LEVELS.has(arg.trim_prefix("--level=")):
+			place = {"level": arg.trim_prefix("--level=")}
+			trying = true
 
 
 ## Keeps this place. Returns false if it couldn't be written.
 static func keep(here: Dictionary) -> bool:
+	if trying:
+		return false
 	var done := _write({"version": VERSION, "place": here, "flags": flags})
 	kept = kept or done
 	return done
@@ -68,6 +89,8 @@ static func keep(here: Dictionary) -> bool:
 
 ## The story so far is over: there's nothing to continue, but how it went is kept.
 static func finish() -> void:
+	if trying:
+		return
 	_write({"version": VERSION, "place": {}, "flags": flags})
 
 

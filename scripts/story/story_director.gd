@@ -72,6 +72,7 @@ func _setup_story() -> void:
 	if _ui == null:   # running the level scene on its own
 		_ui = StoryUI.new()
 		get_tree().root.add_child.call_deferred(_ui)
+	if not _ui.is_node_ready():   # (or this is the first level the game opens)
 		await _ui.ready
 	for it in get_tree().get_nodes_in_group("interactables"):
 		_connect_lines(it)
@@ -132,8 +133,8 @@ func _keep_place(beat: String) -> void:
 func _read_place() -> void:
 	var here: Dictionary = Save.place
 	Save.place = {}
-	if level_name == "" or here.get("level", "") != level_name:
-		return
+	if level_name == "" or here.get("level", "") != level_name or not here.has("beat"):
+		return   # (no beat: Save.try_level, from its beginning)
 	if not _beats().any(func(b: Array) -> bool: return b[0] == here.get("beat")):
 		push_warning("The save names a beat that isn't there any more: starting the level again.")
 		flags.clear()
