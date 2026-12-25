@@ -7,6 +7,8 @@ extends "res://scripts/systems/pixel_renderer.gd"
 
 const JUMPS := {KEY_1: "morning", KEY_2: "midday", KEY_3: "evening", KEY_4: "dusk", KEY_5: "night", KEY_6: "first_light"}
 const SPEEDS := [1.0, 5.0, 20.0, 60.0]
+## While R is held down: a whole day in half a minute.
+const FAST := 60.0
 ## People who stay near one spot: [x, z, role, way they face].
 const PEOPLE := [
 	[-31.0, 5.2, "Idle", Vector3(-1, 0, 0)], [-32.2, 5.2, "Idle", Vector3(1, 0, 0)],
@@ -64,13 +66,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	var fast := Input.is_physical_key_pressed(KEY_R)
+	clock.speed = FAST if fast else SPEEDS[_speed]
 	_pools.albedo_color = _pools_full * clock.lamps
 	for tree in _trees:
 		var tint := Color.WHITE.lerp(Color(0.5, 0.54, 0.66), clock.lamps)
 		tree.modulate = Color(tint, tree.modulate.a)
-	_keys.text = "%s   %s\n1 morning  2 midday  3 evening  4 dusk  5 night  6 first light\nSpace pause   T faster   C turn camera   O people's shadows   H hide this" % [
+	_keys.text = "%s   %s\n1 morning  2 midday  3 evening  4 dusk  5 night  6 first light\nHold R to speed up time   T keep it faster   Space pause   C turn camera   O people's shadows   H hide this" % [
 		clock.time_of_day.replace("_", " "),
-		"stopped" if not clock.running else "speed x%d" % int(clock.speed)]
+		"stopped" if not clock.running else ("speeding up" if fast else "speed x%d" % int(clock.speed))]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -84,7 +88,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			clock.running = not clock.running
 		KEY_T:
 			_speed = (_speed + 1) % SPEEDS.size()
-			clock.speed = SPEEDS[_speed]
 		KEY_C:
 			_turn = (_turn + 1) % TURNS.size()
 			var cam: Camera3D = street.get_node("Camera3D")
