@@ -11,8 +11,24 @@ extends Node
 ##
 ##   time_of_day              "morning", "midday"...
 ##   time_changed(time)       comes when a new time begins
+##   hold("dusk")             a mission keeps it dusk until release()
+##   release()                the day goes on from there
+##   skip_to("morning")       sleeping: on to the next morning, at once. The
+##                            level fades the picture out and in around it.
+##                            Does nothing (and says false) while a mission holds.
+##   nights_passed            how many nights are over. Never shown to the player.
+##   to_save(), from_save()   everything above as a small dictionary. A level
+##                            also uses these to carry the time on from the last
+##                            level: it isn't kept anywhere else.
 ##   running = false          stops the clock; the light stays as it is
-##   jump_to("dusk")          the middle of that time, at once
+##   jump_to("dusk")          the middle of that time, at once. For testing: it
+##                            counts no nights.
+##
+## Indoors: leave `sun`, `world` and `town` empty. Time goes on, nothing is lit.
+##
+## The clock waits by itself while Todd can't walk: when someone talks, in the
+## pause menu, or looking closely at something. Anything else that stops him
+## (a map) only has to set the player's `controls_enabled`, or pause the game.
 ##
 ## The colours are at their purest in the middle of each time and blend across
 ## the change to the next. The sun rises where first light turns to morning, and
@@ -41,6 +57,12 @@ const MOON_TURN := 0.1
 ## post, every second or three. Moving it every frame made the edges of all
 ## shadows boil: each turn of the light draws them a little differently.
 const SUN_STEP := 0.02
+## Held, a time goes on until this much of it is over, then stands still: later
+## than this the next one starts to show.
+const HOLD_AT := 0.65
+## After skipping ahead, this much of the new time is over already: it looks like
+## itself, and most of it is still to come.
+const SKIP_LANDS := 0.25
 ## Lamp posts by the start of their name: the light's place out along the arm,
 ## its height, its strength.
 const LAMPS := {"Streetlight": [1.3, 5.3, 2.6], "LampPost": [0.0, 2.9, 1.8]}
@@ -69,16 +91,21 @@ const BEHIND := Color("26332f")
 ## and how far off shadows are drawn.
 @export var camera_distance := 60.0
 
-## Off: the clock stands still.
+## Off: the clock stands still, whatever Todd is doing.
 var running := true
 ## 1 = 30 minutes a day. For testing.
 var speed := 1.0
 ## The time it is now.
 var time_of_day := ""
+## A mission is holding the time.
+var held := false
+## A night is over when first light begins.
+var nights_passed := 0
 ## How much of the street lamps' light is on, 0 to 1.
 var lamps := 0.0
 
 var _names: Array[String] = []
+var _saved := {}                 # from_save() came before the level was ready
 var _setups: Array[Dictionary] = []
 var _starts: Array[float] = []   # when each time begins (seconds into the day)
 var _day := 0.0                  # how long the day is
@@ -95,6 +122,16 @@ static var _halo_picture: ImageTexture   # the same for every lamp
 
 func _ready() -> void:
 	_read_times()
+	if world:
+		_prepare_light()
+	if town:
+		_find_lights()
+	jump_to(start)
+	if not _saved.is_empty():
+		from_save(_saved)
+
+
+func _prepare_light() -> void:
 	# Its own copy, so nothing else that uses this environment changes with it.
 	world.environment = world.environment.duplicate()
 	var e := world.environment
@@ -118,8 +155,6 @@ func _ready() -> void:
 	sun.shadow_normal_bias = 1.0
 	sun.shadow_bias = 0.1
 	sun.shadow_blur = 0.8
-	_find_lights()
-	jump_to(start)
 
 
 ## Models share their materials with every other level, so they go back to how
@@ -131,8 +166,90 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if running:
-		_move_to(_at + delta * speed)
+	if not running or not _can_walk():
+		return
+	var seconds := delta * speed
+	if held:
+		var i := _index(_at)
+		seconds = minf(seconds, _starts[i] + _length(i) * HOLD_AT - _at)
+	if seconds > 0.0:
+		_go_on(seconds)
+
+
+## Can Todd walk about just now? (A paused game stops this node anyway.)
+func _can_walk() -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.get("controls_enabled") == false:
+		return false
+	var ui := get_tree().get_first_node_in_group("story_ui")
+	return ui == null or ui.get("busy") != true
+
+
+# ---- for missions, the bed and the save -----------------------------------------
+
+## Keeps it this time of day until release(). If it's another time now, it goes
+## on to that one at once.
+func hold(time: String) -> void:
+	if time not in _names:
+		push_warning("No such time of day: %s" % time)
+		return
+	if time != time_of_day:
+		_go_on(_until(time))
+	held = true
+
+
+func release() -> void:
+	held = false
+
+
+## On to the next time of that name; the one after this if it's that time now.
+func skip_to(time: String) -> bool:
+	if held:
+		return false
+	if time not in _names:
+		push_warning("No such time of day: %s" % time)
+		return false
+	_go_on(_until(time))
+	return true
+
+
+func to_save() -> Dictionary:
+	if _names.is_empty():
+		return _saved   # not ready yet
+	var i := _index(_at)
+	return {"time": _names[i], "through": (_at - _starts[i]) / _length(i), "nights": nights_passed, "held": held}
+
+
+func from_save(data: Dictionary) -> void:
+	if _names.is_empty():
+		_saved = data
+		return
+	var i := _names.find(data.get("time", ""))
+	if i < 0:
+		push_warning("The save has no time of day that's known: keeping %s." % time_of_day)
+		return
+	nights_passed = int(data.get("nights", 0))
+	held = bool(data.get("held", false))
+	_shown = -1.0
+	_move_to(_starts[i] + _length(i) * clampf(float(data.get("through", 0.5)), 0.0, 0.999))
+
+
+## Seconds until shortly after that time next begins.
+func _until(time: String) -> float:
+	var i := _names.find(time)
+	var wait := fposmod(_starts[i] + _length(i) * SKIP_LANDS - _at, _day)
+	# (Early in that very time, this would only be a few seconds on.)
+	return wait + _day if time == time_of_day and wait < _length(i) else wait
+
+
+## Time passing, and the nights with it.
+func _go_on(seconds: float) -> void:
+	var to_first_light := _day - fposmod(_at - _starts[_names.find("first_light")], _day)
+	if seconds >= to_first_light:
+		nights_passed += 1 + int((seconds - to_first_light) / _day)
+	if seconds > 1.0:
+		_shown = -1.0
+	_move_to(_at + seconds)
 
 
 ## The middle of a time, where it looks most like itself.
@@ -147,7 +264,8 @@ func jump_to(time: String) -> void:
 
 func _move_to(at: float) -> void:
 	_at = fposmod(at, _day)
-	_show()
+	if world:
+		_show()
 	var now := _names[_index(_at)]
 	if now != time_of_day:
 		time_of_day = now

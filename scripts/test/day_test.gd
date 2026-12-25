@@ -6,6 +6,8 @@ extends "res://scripts/systems/pixel_renderer.gd"
 ## Run scenes/test/day_test.tscn. The keys are on the screen; H hides them.
 
 const JUMPS := {KEY_1: "morning", KEY_2: "midday", KEY_3: "evening", KEY_4: "dusk", KEY_5: "night", KEY_6: "first_light"}
+const SLEEPS := {KEY_7: "morning", KEY_8: "evening", KEY_9: "night"}
+const StoryUI := preload("res://scripts/ui/story_ui.gd")
 const SPEEDS := [1.0, 5.0, 20.0, 60.0]
 ## While R is held down: a whole day in half a minute.
 const FAST := 60.0
@@ -28,6 +30,7 @@ const PEOPLE := [
 const TURNS := [0.0, 20.0, -20.0]
 
 var _speed := 0
+var _ui: Node   # the game's own dialogue box and pause menu
 var _turn := 0
 var _straight := Basis.IDENTITY
 var _pools: StandardMaterial3D
@@ -53,6 +56,8 @@ func _ready() -> void:
 		person.position = Vector3(PEOPLE[i][0], 0.25, PEOPLE[i][1])
 		street.get_node("People").add_child(person)
 		person.face(PEOPLE[i][3])
+	_ui = StoryUI.new()
+	get_tree().root.add_child.call_deferred(_ui)
 	_straight = street.get_node("Camera3D").global_basis
 	# This street was painted for the night: its far lamps' light is only
 	# painted on the ground, and its trees are dark.
@@ -72,18 +77,34 @@ func _process(delta: float) -> void:
 	for tree in _trees:
 		var tint := Color.WHITE.lerp(Color(0.5, 0.54, 0.66), clock.lamps)
 		tree.modulate = Color(tint, tree.modulate.a)
-	_keys.text = "%s   %s\n1 morning  2 midday  3 evening  4 dusk  5 night  6 first light\nHold R to speed up time   T keep it faster   Space pause   C turn camera   O people's shadows   H hide this" % [
+	var state := "speeding up" if fast else "speed x%d" % int(clock.speed)
+	if not clock.running:
+		state = "stopped"
+	elif not clock._can_walk():
+		state = "waiting for Todd"
+	elif clock.held:
+		state = "held by a mission"
+	_keys.text = "%s   %s   nights passed: %d\n1 morning  2 midday  3 evening  4 dusk  5 night  6 first light\nHold R to speed up time   T keep it faster   Space pause   C turn camera   O people's shadows   H hide this\nM mission holds / lets go   7 8 9 sleep until morning, evening, night   L someone talks   Esc menu" % [
 		clock.time_of_day.replace("_", " "),
-		"stopped" if not clock.running else ("speeding up" if fast else "speed x%d" % int(clock.speed))]
+		state, clock.nights_passed]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null or not key.pressed or key.echo or _ui.busy or _ui.recently_closed():
 		return
 	if JUMPS.has(key.physical_keycode):
 		clock.jump_to(JUMPS[key.physical_keycode])
+	if SLEEPS.has(key.physical_keycode):
+		_sleep(SLEEPS[key.physical_keycode])
 	match key.physical_keycode:
+		KEY_M:
+			if clock.held:
+				clock.release()
+			else:
+				clock.hold(clock.time_of_day)
+		KEY_L:
+			_talk()
 		KEY_SPACE:
 			clock.running = not clock.running
 		KEY_T:
@@ -97,3 +118,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			shadows.enabled = not shadows.enabled
 		KEY_H:
 			_keys.visible = not _keys.visible
+
+
+## As the bed will do it: dark, on to that time, light again.
+func _sleep(time: String) -> void:
+	var player: Node = get_tree().get_first_node_in_group("player")
+	player.controls_enabled = false
+	await _ui.fade(1.0, 0.5)
+	if not clock.skip_to(time):
+		await _ui.fade(0.0, 0.3)
+		player.controls_enabled = true
+		await _ui.say("", "Can't sleep now: a mission is holding the time.", true)
+		_ui.close()
+		return
+	await _ui.fade(0.0, 0.8)
+	player.controls_enabled = true
+
+
+func _talk() -> void:
+	var player: Node = get_tree().get_first_node_in_group("player")
+	player.controls_enabled = false
+	await _ui.say("Test", "While this is up, the clock waits. Take as long as you like.")
+	_ui.close()
+	player.controls_enabled = true
