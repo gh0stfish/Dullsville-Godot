@@ -11,7 +11,7 @@ const Hud := preload("res://scripts/ui/town_hud.gd")
 const MapUI := preload("res://scripts/ui/map_ui.gd")
 const DayClock := preload("res://scripts/systems/day_clock.gd")
 const MONEY := 500
-const MAP_COSTS := 20
+const MAP_COSTS := 5
 ## A new game's first morning in town.
 const FIRST_TIME := {"time": "morning", "through": 0.4, "nights": 0, "held": false}
 ## When each time of day begins, in hours, and how long it is.
