@@ -48,7 +48,7 @@ nine-slices repeat (axis stretch = Tile), so the paper grain and torn edge keep 
 | `cup_ring.png`, `next_mark.png`, `pick_mark.png` | 35x35, 7x4, 4x7 | white, tinted in code |
 
 Shaders in `assets/materials/`: `ui_paper` (ruled lines, lamplight, light on the picked answer), `ui_photo` (faded
-portraits), `ui_dim` (the game behind goes dim and pale). `panel_thought`, `name_tab`, `portrait_frame`, `next_arrow`,
+portraits), `ui_dim` (the game behind goes dim and pale while Todd thinks). `panel_thought`, `name_tab`, `portrait_frame`, `next_arrow`,
 `panel`, `choice_cursor` and `choice_highlight` above are the old look and no longer used by the game.
 
 ## 3. Interaction UI — `assets/ui/prompts/`, `assets/ui/touch/`, `assets/ui/objective/`

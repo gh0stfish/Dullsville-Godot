@@ -13,7 +13,9 @@ extends RefCounted
 ## level to level, and stay after the story so far is finished, so Chapter 1
 ## can ask how the prologue went.
 ##
-## If beats are renamed or taken out, raise VERSION: older saves are ignored.
+## If beats are renamed or taken out, give the old names in the level's
+## _renamed_beats() (story_director.gd), and older saves carry on. Raising VERSION
+## makes the game ignore them all.
 
 const PATH := "user://save.dat"
 const PART := "user://save.part"

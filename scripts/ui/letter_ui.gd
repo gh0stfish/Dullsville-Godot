@@ -13,7 +13,7 @@ extends CanvasLayer
 ## `closed`, and is told what to show with set_marking(), show_mark(), smudge()
 ## and `enough`. While a line of dialogue is up it waits.
 ##
-## `letter` is paragraphs of [name, text] lines, as in chapter_1_train.json; a
+## `letter` is paragraphs of [name, text] lines, as in chapter_1_last_night.json; a
 ## line with no name can't be marked.
 
 signal read_through

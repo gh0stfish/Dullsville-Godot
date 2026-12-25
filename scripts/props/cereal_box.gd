@@ -27,6 +27,8 @@ const PART_NAMES := {"hair": "Hair", "flap": "Top flap", "inside": "Inside the b
 
 var open := false
 var hair_collected := false
+## The papers are out of it. The hair may still be there.
+var emptied := false
 
 @onready var box_mesh: MeshInstance3D = $Set/CerealBox_Swapped
 @onready var hair: MeshInstance3D = $Set/CerealBox_Swapped/Hair
@@ -73,6 +75,13 @@ func copy_state_from(other: Node3D) -> void:
 		set_open(other.open, 0.0)
 
 
+## A fresh copy for the inspect view, made the same as the real one: what's been
+## taken from it stays taken.
+func start_like(real: Node3D) -> void:
+	emptied = real.emptied
+	copy_state_from(real)
+
+
 ## Tipped up over the table: the box rises, turns over, gives a shake, and
 ## `papers` (hidden until now) fall out to `landing` (world positions, flat on
 ## the table); then it's set down beside them. Awaitable.
@@ -80,6 +89,7 @@ func flip_and_empty(papers: Array, landing: Array, set_down_at: Vector3) -> void
 	if not open:
 		set_open(true, 0.2)
 		await get_tree().create_timer(0.25, false).timeout
+	emptied = true
 	var start := global_position
 	var lift := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	lift.tween_property(self, "global_position", start + Vector3.UP * 0.3, 0.5)
@@ -139,7 +149,7 @@ func use_part(part: String) -> String:
 		"flap":
 			set_open(not open)
 		"inside":
-			return "contents" if open else ""
+			return "contents" if open and not emptied else ""
 	return ""
 
 
@@ -153,7 +163,7 @@ func part_cursor(part: String) -> String:
 	match part:
 		"hair", "flap":
 			return "inspect"
-		"inside":
+		"inside" when not emptied:
 			return "inspect" if open else "inspect_blocked"
 	return "hand_open"
 
@@ -173,7 +183,7 @@ func glow_targets(found: Array) -> Array:
 	var spots := []
 	if "hair" not in found and not hair_collected:
 		spots.append([hair, -1])
-	if "contents" not in found:
+	if "contents" not in found and not emptied:
 		spots.append([opening if open else flap, -1])
 	return spots
 

@@ -100,6 +100,12 @@ func _beats() -> Array:
 	return []
 
 
+## Beats that are gone or have another name now: {what an older save calls it: the
+## beat to go on from}. So nobody loses their place.
+func _renamed_beats() -> Dictionary:
+	return {}
+
+
 ## What a level needs to keep with a beat, on top of the flags and where Todd is.
 func _to_save(_beat: String) -> Dictionary:
 	return {}
@@ -135,6 +141,7 @@ func _read_place() -> void:
 	Save.place = {}
 	if level_name == "" or here.get("level", "") != level_name or not here.has("beat"):
 		return   # (no beat: Save.try_level, from its beginning)
+	here.beat = _renamed_beats().get(here.beat, here.beat)
 	if not _beats().any(func(b: Array) -> bool: return b[0] == here.get("beat")):
 		push_warning("The save names a beat that isn't there any more: starting the level again.")
 		flags.clear()

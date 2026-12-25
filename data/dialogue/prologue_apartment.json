@@ -6,7 +6,8 @@
 	"objectives": {
 		"table": "Put the cereal box down on the kitchen table",
 		"box": "Look closer at the box",
-		"papers": "Look at what fell out of the box"
+		"papers": "Look at what fell out of the box",
+		"letter_again": "Go back to J.R.'s letter"
 	},
 	"thought_home_arrive": [
 		[
