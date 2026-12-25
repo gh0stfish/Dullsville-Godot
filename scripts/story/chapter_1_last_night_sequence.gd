@@ -14,11 +14,11 @@ extends "res://scripts/story/story_director.gd"
 ## The flat is the prologue's (scenes/interiors/apartment.tscn). All the words
 ## come from data/dialogue/chapter_1_last_night.json.
 
+const ARRIVAL := "res://scenes/interiors/arrival.tscn"
 const DIALOGUE := "res://data/dialogue/chapter_1_last_night.json"
 const Dream := preload("res://scripts/cutscenes/dream.gd")
 const MEMORY := preload("res://assets/materials/memory.gdshader")
 const NPC := preload("res://scenes/npc/npc.tscn")
-const Curtain := preload("res://scripts/ui/curtain.gd")
 const ASLEEP := preload("res://assets/story/dream/asleep.png")
 ## The white mission 1 ends on.
 const WHITE := Color8(242, 240, 229)
@@ -35,8 +35,6 @@ const NIGHT_ON_HIM := Color(0.5, 0.53, 0.68)
 ## His last line is cut off after this long, or with a press.
 const REPLY_SECONDS := 3.6
 const SILENCE := 1.0
-const SLIP_SECONDS := 7.0
-const SLIP_LEAST := 1.0
 
 @export var model: Node3D
 @export var cereal_box: Node3D
@@ -327,25 +325,10 @@ func _the_dream() -> void:
 	_ui.dims_scene = true
 	await _wait(SILENCE)
 	Sound.hush(1.0, 0.0)
-	await _not_built_yet()
+	_change_level(ARRIVAL)   # black and silent: the chime wakes him
 
 
 func _cut_him_off() -> void:
 	await _wait(REPLY_SECONDS)
 	if not flags.has("mission_2_done"):
 		_ui.move_on()
-
-
-## The chime is where mission 3 starts. Until that's there: a slip, and back to
-## the opening screen. The save stays on the dream, so Continue has somewhere to go.
-func _not_built_yet() -> void:
-	Sound.play("pa_chime")
-	await _wait(2.2)
-	_ui.show_card(_lines.to_be_continued)
-	var up := 0.0
-	while up < SLIP_SECONDS:
-		await _tick()
-		up += get_physics_process_delta_time()
-		if up > SLIP_LEAST and (StoryUI.next_pressed() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
-			break
-	Curtain.to_title(get_tree())

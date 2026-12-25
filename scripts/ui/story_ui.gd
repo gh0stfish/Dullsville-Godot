@@ -92,6 +92,8 @@ var objective := ""
 
 ## What the interact prompt says ("" = nothing in reach).
 var prompt := ""
+## Todd has a town map to look at (touch screens get a note for it).
+var has_map := false
 var _prompt_kind := "use"
 var _on_pad := false   # the key names showing are a gamepad's
 
@@ -387,9 +389,18 @@ func notify(text: String, seconds := 2.6) -> void:
 	_tag_tween.tween_callback(func() -> void: _tag.visible = false)
 
 
+func on_touch() -> bool:
+	return _on_touch
+
+
 ## A small note in the corner: the game has been saved.
 func show_saved(seconds := 1.6) -> void:
-	_saved_note.write([["", "Saved"]])
+	show_note([["", "Saved"]], seconds)
+
+
+## The same small note for something else: key hints, as paper_label.gd has them.
+func show_note(hints: Array, seconds := 6.0) -> void:
+	_saved_note.write(hints)
 	# (Under the Pause note on touch screens.)
 	_saved_note.position = Vector2(12.0, 40.0) if _on_touch else Vector2(LIST_EDGE, LIST_EDGE)
 	_saved_note.visible = true

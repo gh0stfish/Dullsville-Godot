@@ -120,7 +120,7 @@ func camera_changed() -> void:
 func _bind_level() -> void:
 	_camera = _viewport.get_camera_3d()
 	if _camera and "pixels_per_metre" in _camera:
-		_camera.set("pixels_per_metre", pixels_per_metre)
+		_camera.set("pixels_per_metre", _density())
 	set_close_up(_camera != null and _camera.get("close_up") == true)
 	_add_edges()
 	if hide_3d_text:
@@ -202,6 +202,12 @@ func _place_view() -> void:
 	_container.position = ((Vector2(get_window().size) - Vector2(_viewport.size) * s) / 2.0).floor()
 
 
+## How many pixels a metre covers: the usual, unless the camera looks from afar.
+func _density() -> float:
+	var far: Variant = _camera.get("far_view")
+	return far if far else pixels_per_metre
+
+
 ## A screen-covering quad on the camera that draws the edge lines. Phones do
 ## without: their renderers can't give it the surface directions it needs, and
 ## it would be a grey square over Todd.
@@ -212,6 +218,11 @@ func _add_edges() -> void:
 	material.shader = EDGE_SHADER
 	# First in the transparent pass: sprites, glass and labels draw on top.
 	material.render_priority = Material.RENDER_PRIORITY_MIN
+	# From afar one pixel covers more ground, so what counts as an edge grows too.
+	var afar := pixels_per_metre / _density()
+	if afar > 1.0:
+		material.set_shader_parameter("depth_threshold", 0.3 * afar)
+		material.set_shader_parameter("grass_threshold", 1.0 * afar)
 	_edges = MeshInstance3D.new()
 	_edges.name = "PixelEdges"
 	_edges.mesh = QuadMesh.new()

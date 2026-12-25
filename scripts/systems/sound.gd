@@ -24,6 +24,7 @@ const LOUDNESS := {
 	"amb_store": 0.25, "amb_street": 0.65, "amb_apartment": 0.22, "amb_fridges": 0.32,
 	"mus_menu": 0.5, "mus_store_radio": 0.16, "mus_apartment": 0.55,
 	"amb_train": 0.5, "mus_train": 0.5, "train_horn": 0.4, "train_brake": 0.5, "train_door": 0.5,
+	"door_button": 0.5, "door_beeps": 0.3, "train_away": 0.55, "amb_station": 0.5,
 	"pa_chime": 0.4, "mus_dream": 0.5,
 	"advance": 0.2, "blip": 0.2, "blip_thought": 0.16,
 	"ui_move": 0.22, "ui_select": 0.65, "ui_back": 0.5, "ui_open": 0.5, "ui_tap": 0.55, "ui_stamp": 0.7,

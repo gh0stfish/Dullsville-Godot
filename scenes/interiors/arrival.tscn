@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/interiors/train.tscn" id="1_train"]
+[ext_resource type="Script" path="res://scripts/story/chapter_1_arrival_sequence.gd" id="2_story"]
+
+[sub_resource type="Environment" id="morning"]
+background_mode = 1
+background_color = Color(0.047, 0.047, 0.063, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.93, 0.94, 0.97, 1)
+ambient_light_energy = 0.95
+
+[node name="Arrival" instance=ExtResource("1_train")]
+
+[node name="Carriage" parent="." index="0"]
+light_outside = Color(0.96, 0.95, 0.93, 1)
+
+[node name="Sun" parent="Carriage" index="1"]
+light_color = Color(1, 0.93, 0.8, 1)
+light_energy = 1.5
+
+[node name="Camera3D" parent="Carriage" index="4"]
+environment = SubResource("morning")
+
+[node name="Story" parent="." index="3" node_paths=PackedStringArray("player", "carriage", "model", "passenger")]
+script = ExtResource("2_story")
+player = NodePath("../Todd")
+todd_outfit = "coat"
+carriage = NodePath("../Carriage")
+model = NodePath("../Carriage/Model")
+passenger = NodePath("../Carriage/Passenger")

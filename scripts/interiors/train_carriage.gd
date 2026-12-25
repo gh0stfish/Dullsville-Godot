@@ -23,6 +23,14 @@ const JOINT_SECONDS := 1.5
 const DIPS := [Vector2(0.0, 0.09), Vector2(0.17, 0.24)]
 ## Half the carriage's length: the camera doesn't look past the ends.
 const HALF_LENGTH := 8.3
+## Dullsville's platform: where it comes in from, where it stops, and how far
+## before that the brakes go on. (From the model; it covers the country by itself.)
+const PLATFORM_FROM := -28.5
+const PLATFORM_STOPS := -0.6875
+const BRAKING := 12.5
+
+signal braking
+signal stopped
 
 @export var camera: Camera3D
 ## What the camera follows: this slides, Todd doesn't move it up and down.
@@ -43,6 +51,8 @@ var _far := 0.0
 var _near := 0.0
 var _joint := 0.0
 var _sun_full := 1.0
+var _platform := PLATFORM_STOPS   # where it's got to
+var _coming_in := false
 
 @onready var _far_view: Node3D = views.get_node("View_Far")
 @onready var _near_view: Node3D = views.get_node("View_Near")
@@ -62,7 +72,29 @@ func _ready() -> void:
 	views.get_node("View_Platform").visible = false
 
 
+## The station comes into the windows, and the train stops at it.
+func arrive() -> void:
+	_platform = PLATFORM_FROM
+	_coming_in = true
+	views.get_node("View_Platform").visible = true
+
+
+func _pull_in(delta: float) -> void:
+	var left := PLATFORM_STOPS - _platform
+	if speed == 1.0 and left < BRAKING:
+		braking.emit()
+	speed = clampf(sqrt(left / BRAKING), 0.02, 1.0)
+	_platform = minf(_platform + NEAR_SPEED * speed * delta, PLATFORM_STOPS)
+	views.get_node("View_Platform").position.x = snappedf(_platform, 1.0 / PIXELS_PER_METRE)
+	if _platform >= PLATFORM_STOPS:
+		_coming_in = false
+		speed = 0.0
+		stopped.emit()
+
+
 func _process(delta: float) -> void:
+	if _coming_in:
+		_pull_in(delta)
 	_far = fmod(_far + FAR_SPEED * speed * delta, FAR_LENGTH)
 	_near = fmod(_near + NEAR_SPEED * speed * delta, NEAR_LENGTH)
 	# In whole pixels, or they shimmer.
